@@ -1,7 +1,7 @@
-# Rebuild validation — 1 December 2026, 1.11.1-alpha
+# Rebuild validation — 1 December 2026, 1.11.2-beta
 
 The published application uses Nuitka standalone mode. Release source correspondence
-was verified for all 18 Python modules, 12 unchanged Lua runtime files and resource
+was verified for all 19 Python modules, the C launcher, 12 unchanged Lua runtime files and resource
 inputs. A separate review checkout rebuilt this source with Python 3.12.14,
 Pillow 13.0.0, Nuitka 4.3.4 and zstandard 0.25.0 in its isolated virtual environment.
 The original pinned repak/retoc binaries were supplied; Rust tools were not rebuilt.
@@ -16,6 +16,8 @@ Checks passed:
 - The delivered release additionally passed old-ZIP upgrade, complete folder/ZIP
   generation, install/clean in a fake game, and unrelated-mod preservation checks.
 - Release ZIP CRC and all payload hashes; EXE overlay is zero bytes.
+- Clean root layout, argument/exit-code forwarding, migration of old working files
+  without overwriting/deleting data, and no Runtime extraction through the launcher.
 
 [validation-summary.json](validation-summary.json) records the independent review
 build's hashes/results. The original submitted EXE/ZIP hashes are in NEXUS_REVIEW.md.

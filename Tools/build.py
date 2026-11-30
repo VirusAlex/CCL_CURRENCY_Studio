@@ -24,7 +24,7 @@ def main():
  config.write_text("- module-name: 'build_tools'\n  dlls:\n    - from_filenames:\n        relative_path: '"+relative+"'\n        prefixes: ['repak', 'retoc']\n        suffixes: ['exe']\n        executable: 'yes'\n      dest_path: 'Bin'\n      when: 'win32'\n")
  version=VERSION.split('-')[0]+'.0'
  command=[sys.executable,'-m','nuitka','--mode='+args.mode,'--msvc=latest','--enable-plugin=tk-inter','--windows-console-mode=disable','--assume-yes-for-downloads','--jobs='+str(args.jobs),'--output-filename=CurrencyStudio.exe','--output-dir='+str(out),'--report='+str(run/'compilation-report.xml'),'--user-package-configuration-file='+str(config),'--include-data-dir='+str(SOURCE/'Template')+'=Template','--include-data-dir='+str(SOURCE/'StoryTemplate')+'=StoryTemplate','--include-data-dir='+str(SOURCE/'FrameTemplate')+'=FrameTemplate','--include-data-files='+str(SOURCE.parent/'Bin/*LICENSE*')+'=Bin/','--nofollow-import-to=numpy,pandas,IPython,pytest,matplotlib','--company-name=Crazy Metal','--product-name=Currency Studio','--file-version='+version,'--product-version='+version]
- if args.mode=='onefile':command.append('--onefile-tempdir-spec={PROGRAM_DIR}/CacheStudioFiles/Runtime/{PID}_{RANDOM}')
+ if args.mode=='onefile':command.append('--onefile-tempdir-spec={PROGRAM_DIR}/CashStudioData/Runtime/{PID}_{RANDOM}')
  command.append(str(SOURCE/'CurrencyStudio.py'));(run/'command.json').write_text(json.dumps(command,indent=2))
  env=os.environ.copy();cache=ROOT/'Build/NuitkaCache';temp=ROOT/'Build/Temp';cache.mkdir(parents=True,exist_ok=True);temp.mkdir(exist_ok=True)
  env.update(NUITKA_CACHE_DIR=str(cache),TEMP=str(temp),TMP=str(temp))
@@ -33,7 +33,17 @@ def main():
  if result.returncode:raise RuntimeError('Compilation failed; logs: '+str(run))
  if sources!={p.relative_to(ROOT).as_posix():sha(p)for p in SOURCE.glob('*.py')}:raise RuntimeError('Sources changed during compilation.')
  exe=out/('CurrencyStudio.exe'if args.mode=='onefile'else'CurrencyStudio.dist/CurrencyStudio.exe')
+ application_sha=sha(exe)
+ if args.mode=='standalone':
+  from studio_folder_layout import build_launcher,assemble
+  target=out/'CurrencyStudio'
+  if target.exists():
+   history=ROOT/'Build/History'/(stamp+'-previous-folder');history.parent.mkdir(exist_ok=True)
+   assert target.resolve().is_relative_to((ROOT/'Build').resolve())and history.resolve().is_relative_to((ROOT/'Build').resolve())
+   shutil.move(str(target),str(history))
+  launcher=build_launcher(ROOT,run/'Launcher')
+  exe=assemble(exe.parent,target,launcher,{'START-EN.md':ROOT/'Source/AuthorTools/START-EN.md','AUTHORING-RU.md':ROOT/'Source/AuthorTools/AUTHORING-RU.md','THIRD_PARTY_NOTICES.md':ROOT/'THIRD_PARTY_NOTICES.md'})
  if args.mode=='onefile':assert '{PROGRAM_DIR}'in(out/'CurrencyStudio.onefile-build/onefile_definitions.h').read_text()
- report={'result':'PASS','mode':args.mode,'version':VERSION,'exe':str(exe),'sha256':sha(exe),'core_sha256':fingerprint(core),'source_sha256':sources,'log':str(run)}
+ report={'result':'PASS','mode':args.mode,'version':VERSION,'exe':str(exe),'sha256':sha(exe),'application_sha256':application_sha,'layout':'launcher-data-documents'if args.mode=='standalone'else'onefile','core_sha256':fingerprint(core),'source_sha256':sources,'log':str(run)}
  (run/'result.json').write_text(json.dumps(report,indent=2));(ROOT/'Build'/('latest-'+args.mode+'.json')).write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

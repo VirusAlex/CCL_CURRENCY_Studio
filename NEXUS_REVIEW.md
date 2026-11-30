@@ -1,26 +1,35 @@
-# Nexus Mods manual-review information — 1.11.1-alpha
+# Nexus Mods manual-review information — 1.11.2-beta
 
 ## Artifact for review
 
 - Author: Crazy Metal with Codex/GPT.
-- Source tag: `v1.11.1-alpha`; distribution: **Nuitka standalone folder**.
-- Archive: `CurrencyStudio-1.11.1-alpha-Standalone.zip` (24,461,381 bytes).
-- ZIP SHA-256: `38a025a9d8a93e8096b4b81887253ccc36d4b1c59bec83a464a3d3e4d5970339`.
-- EXE SHA-256: `9314e244c14c827ace56da3cadf6cbe0cb8d9a682ba8ba4ee72daa2c2c504d1d`.
-- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.11.1-alpha
+- Source tag: `v1.11.2-beta`; distribution: **Nuitka standalone folder**.
+- Archive: `CurrencyStudio-1.11.2-beta-Standalone.zip` (24,572,774 bytes).
+- ZIP SHA-256: `6ae2bb2ed3ed586a227272ed111223bfc0c7ffd8657a92c5fa2f7b49f03f26c3`.
+- EXE SHA-256: `41755126a7874cb350f460d726138e670233e7323fbd42d3405cb430fe8827d7`.
+- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.11.2-beta
 - Build instructions: [README.md](README.md).
 
 ## Packaging change
 
-Version 1.11.1 distributes a normal Windows EXE with separate Python/Tk/Pillow
+Version 1.11.2-beta distributes a normal Windows launcher with separate Python/Tk/Pillow
 libraries, repak/retoc tools and Unreal resource inputs. It does not use Nuitka
 onefile packaging or extract an application runtime at startup. The currency-free
 core is an ordinary directory. No nested ZIP is present in the distributed folder.
 The outer ZIP is only a transport archive: extract the complete folder once.
 The released EXE has zero bytes appended after its PE sections (no overlay payload).
 
-The application changes support folder or legacy ZIP templates and keep the
-standalone CacheStudioFiles directory beside the EXE. Features from 1.11 are retained:
+The root contains only CurrencyStudio.exe, Documents and CashStudioData.
+Source/Launcher/CurrencyStudioLauncher.c implements the transparent launcher:
+it forwards arguments and exit status to CashStudioData/App/CurrencyStudioApp.exe.
+It performs no extraction, downloads or installation. The application libraries,
+tools and resources stay as ordinary files inside App.
+
+Settings, temporary files, builds and backups use CashStudioData. The former
+CacheStudioFiles directory is copied once, preserving the original and existing
+destination files; Runtime/Temp are excluded. Source/AuthorTools/Studio/studio_paths.py
+implements the migration. Focused tests cover copies, conflicts and idempotence.
+Features from 1.11 are retained:
 custom currencies, stock USD/EUR/GBP/JPY editing, UV artwork, T3 filters, random/story
 quests, ribbons and collection frames. New Banknotes remains a separate optional mod.
 Lua game runtime files are unchanged from 1.11.0.
@@ -40,7 +49,7 @@ The user selects the game folder. Deployment backs up/replaces the complete
 `Binaries/Win64/ue4ss/Mods/CurrencyFramework` directory and CurrencyFramework-prefixed
 PAK/UTOC/UCAS files under Content/Paks. Cleaning uses the same namespace. Other mods
 and player saves are not intended targets. Installation is blocked while the game runs.
-Local child processes are repak.exe, retoc.exe and Windows tasklist. Explicit build
+Local child processes are CurrencyStudioApp.exe, repak.exe, retoc.exe and Windows tasklist. Explicit build
 steps additionally use pip, Nuitka and MSVC. Runtime code does not download tools.
 
 ## Review map
@@ -48,6 +57,8 @@ steps additionally use pip, Nuitka and MSVC. Runtime code does not download tool
 | Area | Source |
 | --- | --- |
 | GUI, cache setup, explicit user actions | Source/AuthorTools/Studio/CurrencyStudio.py |
+| Transparent Windows launcher | Source/Launcher/CurrencyStudioLauncher.c |
+| CashStudioData paths and legacy migration | studio_paths.py |
 | Folder/ZIP core resolution and local tools | Source/AuthorTools/Studio/build_tools.py |
 | Builder and literal data validation | builder.py, currency_data.py |
 | Folder/ZIP reads and deployment | package_io.py, game_install.py, game_ui.py |

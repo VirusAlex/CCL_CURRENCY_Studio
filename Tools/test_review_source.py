@@ -5,8 +5,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];SOURCE=ROOT/'Source/AuthorTools/Studio';sys.path.insert(0,str(SOURCE))
 def main():
  provenance=json.loads((ROOT/'release-provenance.json').read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
- for section in('source_sha256','runtime_sha256','resource_inputs'):
-  for name,digest in provenance[section].items():assert sha(ROOT/name)==digest,('Release input changed',name)
+ for section in('source_sha256','runtime_sha256','resource_inputs','launcher_source_sha256'):
+  for name,digest in provenance.get(section,{}).items():assert sha(ROOT/name)==digest,('Release input changed',name)
  resources=json.loads((ROOT/'Build/Resources/result.json').read_text())
  if all(resources['tools'][name]==value['sha256']for name,value in provenance['original_tools'].items()):assert resources['matches_original_visual_chunks'],'Rebuilt native chunk content changed'
  for file in list(SOURCE.glob('*.py'))+list((ROOT/'Tools').glob('*.py')):ast.parse(file.read_text(encoding='utf-8'),filename=str(file))

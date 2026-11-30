@@ -1,5 +1,5 @@
 {
-  "version": "1.11.1-alpha",
+  "version": "1.11.2-beta",
   "distribution_mode": "standalone",
   "validation_date": "2026-12-01",
   "python": "3.12.14",
@@ -8,7 +8,7 @@
     "Nuitka": "4.3.4",
     "zstandard": "0.25.0"
   },
-  "source_modules": 18,
+  "source_modules": 19,
   "runtime_files": 12,
   "release_source_hashes_match": true,
   "native_visual_chunk_bytes_match": true,
@@ -16,7 +16,7 @@
   "modes": {
     "standalone": {
       "result": "PASS",
-      "rebuilt_exe_sha256": "fb1043fcd4a26a71957594e35fcd866c0ebe8002134b9c249ed6133840d9f18f",
+      "rebuilt_exe_sha256": "9abf5ec7d3e6d78f052429163e9f564da85722203cbb35f8fa606cae07a3c29e",
       "native_currencies": 4,
       "changed_or_added_notes": 8,
       "external_python_blocked": true,

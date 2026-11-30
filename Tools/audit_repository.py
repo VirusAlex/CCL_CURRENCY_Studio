@@ -17,8 +17,8 @@ def main():
    text=raw.decode('utf-8-sig')
    assert not any(p.search(text)for p in patterns),'Potential private data; inspect '+name
  provenance=json.loads(git('show',':release-provenance.json'))
- for section in('source_sha256','runtime_sha256','resource_inputs'):
-  for name,digest in provenance[section].items():assert hashlib.sha256(git('show',':'+name)).hexdigest()==digest,('Release source hash changed in Git',name)
+ for section in('source_sha256','runtime_sha256','resource_inputs','launcher_source_sha256'):
+  for name,digest in provenance.get(section,{}).items():assert hashlib.sha256(git('show',':'+name)).hexdigest()==digest,('Release source hash changed in Git',name)
  report={'result':'PASS','tracked_files':len(names),'bytes':total,'no_application_or_helper_binaries':True,'no_builds_caches_or_saves':True,'exact_release_source_bytes_in_git':True,'private_data_scan':True}
  out=ROOT/'Build/Tests';out.mkdir(parents=True,exist_ok=True);(out/'repository-audit.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

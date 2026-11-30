@@ -17,8 +17,8 @@ def main():
  assert result.returncode==0 and data.get('result')=='PASS',data
  assert data['compiled']and data['zip']is None and Path(data['folder']).is_dir()
  # Both modes keep temporary files beside the executable, independent of CWD.
- cache_parent=exe.parent
- assert Path(data['temporary_directory'])==cache_parent/'CacheStudioFiles/Temp'
+ cache_parent=exe.parent/'CashStudioData'
+ assert Path(data['temporary_directory'])==cache_parent/'Temp'
  assert not list(temp.iterdir()),'Unexpected files in external system TEMP'
  sys.path.insert(0,str(ROOT/'Source/AuthorTools/Studio'))
  import builder,native_review_fixture
@@ -47,7 +47,7 @@ def main():
   while time.monotonic()<deadline and not found:
    if gui.poll()is not None:break
    ps=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
-   result=subprocess.run([str(ps),'-NoProfile','-Command',"Get-CimInstance Win32_Process -Filter \"Name='CurrencyStudio.exe'\" | Select-Object ProcessId,ParentProcessId | ConvertTo-Json -Compress"],capture_output=True,text=True)
+   result=subprocess.run([str(ps),'-NoProfile','-Command',"Get-CimInstance Win32_Process -Filter \"Name='CurrencyStudio.exe' OR Name='CurrencyStudioApp.exe'\" | Select-Object ProcessId,ParentProcessId | ConvertTo-Json -Compress"],capture_output=True,text=True)
    rows=json.loads(result.stdout or'[]');rows=[rows]if isinstance(rows,dict)else rows
    for _ in range(3):allowed.update(int(p['ProcessId'])for p in rows if int(p['ParentProcessId'])in allowed)
    user32.EnumWindows(callback,0)
@@ -61,9 +61,11 @@ def main():
   stdout,stderr=gui.communicate(timeout=10)
   (run/'gui-stdout.bin').write_bytes(stdout);(run/'gui-stderr.bin').write_bytes(stderr)
  assert not list(temp.iterdir())
- if args.mode=='standalone':assert not(cache_parent/'CacheStudioFiles/Runtime').exists()and not list(exe.parent.rglob('*.zip'))
+ if args.mode=='standalone':
+  assert not(cache_parent/'Runtime').exists()and not list(exe.parent.rglob('*.zip'))
+  assert {p.name for p in exe.parent.iterdir()}=={'CurrencyStudio.exe','CashStudioData','Documents'}
  report={'result':'PASS','mode':args.mode,'exe':str(exe),'compiled_without_python_discovery':True,'folder_build':True,'local_temp':True,'gui_started_and_closed':True,'game_modified':False}
- report.update(native_currencies=4,native_changes=8,native_UV=True,native_frames=True,exact_runtime=True)
+ report.update(native_currencies=4,native_changes=8,native_UV=True,native_frames=True,exact_runtime=True,clean_root_layout=True)
  (ROOT/'Build'/('latest-'+args.mode+'-test.json')).write_text(json.dumps(report,indent=2))
  (run/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

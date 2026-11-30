@@ -3,6 +3,7 @@ Build/
 ThirdParty/
 Diagnostics/
 CacheStudioFiles/
+CashStudioData/
 __pycache__/
 *.py[cod]
 *.exe

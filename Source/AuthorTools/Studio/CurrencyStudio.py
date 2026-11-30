@@ -2,8 +2,10 @@
 import copy,json,os,queue,shutil,sys,threading,tempfile,hashlib,io,zipfile
 from pathlib import Path
 sys.dont_write_bytecode=True
-PORTABLE_CACHE=(Path(__compiled__.containing_dir).resolve()if __compiled__.onefile else Path(__file__).resolve().parent)/'CacheStudioFiles'if'__compiled__'in globals()else None
+from studio_paths import data_directory,migrate_legacy
+PORTABLE_CACHE=data_directory(Path(__compiled__.containing_dir).resolve()if __compiled__.onefile else Path(__file__).resolve().parent)if'__compiled__'in globals()else None
 if PORTABLE_CACHE is not None:
+    migrate_legacy(PORTABLE_CACHE)
     portable_temp=PORTABLE_CACHE/'Temp';portable_temp.mkdir(parents=True,exist_ok=True)
     os.environ['TEMP']=str(portable_temp);os.environ['TMP']=str(portable_temp);tempfile.tempdir=str(portable_temp)
 import tkinter as tk
