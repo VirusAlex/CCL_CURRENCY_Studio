@@ -2,7 +2,7 @@
 import copy,json,os,queue,shutil,sys,threading,tempfile,hashlib,io,zipfile
 from pathlib import Path
 sys.dont_write_bytecode=True
-PORTABLE_CACHE=Path(__compiled__.containing_dir).resolve()/'CacheStudioFiles'if'__compiled__'in globals()else None
+PORTABLE_CACHE=(Path(__compiled__.containing_dir).resolve()if __compiled__.onefile else Path(__file__).resolve().parent)/'CacheStudioFiles'if'__compiled__'in globals()else None
 if PORTABLE_CACHE is not None:
     portable_temp=PORTABLE_CACHE/'Temp';portable_temp.mkdir(parents=True,exist_ok=True)
     os.environ['TEMP']=str(portable_temp);os.environ['TMP']=str(portable_temp);tempfile.tempdir=str(portable_temp)
@@ -13,6 +13,7 @@ from builder import base_info,validate_project,composition_summary,pile_capacity
 from studio_version import VERSION,CREATOR
 import story_data,zip_import
 import package_io,game_install
+from build_tools import core_template
 from game_ui import GameStudioMixin
 from native_ui import NativeCurrencyMixin
 
@@ -50,9 +51,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         style.configure('Treeview.Heading',font=('Segoe UI Semibold',10),padding=8)
         self._layout();self.setup_game_controls();self.setup_native_controls();self.after(100,self._events)
         self.editing_enabled(False)
-        core=HERE/'Template/CurrencyFramework-Core.zip'
-        if not core.is_file()and'__compiled__'not in globals():core=workspace()/'Build/Package/CurrencyFrameworkTools/Studio/Template/CurrencyFramework-Core.zip'
-        if core.is_file():
+        core=core_template(required=False)
+        if core is not None:
             self.base_path.set(str(core))
             try:self.load_base(silent=True)
             except Exception:self.base_path.set('')
@@ -193,9 +193,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         return [base_edit.expanded(p,self.base_edits.get(p['id']))for p in self.base['packs']]if self.base else[]
 
     def new_package(self):
-        core=HERE/'Template/CurrencyFramework-Core.zip'
-        if not core.is_file():core=workspace()/'Build/Package/CurrencyFrameworkTools/Studio/Template/CurrencyFramework-Core.zip'
-        if not core.is_file():raise ValueError('The clean mod core is missing. Extract the complete Currency Studio package.')
+        core=core_template()
         self.currencies=[];self.base_edits={};self.editing_base=None;self.current=None;self.note_index=None
         self.base_selection={};self.story_choices={};self.story_widgets={};self.loaded_base_path=None
         self.base_path.set(str(core));self.refresh_list();self.table.delete(*self.table.get_children());self.clear_note();self.editing_enabled(False)
@@ -447,8 +445,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         value=self.base_path.get()
         if not value:self.base_display.set('');return
         path=Path(value).resolve()
-        cores=(HERE/'Template/CurrencyFramework-Core.zip',workspace()/'Build/Package/CurrencyFrameworkTools/Studio/Template/CurrencyFramework-Core.zip')
-        if any(path==p.resolve()for p in cores):caption='Built-in core'
+        core=core_template(required=False)
+        if core is not None and path==core.resolve():caption='Built-in core'
         elif path.is_relative_to((workspace()/'StudioImportCache').resolve()):caption='Combined ZIPs'
         else:caption=value
         self.base_display.set(caption)
@@ -460,9 +458,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         if not paths:return None
         self.store_currency();self.store_quests();base_path=self.base_path.get()
         if not base_path:
-            core=HERE/'Template/CurrencyFramework-Core.zip'
-            if not core.is_file():core=workspace()/'Build/Package/CurrencyFrameworkTools/Studio/Template/CurrencyFramework-Core.zip'
-            if not core.is_file():raise ValueError('The clean mod core is missing. Extract the complete Currency Studio package.')
+            core=core_template()
             base_path=str(core)
         def progress(text):self.status.set(text);self.update_idletasks()
         result=zip_import.merge(base_path,paths,workspace()/'StudioImportCache',self.resolve_import_conflict,reserved=self.currencies,progress=progress)

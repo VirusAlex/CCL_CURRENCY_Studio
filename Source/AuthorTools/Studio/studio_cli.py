@@ -20,12 +20,8 @@ def main():
    report.write_text(json.dumps(result,indent=2),encoding='utf-8');return 0
   model=load_project(args.build_project)
   if not model.get('base_zip'):
-   core=Path(__file__).resolve().parent/'Template/CurrencyFramework-Core.zip'
-   if not core.is_file()and'__compiled__'not in globals():
-    for root in Path(__file__).resolve().parents:
-     candidate=root/'Build/Package/CurrencyFrameworkTools/Studio/Template/CurrencyFramework-Core.zip'
-     if candidate.is_file():core=candidate;break
-   if not core.is_file():raise FileNotFoundError('The built-in currency-free core is missing')
+   from build_tools import core_template
+   core=core_template()
    model['base_zip']=str(core)
   result=build(model,model['base_zip'],args.output or model.get('output')or str(Path(args.build_project).resolve().parent/'Builds'),args.release_name or model.get('release')or'CurrencyFramework-Custom',export_zip=not args.folder_only)
   result.update(result='PASS',studio_version=VERSION,compiled='__compiled__'in globals(),temporary_directory=tempfile.gettempdir())

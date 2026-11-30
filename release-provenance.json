@@ -1,17 +1,18 @@
 {
-  "version": "1.11.0-alpha",
+  "version": "1.11.1-alpha",
+  "distribution_mode": "standalone",
   "runtime_version": "0.5.0-alpha",
-  "release_archive": "CurrencyStudio-1.11.0-alpha.zip",
-  "release_archive_bytes": 16565780,
-  "release_archive_sha256": "8bae49e55ae86f01d14c7ee825eb1186fca2eda4975fd96a5760ba900567ad48",
-  "release_exe_bytes": 16650752,
-  "release_exe_sha256": "9b537dc9275bdcec57018077ecd886e627974b947a326958c07a78a4bb064784",
-  "original_core_sha256": "795547c4860cbc1ae9140051e0899de0d4cf732d65dd1353b6d8de5279ad5d96",
+  "release_archive": "CurrencyStudio-1.11.1-alpha-Standalone.zip",
+  "release_archive_bytes": 24461381,
+  "release_archive_sha256": "38a025a9d8a93e8096b4b81887253ccc36d4b1c59bec83a464a3d3e4d5970339",
+  "release_exe_bytes": 12715008,
+  "release_exe_sha256": "9314e244c14c827ace56da3cadf6cbe0cb8d9a682ba8ba4ee72daa2c2c504d1d",
+  "original_core_sha256": "81c7d6c8fe17498215277174bfae8e16ed427e7ecc7d1f0c5ed25c978b0bc1dd",
   "source_sha256": {
     "Source/AuthorTools/Studio/base_edit.py": "26414f0125c60e827cbce2223037009ff2a0e684571e030ffaf1e511151f8314",
-    "Source/AuthorTools/Studio/builder.py": "83a91205419b1c627454df5c7925774d195e15795a609b8ec7b5dd9f2a365d78",
-    "Source/AuthorTools/Studio/build_tools.py": "d716fbd656c67a0dcf6bd15f5cdb99b382a2cbb60dc27786bb870ab3daa45b5d",
-    "Source/AuthorTools/Studio/CurrencyStudio.py": "08a428327421c20cfdd0d8df8c0b0a7a7225f93776e19e3e6ea309b23ee1782e",
+    "Source/AuthorTools/Studio/builder.py": "805930634bab83aa6142430f4a1ec32fe886fc102a774ac52375332f065b5ab1",
+    "Source/AuthorTools/Studio/build_tools.py": "8ea7b3e8d0684260f2246d5456f937b884854ab180fc1a3442a3e6500911e551",
+    "Source/AuthorTools/Studio/CurrencyStudio.py": "02dbae48dd785056cb6408c7f4e8cbeb619cd6f40fd4f377d342318cfd6fc1a5",
     "Source/AuthorTools/Studio/currency_data.py": "36fe77a2c2ae5bc7a367506ca64dd5834212bb982e482aaa5625e51035c12b28",
     "Source/AuthorTools/Studio/currency_icons.py": "676829bfa27973357ade0e5f3f5168337e3392df1011ab0e1686b611689da845",
     "Source/AuthorTools/Studio/frame_assets.py": "8a2d3e9f1c730fc142574406746ef1bb59db8e315a3bd5231b71e6ebc37a1887",
@@ -23,8 +24,8 @@
     "Source/AuthorTools/Studio/project_files.py": "1fad511dd4a61b97ea3b9dfa066d1887858e5537bf0973fb2cd9a3461153405e",
     "Source/AuthorTools/Studio/story_assets.py": "d14a344931ac6193027b376dfa5be1f0270121741005814dfb92a0910ef60b05",
     "Source/AuthorTools/Studio/story_data.py": "75d98fa7b438c79f9b37b0a216beced9deca4662593359e86ad458a21ca024a1",
-    "Source/AuthorTools/Studio/studio_cli.py": "d9febf78ab5ecf1b8fe41e1460772c25357e51c48e49cd748d2ee658033ad20c",
-    "Source/AuthorTools/Studio/studio_version.py": "faf116ebc223cf1a48c53163122496f18fc4ecfb1dec63ad6f1d7da58830ce76",
+    "Source/AuthorTools/Studio/studio_cli.py": "146b5f54e2937fae939ebee0114212f2d491b7ef94f6ab54187477293ada4cb0",
+    "Source/AuthorTools/Studio/studio_version.py": "ecd2c08a6fbf497b4783c56ca5ec12d9e9b89b39f91bcfad9f093e7c3f846a8e",
     "Source/AuthorTools/Studio/zip_import.py": "0910983c875be0d2c4046819ee664f9557ce780a5d2f68f426e47a2737f2ff41"
   },
   "runtime_sha256": {
@@ -42,7 +43,7 @@
     "Source/Scripts/main.lua": "b66946f5767325ec174910c0b0f18a030d3f5058ca2352ddc9d9ed467e5cb791"
   },
   "resource_inputs": {
-    "Resources/README.md": "908930f2ceb9e8d87565386956d456f5393b526ee7fcc51b9a19105d38a01141",
+    "Resources/README.md": "3ffc730c08e94cbf632dc3640726faca308d60b03a74baa0f0f75d7585ba9bb7",
     "Resources/Tags/CashCleanerSimulator/Config/Windows/WindowsGameplayTags.ini": "d6a16714e676795fdd45a48aa7ad6af6a1a95aca6f297fd762fb38feb98d0347",
     "Resources/Visuals/CashCleanerSimulator/Content/Art/FX/NS_MoneyPacksPile.uasset": "cc4e109d7fb720e1393a0debd1cc9ca0c81df08c9ed9364505c11d8458e0e40e",
     "Resources/Visuals/CashCleanerSimulator/Content/Art/FX/NS_MoneyPacksPile.uexp": "f6b221d6e00e783e5485305d20277fd4ef14374fb750c39446b5cebd1916dde3",

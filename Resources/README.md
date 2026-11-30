@@ -11,8 +11,8 @@
 
 Unreal `.uasset`/`.uexp` source templates are binary **data**, not PE executables,
 Python bytecode or helper programs. Their exact hashes are recorded in
-`release-provenance.json`. Packed `.pak/.utoc/.ucas` files and the internal core
-ZIP are generated locally and ignored by Git.
+`release-provenance.json`. Packed `.pak/.utoc/.ucas` files and the unpacked core
+folder are generated locally and ignored by Git.
 
 The templates do not include playable game maps, banknote image libraries, saves,
 user currencies or a game executable. Compilation does not need a game path.

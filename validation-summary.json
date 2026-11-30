@@ -1,5 +1,6 @@
 {
-  "version": "1.11.0-alpha",
+  "version": "1.11.1-alpha",
+  "distribution_mode": "standalone",
   "validation_date": "2026-12-01",
   "python": "3.12.14",
   "dependencies": {
@@ -15,16 +16,7 @@
   "modes": {
     "standalone": {
       "result": "PASS",
-      "rebuilt_exe_sha256": "f0366149305a76c1bec9b3e70b14599187edc52598d5ad7b14ed7c014f358429",
-      "native_currencies": 4,
-      "changed_or_added_notes": 8,
-      "external_python_blocked": true,
-      "gui_started_closed": true,
-      "local_temporary_files": true
-    },
-    "onefile": {
-      "result": "PASS",
-      "rebuilt_exe_sha256": "d7e152f3ba393fb5e1b50fa21fa6b526c01dee791b1e5d7dad7c78eb46dbfbb7",
+      "rebuilt_exe_sha256": "fb1043fcd4a26a71957594e35fcd866c0ebe8002134b9c249ed6133840d9f18f",
       "native_currencies": 4,
       "changed_or_added_notes": 8,
       "external_python_blocked": true,

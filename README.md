@@ -2,8 +2,9 @@
 
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
 Created by **Crazy Metal with Codex/GPT**. This snapshot corresponds to the
-**1.11.0-alpha** Windows application, provided for review of version 1.11.0 on Nexus Mods.
-The previous snapshot remains available at tag `v1.10.0-alpha`.
+**1.11.1-alpha standalone** Windows application. Its EXE, libraries, tools and
+resource files are separate: there is no onefile extraction or nested core ZIP.
+Previous snapshots remain at tags `v1.10.0-alpha` and `v1.11.0-alpha`.
 
 This repository provides the application source, Lua runtime, resource inputs,
 build scripts and review notes. It does **not** contain the application EXE,
@@ -14,7 +15,7 @@ See [NEXUS_REVIEW.md](NEXUS_REVIEW.md) for the submission details, original file
 hashes and a guide to the code that reads/writes files or starts child processes.
 The performed rebuild checks are recorded in [VALIDATION.md](VALIDATION.md).
 [validation-summary.json](validation-summary.json) records their results without
-local machine paths. Tag `v1.11.0-alpha` identifies this review snapshot.
+local machine paths. Tag `v1.11.1-alpha` identifies this review snapshot.
 [release-provenance.json](release-provenance.json) binds the Python/Lua source and
 resource inputs to the original release by SHA-256. The application files are an
 unmodified snapshot; the portable review build scripts are new.
@@ -89,7 +90,7 @@ in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 ```
 
 `prepare_resources.py` packs the checked-in Lua and non-executable Unreal asset
-templates into the empty currency-free core. These resource templates are data
+templates into an unpacked empty currency-free core folder. The unpacked core and resource templates are data
 inputs, not Windows programs. Their purpose is documented in
 [Resources/README.md](Resources/README.md). No local game installation is read or
 modified by resource preparation or application compilation.
@@ -101,11 +102,11 @@ modified by resource preparation or application compilation.
 ```
 
 Output: `Build/standalone/CurrencyStudio.dist/CurrencyStudio.exe`. Keep the entire
-`.dist` folder together. This mode leaves the bundled components inspectable.
-In this review mode, Nuitka's containing-directory value places the cache in
-`Build/standalone/CacheStudioFiles`, next to the distribution folder.
+`.dist` folder together. This is the mode used for release 1.11.1. All libraries
+and data remain inspectable. CacheStudioFiles stays inside the distribution,
+beside CurrencyStudio.exe. The core is a directory, not an embedded/nested ZIP.
 
-### Compile the single-file build used for distribution
+### Optional onefile build (not the 1.11.1 distribution)
 
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode onefile
@@ -131,11 +132,11 @@ After preparing the resources:
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/test_review_source.py
 .\.venv\Scripts\python.exe -B Tools/test_review_exe.py --mode standalone
-.\.venv\Scripts\python.exe -B Tools/test_review_exe.py --mode onefile
+# Onefile is optional and is not the published 1.11.1 format.
 .\.venv\Scripts\python.exe -B Tools/audit_repository.py
 ```
 
-After both modes pass, `Tools/write_validation_summary.py` refreshes the public
+After the published standalone mode passes, `Tools/write_validation_summary.py` refreshes the public
 path-free summary. `audit_repository.py` audits Git's staged/committed source
 snapshot; when modifying a checkout, stage the intended source/docs first.
 

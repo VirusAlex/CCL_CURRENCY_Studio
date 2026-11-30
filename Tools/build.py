@@ -7,6 +7,7 @@ ROOT=Path(__file__).resolve().parents[1];SOURCE=ROOT/'Source/AuthorTools/Studio'
 def main():
  p=argparse.ArgumentParser();p.add_argument('--tools-dir',required=True,type=Path);p.add_argument('--mode',choices=('standalone','onefile'),default='standalone');p.add_argument('--jobs',type=int,default=6);args=p.parse_args()
  core=prepare(args.tools_dir);sys.path.insert(0,str(SOURCE));from studio_version import VERSION
+ from package_io import fingerprint
  sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
  sources={p.relative_to(ROOT).as_posix():sha(p)for p in SOURCE.glob('*.py')}
  provenance=json.loads((ROOT/'release-provenance.json').read_text())
@@ -33,6 +34,6 @@ def main():
  if sources!={p.relative_to(ROOT).as_posix():sha(p)for p in SOURCE.glob('*.py')}:raise RuntimeError('Sources changed during compilation.')
  exe=out/('CurrencyStudio.exe'if args.mode=='onefile'else'CurrencyStudio.dist/CurrencyStudio.exe')
  if args.mode=='onefile':assert '{PROGRAM_DIR}'in(out/'CurrencyStudio.onefile-build/onefile_definitions.h').read_text()
- report={'result':'PASS','mode':args.mode,'version':VERSION,'exe':str(exe),'sha256':sha(exe),'core_sha256':sha(core),'source_sha256':sources,'log':str(run)}
+ report={'result':'PASS','mode':args.mode,'version':VERSION,'exe':str(exe),'sha256':sha(exe),'core_sha256':fingerprint(core),'source_sha256':sources,'log':str(run)}
  (run/'result.json').write_text(json.dumps(report,indent=2));(ROOT/'Build'/('latest-'+args.mode+'.json')).write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

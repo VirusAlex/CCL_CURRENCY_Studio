@@ -16,7 +16,8 @@ def main():
  for file in(Path(__file__),ROOT/'Tools/native_review_fixture.py'):shutil.copy2(file,run/file.name)
  normal=run/'normal.png';uv=run/'uv.png';Image.new('RGB',(1008,430),'#9ea89b').save(normal);Image.new('RGB',(1008,430),'#006688').save(uv)
  project={'schema_version':1,'currencies':[{'id':'ReviewTest','code':'RVT','name':'Review fixture','symbol':'R','usd_rate':1,'notes':[{'value':5,'front':str(normal),'back':str(normal),'uv_front':str(uv),'uv_back':str(uv),'no_uv':False},{'value':50,'front':str(normal),'back':str(normal),'uv_front':str(uv),'uv_back':str(uv),'no_uv':False}]}],'story_quests':{'ReviewTest':{'enabled':True,'count':1}}}
- core=SOURCE/'Template/CurrencyFramework-Core.zip';assert builder.base_info(core)['packs']==[]
+ from build_tools import core_template
+ core=core_template();assert core.is_dir()and not list(core.parent.rglob('*.zip'));assert builder.base_info(core)['packs']==[]
  result=builder.build(project,core,run/'Output','Review-Source')
  with zipfile.ZipFile(result['zip'])as z:
   assert z.testzip()is None and [p['code']for p in builder.base_info(result['zip'])['packs']]==['RVT']

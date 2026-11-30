@@ -16,8 +16,8 @@ def main():
  data=json.loads(result_path.read_text())if result_path.exists()else{}
  assert result.returncode==0 and data.get('result')=='PASS',data
  assert data['compiled']and data['zip']is None and Path(data['folder']).is_dir()
- # Nuitka's containing_dir is the distribution parent in standalone mode.
- cache_parent=exe.parent if args.mode=='onefile'else exe.parent.parent
+ # Both modes keep temporary files beside the executable, independent of CWD.
+ cache_parent=exe.parent
  assert Path(data['temporary_directory'])==cache_parent/'CacheStudioFiles/Temp'
  assert not list(temp.iterdir()),'Unexpected files in external system TEMP'
  sys.path.insert(0,str(ROOT/'Source/AuthorTools/Studio'))
@@ -61,6 +61,7 @@ def main():
   stdout,stderr=gui.communicate(timeout=10)
   (run/'gui-stdout.bin').write_bytes(stdout);(run/'gui-stderr.bin').write_bytes(stderr)
  assert not list(temp.iterdir())
+ if args.mode=='standalone':assert not(cache_parent/'CacheStudioFiles/Runtime').exists()and not list(exe.parent.rglob('*.zip'))
  report={'result':'PASS','mode':args.mode,'exe':str(exe),'compiled_without_python_discovery':True,'folder_build':True,'local_temp':True,'gui_started_and_closed':True,'game_modified':False}
  report.update(native_currencies=4,native_changes=8,native_UV=True,native_frames=True,exact_runtime=True)
  (ROOT/'Build'/('latest-'+args.mode+'-test.json')).write_text(json.dumps(report,indent=2))

@@ -205,9 +205,8 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
             for entry in z.infolist():
                 if not authoring_path(entry.filename):z.extract(entry,stage)
         # Imported old ZIPs must receive the icon-aware shared screen adapter.
-        core=Path(__file__).resolve().parent/'Template/CurrencyFramework-Core.zip'
-        if not core.is_file()and'__compiled__'not in globals():core=Path(__file__).resolve().parents[3]/'Build/Package/CurrencyFrameworkTools/Studio/Template/CurrencyFramework-Core.zip'
-        with zipfile.ZipFile(core)as current:
+        from build_tools import core_template
+        with package_io.open_package(core_template())as current:
             for name in('CFUtil.lua','CFAssets.lua','CFRegistry.lua','CFVisuals.lua','CFPiles.lua','CFUI.lua','CFMachines.lua','CFSpawn.lua','CFQuests.lua','CFStory.lua','CFFrames.lua','main.lua'):
                 relative=MOD+'/Scripts/'+name
                 (stage/relative).write_bytes(current.read(relative))

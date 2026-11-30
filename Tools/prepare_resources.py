@@ -1,5 +1,6 @@
 """Build the empty runtime template from source Lua and non-executable UE assets."""
 import argparse,hashlib,json,shutil,subprocess,sys,zipfile
+from datetime import datetime
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 MOD='Binaries/Win64/ue4ss/Mods/CurrencyFramework'
@@ -29,15 +30,19 @@ def prepare(tools):
  for file in native.iterdir():
   if file.suffix in('.pak','.utoc','.ucas'):payload['Content/Paks/~mods/'+file.name]=file.read_bytes()
  manifest={'version':provenance['runtime_version'],'pile_capacity':64,'story_support':True,'currency_icons':True,'collection_frames':True,'clean_core':True,'files':[{'path':n,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}for n,raw in sorted(payload.items())]}
- template=source/'Template';template.mkdir(exist_ok=True);core=template/'CurrencyFramework-Core.zip'
- with zipfile.ZipFile(core,'w',zipfile.ZIP_DEFLATED)as z:
-  for name,raw in sorted(payload.items()):z.writestr(name,raw)
-  z.writestr('CurrencyFramework-manifest.json',json.dumps(manifest,indent=2))
- with zipfile.ZipFile(core)as z:
+ template=source/'Template';template.mkdir(exist_ok=True);core=template/'CurrencyFramework-Core';core.mkdir(exist_ok=True)
+ previous=template/'CurrencyFramework-Core.zip'
+ if previous.exists():
+  history=ROOT/'Build/History';history.mkdir(exist_ok=True);shutil.move(str(previous),str(history/('previous-core-'+sha(previous)[:16]+'.zip')))
+ for name,raw in payload.items():
+  target=core/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
+ (core/'CurrencyFramework-manifest.json').write_text(json.dumps(manifest,indent=2))
+ sys.path.insert(0,str(source));import package_io
+ with package_io.open_package(core)as z:
   assert z.testzip()is None and not any('/UAH1992/'in n for n in z.namelist())
- report={'result':'PASS','core_sha256':sha(core),'tools':{n:sha(bins/n)for n in('repak.exe','retoc.exe')},'native':{p.name:sha(p)for p in native.iterdir()if p.is_file()}}
+ report={'result':'PASS','core_sha256':package_io.fingerprint(core),'core_format':'folder','tools':{n:sha(bins/n)for n in('repak.exe','retoc.exe')},'native':{p.name:sha(p)for p in native.iterdir()if p.is_file()}}
  report['matches_original_native_payload']=report['native']==provenance.get('native_payload_sha256',{})
- raw=work/'VisualChunks';result=subprocess.run([str(bins/'retoc.exe'),'unpack-raw',str(native/'CurrencyFrameworkVisuals_1000_P.utoc'),str(raw)],capture_output=True)
+ raw=work/'VisualChunks'/datetime.now().strftime('%Y%m%d-%H%M%S-%f');result=subprocess.run([str(bins/'retoc.exe'),'unpack-raw',str(native/'CurrencyFrameworkVisuals_1000_P.utoc'),str(raw)],capture_output=True)
  (work/'unpack-raw.log').write_bytes(result.stdout+result.stderr)
  if result.returncode:raise RuntimeError('Could not verify native chunks')
  report['visual_chunk_sha256']={p.relative_to(raw).as_posix():sha(p)for p in(raw/'chunks').rglob('*')if p.is_file()}
