@@ -1,0 +1,129 @@
+-- One wall-mounted collection frame per enabled currency; native composition/save.
+local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry');local H=require('UEHelpers')
+local F={classes={},states={},products={}};local marketAddress
+local function vec(x,y,z)return{X=x,Y=y,Z=z}end
+local function transform()return{Translation=vec(0,0,0),Rotation={X=0,Y=0,Z=0,W=1},Scale3D=vec(1,1,1)}end
+function F.path(p)local name='BP_CFFrame_'..p.code..string.rep('_',16-#p.code);return'/Game/CurrencyFramework/Frames/'..name..'.'..name..'_C'end
+local function hash(text)local n=2166136261;for i=1,#text do n=((n~text:byte(i))*16777619)&0xffffffff end;return n end
+function F.product(p)return{A=0x43464652,B=hash(p.id),C=hash(p.code),D=1}end
+local function guid(value)return string.format('%08X%08X%08X%08X',value.A&0xffffffff,value.B&0xffffffff,value.C&0xffffffff,value.D&0xffffffff)end
+function F.pack(a)return U.valid(a)and F.classes[a:GetClass():GetAddress()]or nil end
+local function title(a,p)
+ local widget=a.Widget_Title:GetWidget();if not U.valid(widget)then return end
+ local panel=A.load('/Script/UMG.PanelWidget');local text=A.load('/Script/UMG.TextBlock')
+ local function walk(node)
+  if not U.valid(node)then return end
+  if node:IsA(text)then node:SetText(FText(p.code..' BANKNOTE COLLECTION'))end
+  if node:IsA(panel)then for i=0,node:GetChildrenCount()-1 do walk(node:GetChildAt(i))end end
+ end
+ walk(widget.WidgetTree.RootWidget);a.Widget_Title:RequestRenderUpdate()
+end
+function F.state(a)
+ local p=F.pack(a);if not p then return end
+ local key=a:GetAddress();local s=F.states[key];if s then return s end
+ s={pack=p,slots={},components={}};F.states[key]=s
+ -- Keep the native physical border, pickup/collision and wall-mount component.
+ -- Hide its stock banknote placeholders before attaching custom native bill actors.
+ for _,name in ipairs({'USD10','USD10b','USD20','USD20b','USD50','USD50b','USD100','USD100b','EUR20','EUR20b','EUR50','EUR 50b','EUR100','EUR100b','YEN 1000','YEN 1000b','YEN 5000','YEN 5000 b','YEN10000','YEN10000b','GBP5','GBP5b','GBP10','GBP10b','GBP20','GBP20b','GBP50','GBP_50b'})do
+  local c=a[name];if U.valid(c)then c:SetVisibility(false,false)end
+ end
+ local function add(class)
+  local c=a:AddComponentByClass(A.load('/Script/Engine.'..class),true,transform(),false);assert(U.valid(c),'Cannot create frame slot')
+  c.ComponentTags[c.ComponentTags:GetArrayNum()+1]=FName('no-forced-visibility');c:SetMobility(2)
+  c:K2_AttachToComponent(a.StaticMesh,FName('None'),0,0,0,false);s.components[#s.components+1]=c;return c
+ end
+ local count=#p.denominations;local columns=count>1 and 2 or 1;local rows=math.ceil(count/columns)
+ local cellW=96/columns;local cellH=76/rows;local scale=math.min(cellW/20,cellH/11.5,2.8)*.9
+ -- A closed thin solid supplies both front and back faces; a single plane can
+ -- disappear from the reverse side even with an otherwise opaque material.
+ local board=add('StaticMeshComponent');board:SetStaticMesh(A.load('/Engine/BasicShapes/Cube.Cube'));board:SetCollisionEnabled(0)
+ board:K2_SetRelativeLocation(vec(4.4,0,-5),false,{},true);board:SetRelativeScale3D(vec(.004,1.03,.96))
+ local material=board:CreateDynamicMaterialInstance(0,A.load('/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial'),FName('CFFrameBacking'))
+ material:SetVectorParameterValue(FName('Color'),{R=.18,G=.20,B=.22,A=1});board:SetMaterial(0,material)
+ a.Widget_Title:SetVisibility(false,false)
+ local heading=add('TextRenderComponent');heading:SetText(FText(p.code..' BANKNOTE COLLECTION'));heading:SetHorizontalAlignment(1)
+ heading:SetWorldSize(4);heading:SetTextRenderColor({R=25,G=25,B=25,A=255});heading:K2_SetRelativeLocation(vec(4.97,0,36),false,{},true)
+ for i,d in ipairs(p.denominations)do
+  local c=add('StaticMeshComponent');c:SetStaticMesh(a.USD10.StaticMesh);c:SetCollisionEnabled(0);c:SetVisibility(false,false)
+  local column=(i-1)%columns;local row=math.floor((i-1)/columns);local inRow=math.min(columns,count-row*columns)
+  c:K2_SetRelativeLocation(vec(4.85,((inRow-1)/2-column)*cellW,23-row*cellH),false,{},true)
+  c:K2_SetRelativeRotation({Pitch=180,Yaw=270,Roll=90},false,{},true);c:SetRelativeScale3D(vec(scale,scale,scale));s.slots[d.tag]=c
+  local label=add('TextRenderComponent');label:SetText(FText(tostring(d.value)));label:SetHorizontalAlignment(1)
+  label:SetWorldSize(math.min(3,cellH/6));label:SetTextRenderColor({R=25,G=25,B=25,A=255})
+  label:K2_SetRelativeLocation(vec(4.97,((inRow-1)/2-column)*cellW,23-row*cellH-cellH*.42),false,{},true)
+ end
+ title(a,p)
+ return s
+end
+function F.allowed(a,subject)
+ local p=F.pack(a)
+ if not p or not U.valid(subject)or not subject:IsA(A.load('/Game/Core/Objects/BP_MoneyBill.BP_MoneyBill_C'))then return false end
+ if subject.GameplayTags:HasTag(U.tag('Object.Property.Collectible'),false)then return false end
+ local d
+ for _,entry in ipairs(p.denominations)do if subject.GameplayTags:HasTag(U.tag(entry.tag),true)then d=entry;break end end
+ if not d then return false end
+ local already=false;a.CollectedBills:ForEach(function(tag,n)if U.tagName(tag)==d.tag and U.unwrap(n)>0 then already=true end end)
+ return not already
+end
+function F.market(ms)
+ if not U.valid(ms)or ms:GetAddress()==marketAddress then return end
+ local k=H.GetKismetSystemLibrary();local data=ms.MarketData;local cls=data:GetClass()
+ local snapshot=A.retain(StaticConstructObject(cls,cls:GetOuter(),FName('CurrencyFrameMarketSnapshot'),0,0x40000000,false,false,data))
+ local donor
+ for i=1,snapshot.Products:GetArrayNum()do
+  local row=snapshot.Products[i]
+  if k:Conv_SoftClassReferenceToString(row.objectClass):ToString():match('%.BP_AllMoneyCompendium_C$')then donor=row;break end
+ end
+ assert(donor,'Native collection frame shop product missing')
+ for _,p in ipairs(R.packs)do
+  local class=F.byCode[p.code]
+  if class then
+   local id=F.product(p);local key=guid(id);local found
+   for i=1,data.Products:GetArrayNum()do if guid(data.Products[i].ProductId)==key then found=i;break end end
+   if not found then found=data.Products:GetArrayNum()+1;data.Products[found]=donor end
+   local row=data.Products[found];row.ProductId=id;row.objectClass=k:Conv_ClassToSoftClassReference(class)
+   row.bCustomNameSet=false;row.bCustomDescriptionSet=false;F.products[key]=p
+   ms:Restock(id,true,true)
+  end
+ end
+ marketAddress=ms:GetAddress();ms:OnStockChanged();U.log('Collection frame shop products ready: '..#R.packs)
+end
+function F.install()
+ F.byCode={}
+ local k=H.GetKismetSystemLibrary()
+ for _,p in ipairs(R.packs)do
+  local path=F.path(p);local ok,class=pcall(A.load,path)
+  if ok then
+   F.classes[class:GetAddress()]=p;F.byCode[p.code]=class
+   k:SetTextPropertyByName(class:GetCDO(),FName('ObjectName'),FText(p.code..' Banknote Collection'))
+   k:SetTextPropertyByName(class:GetCDO(),FName('ObjectDescription'),FText('Wall collection frame for '..p.name..'. Insert one banknote of each denomination.'))
+   RegisterHook(path..':CanHandleCombination',function(ctx,subject,parameters)return F.allowed(U.unwrap(ctx),U.unwrap(subject))end)
+   RegisterHook(path..':Find Component By Denomination',function(ctx,denom,side,component)
+    local s=F.state(U.unwrap(ctx));local tag=U.tagName(denom)
+    component:set(s and s.slots[tag]or nil)
+   end)
+   RegisterHook(path..':Initialize',function(ctx)
+    local a=U.unwrap(ctx);F.state(a);title(a,p)
+   end)
+   RegisterHook(path..':Deinitialize',function(ctx)
+    local a=U.unwrap(ctx);local s=F.states[a:GetAddress()]
+    if s then for _,c in ipairs(s.components)do if U.valid(c)then c:K2_DestroyComponent(a)end end end
+    F.states[a:GetAddress()]=nil
+   end)
+  else U.log('Frame asset unavailable for '..p.code..'; rebuild the currency pack with the current editor')end
+ end
+ RegisterHook('/Script/CashCleanerSim.MarketSubsystem:IsProductKnown',function()end,function(_,id,result)
+  local value=U.unwrap(id);local out=result
+  if type(value)=='boolean'then value=U.unwrap(result);out=id end
+  if value and F.products[guid(value)]then out:set(true)end
+ end)
+ RegisterLoadMapPreHook(function()marketAddress=nil;F.states={}end)
+ LoopInGameThreadAfterFrames(60,function()
+  local gi=H.GetGameInstance();if not U.valid(gi)then return end
+  local world=gi:GetWorld();if not U.valid(world)then return end
+  local ms=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary'):GetWorldSubsystem(world,A.load('/Script/CashCleanerSim.MarketSubsystem'))
+  if U.valid(ms)then F.market(ms)end
+ end)
+ U.log('Collection frames enabled: '..#R.packs)
+end
+return F

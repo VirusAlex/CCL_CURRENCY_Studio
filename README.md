@@ -1,0 +1,147 @@
+# Currency Studio — source review snapshot
+
+Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
+Created by **Crazy Metal with Codex/GPT**. This snapshot corresponds to the
+**1.10.0-alpha** Windows application submitted as version 1.10.0 on Nexus Mods.
+
+This repository provides the application source, Lua runtime, resource inputs,
+build scripts and review notes. It does **not** contain the application EXE,
+helper EXEs/DLLs, release archives, packaged game containers, user currencies,
+projects, saves, caches or account data.
+
+See [NEXUS_REVIEW.md](NEXUS_REVIEW.md) for the submission details, original file
+hashes and a guide to the code that reads/writes files or starts child processes.
+The performed rebuild checks are recorded in [VALIDATION.md](VALIDATION.md).
+[release-provenance.json](release-provenance.json) binds the Python/Lua source and
+resource inputs to the original release by SHA-256. The application files are an
+unmodified snapshot; the portable review build scripts are new.
+
+## What it does
+
+- Creates currencies, denominations, normal/UV banknote atlases and ribbon settings.
+- Integrates custom currencies with random jobs, optional story quests and T3 counters.
+- Generates full-set collection frames for the in-game shop.
+- Opens existing folders/ZIPs, builds a mod folder and optionally exports a ZIP.
+- Shows installed currencies, deploys complete packages and cleans the framework,
+  with backups and rollback. Game installation is explicitly selected in Settings.
+
+## Build requirements
+
+- Windows x64, Python **3.12 x64** with Tk, Git.
+- Visual Studio 2022 Build Tools, **Desktop development with C++**, and Windows SDK.
+- For building the external packaging tools from source: Rust with the MSVC toolchain.
+- Python requirements in [requirements-build.txt](requirements-build.txt).
+
+The original application used Python 3.12.14, Pillow 13.0.0, Nuitka 4.3.4,
+zstandard 0.25.0, repak 0.2.2 and retoc 0.1.2. The runtime requirements retain
+their original Pillow minimum; this review build pins Pillow, Nuitka and zstandard.
+
+Run the following in PowerShell from the cloned repository:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+```
+
+### Build the two external packaging tools
+
+The editor uses [repak](https://github.com/trumank/repak) for PAK files and
+[retoc](https://github.com/trumank/retoc) for Unreal IoStore containers.
+No copies of those executable files are committed here.
+
+```powershell
+git clone --branch v0.2.2 https://github.com/trumank/repak.git ThirdParty/repak
+git -C ThirdParty/repak checkout 56a36e553ea23285479567639d8733d0a9202112
+cargo build --release --locked --manifest-path ThirdParty/repak/Cargo.toml --package repak_cli
+
+git clone --branch v0.1.2 https://github.com/trumank/retoc.git ThirdParty/retoc
+git -C ThirdParty/retoc checkout ea66af5a93adff6c50a5d505c6899e7a8c2696bb
+cargo build --release --locked --manifest-path ThirdParty/retoc/Cargo.toml --package retoc_cli
+
+New-Item -ItemType Directory -Force ThirdParty/bin
+Copy-Item ThirdParty/repak/target/release/repak.exe ThirdParty/bin/
+Copy-Item ThirdParty/retoc/target/release/retoc.exe ThirdParty/bin/
+```
+
+Alternatively, supply your independently obtained Windows x64 binaries in
+`ThirdParty/bin`. The exact original executable hashes are recorded in
+`release-provenance.json`. Upstream source/release pages and licenses are linked
+in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+### Prepare resources and run the Python application
+
+```powershell
+.\.venv\Scripts\python.exe -B Tools/prepare_resources.py --tools-dir ThirdParty/bin
+.\.venv\Scripts\python.exe -B Source/AuthorTools/Studio/CurrencyStudio.py
+```
+
+`prepare_resources.py` packs the checked-in Lua and non-executable Unreal asset
+templates into the empty currency-free core. These resource templates are data
+inputs, not Windows programs. Their purpose is documented in
+[Resources/README.md](Resources/README.md). No local game installation is read or
+modified by resource preparation or application compilation.
+
+### Compile an unpacked build for inspection
+
+```powershell
+.\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode standalone
+```
+
+Output: `Build/standalone/CurrencyStudio.dist/CurrencyStudio.exe`. Keep the entire
+`.dist` folder together. This mode leaves the bundled components inspectable.
+In this review mode, Nuitka's containing-directory value places the cache in
+`Build/standalone/CacheStudioFiles`, next to the distribution folder.
+
+### Compile the single-file build used for distribution
+
+```powershell
+.\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode onefile
+```
+
+Output: `Build/onefile/CurrencyStudio.exe`. Put it in its own writable folder.
+It extracts its bundled runtime into `CacheStudioFiles/Runtime` beside the EXE.
+
+For onefile mode, the build applies the small, readable patch in
+[Tools/patch_nuitka.py](Tools/patch_nuitka.py) to **Nuitka in the active virtual
+environment only**. It keeps `{PROGRAM_DIR}` anchored to the EXE instead of the
+working directory. System Python is not modified. A backup of the compiler file
+is kept; the resulting onefile header is checked for that anchor.
+
+Nuitka may download its normal build support files. The Python application does
+not implement an updater or download code at runtime. Build logs, exact commands,
+hashes and the Nuitka compilation report remain in `Build/Logs`.
+
+## Checks for reviewers
+
+After preparing the resources:
+
+```powershell
+.\.venv\Scripts\python.exe -B Tools/test_review_source.py
+.\.venv\Scripts\python.exe -B Tools/test_review_exe.py --mode standalone
+.\.venv\Scripts\python.exe -B Tools/test_review_exe.py --mode onefile
+.\.venv\Scripts\python.exe -B Tools/audit_repository.py
+```
+
+Compile the corresponding mode before its EXE check. The source check verifies
+the original source/resource hashes and builds a small fictional currency with a
+story quest and collection frame. EXE checks build a folder with external Python
+discovery blocked and verify that temporary files stay in the local build/distribution
+cache described above, rather than system TEMP. They do
+not install anything into a real game or access player saves.
+
+Whole-EXE byte equality is not promised: Python/compiler versions, build paths,
+timestamps and generated archive metadata can change the executable hash. The
+original hashes identify the submitted artifact; source hashes identify the
+reviewed application implementation.
+
+## Quick use
+
+1. Select the game folder in **Settings**.
+2. Create a currency or use **Game installation → Open installed mod**.
+3. Add denominations and Front/Back/UV Front/UV Back images (1008×430 recommended).
+4. **Build folder**, then install the folder or enable automatic installation.
+5. Export ZIP separately if required. Close the game before installation/cleaning.
+
+Compiled builds keep settings, working copies, temporary files and backups under
+`CacheStudioFiles` beside the EXE. When running the Python source, the checkout is
+the workspace. User-selected project/output/game folders are respected.

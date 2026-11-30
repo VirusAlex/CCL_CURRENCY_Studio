@@ -1,0 +1,6 @@
+* text=auto
+# Preserve the exact byte hashes of the released Python/Lua source snapshot.
+Source/** -text
+Resources/** -text
+*.uasset binary
+*.uexp binary

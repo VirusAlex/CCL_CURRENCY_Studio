@@ -1,0 +1,54 @@
+"""Test a locally rebuilt EXE without Python discovery or a real game install."""
+import argparse,ctypes,json,os,subprocess,time
+from ctypes import wintypes
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--mode',choices=('standalone','onefile'),default='standalone');args=p.parse_args()
+ build=json.loads((ROOT/'Build'/('latest-'+args.mode+'.json')).read_text());fixture=json.loads((ROOT/'Build/latest-source-test.json').read_text());exe=Path(build['exe'])
+ run=ROOT/'Build/ExeTests'/args.mode;run.mkdir(parents=True,exist_ok=True);temp=run/'SystemTemp';temp.mkdir(exist_ok=True)
+ env=os.environ.copy();env.update(PATH=str(Path(os.environ['SystemRoot'])/'System32'),PYTHONHOME=str(run/'NoPython'),PYTHONPATH='',TEMP=str(temp),TMP=str(temp))
+ for key in('TCL_LIBRARY','TK_LIBRARY'):env.pop(key,None)
+ result_path=run/'BuildResult.json';command=[str(exe),'--build-project',fixture['project'],'--output',str(run/'Output'),'--folder-only','--report',str(result_path)]
+ result=subprocess.run(command,cwd=run,env=env,capture_output=True,timeout=120);(run/'stdout.bin').write_bytes(result.stdout);(run/'stderr.bin').write_bytes(result.stderr)
+ data=json.loads(result_path.read_text())if result_path.exists()else{}
+ assert result.returncode==0 and data.get('result')=='PASS',data
+ assert data['compiled']and data['zip']is None and Path(data['folder']).is_dir()
+ # Nuitka's containing_dir is the distribution parent in standalone mode.
+ cache_parent=exe.parent if args.mode=='onefile'else exe.parent.parent
+ assert Path(data['temporary_directory'])==cache_parent/'CacheStudioFiles/Temp'
+ assert not list(temp.iterdir()),'Unexpected files in external system TEMP'
+ # Observe/close only the GUI started by this test and its onefile child.
+ gui=subprocess.Popen([str(exe)],cwd=run,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ found=[];allowed={gui.pid};user32=ctypes.windll.user32
+ callback_type=ctypes.WINFUNCTYPE(wintypes.BOOL,wintypes.HWND,wintypes.LPARAM)
+ user32.PostMessageW.argtypes=[wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM]
+ def visit(hwnd,param):
+  pid=wintypes.DWORD();user32.GetWindowThreadProcessId(hwnd,ctypes.byref(pid))
+  if pid.value in allowed:
+   title=ctypes.create_unicode_buffer(512);user32.GetWindowTextW(hwnd,title,512)
+   if title.value=='Currency Studio · Cash Cleaner Simulator':found.append(int(hwnd))
+  return True
+ callback=callback_type(visit)
+ try:
+  deadline=time.monotonic()+35
+  while time.monotonic()<deadline and not found:
+   if gui.poll()is not None:break
+   ps=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
+   result=subprocess.run([str(ps),'-NoProfile','-Command',"Get-CimInstance Win32_Process -Filter \"Name='CurrencyStudio.exe'\" | Select-Object ProcessId,ParentProcessId | ConvertTo-Json -Compress"],capture_output=True,text=True)
+   rows=json.loads(result.stdout or'[]');rows=[rows]if isinstance(rows,dict)else rows
+   for _ in range(3):allowed.update(int(p['ProcessId'])for p in rows if int(p['ParentProcessId'])in allowed)
+   user32.EnumWindows(callback,0)
+   if not found:time.sleep(.2)
+  assert found,'Rebuilt GUI did not appear'
+  for hwnd in found:user32.PostMessageW(hwnd,0x0010,0,0)
+  gui.wait(timeout=20);assert gui.returncode==0
+ finally:
+  if gui.poll()is None:
+   subprocess.run([str(Path(os.environ['SystemRoot'])/'System32/taskkill.exe'),'/PID',str(gui.pid),'/T','/F'],capture_output=True)
+  stdout,stderr=gui.communicate(timeout=10)
+  (run/'gui-stdout.bin').write_bytes(stdout);(run/'gui-stderr.bin').write_bytes(stderr)
+ assert not list(temp.iterdir())
+ report={'result':'PASS','mode':args.mode,'exe':str(exe),'compiled_without_python_discovery':True,'folder_build':True,'local_temp':True,'gui_started_and_closed':True,'game_modified':False}
+ (run/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
+if __name__=='__main__':main()

@@ -1,0 +1,64 @@
+{
+  "version": "1.10.0-alpha",
+  "runtime_version": "0.4.0-alpha",
+  "release_archive": "CurrencyStudio-1.10.0-alpha.zip",
+  "release_archive_sha256": "61e945256d08317b95cbe5c18bfa20ea40462240d646068d97a6e0d5549bc462",
+  "release_exe_sha256": "8133d198fe6b31371a609c017e4612201199e2ee7edb1b0614ccf7387ba8733a",
+  "original_core_sha256": "475550d610ed93f4ead468508dce61798a5a2f88aa8b32d606431138fec766f0",
+  "source_sha256": {
+    "Source/AuthorTools/Studio/base_edit.py": "afa3d6fee5f641704050c2a4671c256d7449cc3815e0d708f39561c09b7fc69b",
+    "Source/AuthorTools/Studio/builder.py": "c9137b23b427186d13649cd7fb22f9006c502cb4c3ab5a880bac810aa705f447",
+    "Source/AuthorTools/Studio/build_tools.py": "d716fbd656c67a0dcf6bd15f5cdb99b382a2cbb60dc27786bb870ab3daa45b5d",
+    "Source/AuthorTools/Studio/CurrencyStudio.py": "50dd1e396181c125f24d9db65442b4e217de16394c1feacdef62c86e633656bb",
+    "Source/AuthorTools/Studio/currency_data.py": "85f3107afff83b9861805f9ee1ff61c854014bc40d588e1ad7e1b372d303d9cb",
+    "Source/AuthorTools/Studio/currency_icons.py": "676829bfa27973357ade0e5f3f5168337e3392df1011ab0e1686b611689da845",
+    "Source/AuthorTools/Studio/frame_assets.py": "5620fdfc4d95377453ac54108a7d9daf484bcfaa9ecd0307fb4a773919687b4b",
+    "Source/AuthorTools/Studio/game_install.py": "b0e8c1233c1892009019afd2ca3bcf522220b92d148dbff69378a1fcd31b5b0f",
+    "Source/AuthorTools/Studio/game_ui.py": "ff278d54de1f855656f590115e2b5738b6d93090692359014fea8ccd09a88781",
+    "Source/AuthorTools/Studio/package_io.py": "c2783a8463582553986c1b39be655ae0ca840d72b2e179330c489fd188d1401f",
+    "Source/AuthorTools/Studio/project_files.py": "1fad511dd4a61b97ea3b9dfa066d1887858e5537bf0973fb2cd9a3461153405e",
+    "Source/AuthorTools/Studio/story_assets.py": "d14a344931ac6193027b376dfa5be1f0270121741005814dfb92a0910ef60b05",
+    "Source/AuthorTools/Studio/story_data.py": "75d98fa7b438c79f9b37b0a216beced9deca4662593359e86ad458a21ca024a1",
+    "Source/AuthorTools/Studio/studio_cli.py": "d9febf78ab5ecf1b8fe41e1460772c25357e51c48e49cd748d2ee658033ad20c",
+    "Source/AuthorTools/Studio/studio_version.py": "40d72b4fc5c9dc3abfc8cd9795ee204e774b7462afe96698ba620500509fbfa6",
+    "Source/AuthorTools/Studio/zip_import.py": "0910983c875be0d2c4046819ee664f9557ce780a5d2f68f426e47a2737f2ff41"
+  },
+  "runtime_sha256": {
+    "Source/Scripts/CFAssets.lua": "084b5e3ee893a6081210ea54d45f87c17cc29504e783a4b1681c5e53c037c5b4",
+    "Source/Scripts/CFFrames.lua": "17a6157473c05b721f4de7606f0671e6412e6f17ae16653a275f60a9a9b14a7a",
+    "Source/Scripts/CFMachines.lua": "515f48060972156926476eabb8afa92027acc5a06f48d360c1859e6317100fe3",
+    "Source/Scripts/CFPiles.lua": "e01ea7eccb091e1b188d664ddfd1c8b58c15596a21fc7b894da985ea774c6bea",
+    "Source/Scripts/CFQuests.lua": "be9d8a54bc06d8978b0050a89c39fd408d1010a9e84212a272ca830bfede915b",
+    "Source/Scripts/CFRegistry.lua": "852ea7597f068dbd0bf47fb0cc7eb6bfe2fc8c6a6fe1fb4c3f3666f4865522c8",
+    "Source/Scripts/CFSpawn.lua": "56f1e3ab49299ab4988c42cf786d717768e55c06450651d236c9c35fafb6fa72",
+    "Source/Scripts/CFStory.lua": "a07fcdba042e8026368d8cfc6702348993b6ed398c041890aa6499164ef2606a",
+    "Source/Scripts/CFUI.lua": "848ad76cf1b485b259cf87de3e9199c975c832de6bd46d652f331ef730d67eae",
+    "Source/Scripts/CFUtil.lua": "9c569c4a85a8a4050126f358b173de864ff5904b1a7ee43892e334a8614fd9b2",
+    "Source/Scripts/CFVisuals.lua": "1d0050d8d25eca2d828de5c35c69c9876c3b6143a9d3dc835eb9505e40170954",
+    "Source/Scripts/main.lua": "b66946f5767325ec174910c0b0f18a030d3f5058ca2352ddc9d9ed467e5cb791"
+  },
+  "resource_inputs": {
+    "Resources/Tags/CashCleanerSimulator/Config/Windows/WindowsGameplayTags.ini": "d6a16714e676795fdd45a48aa7ad6af6a1a95aca6f297fd762fb38feb98d0347",
+    "Resources/Visuals/CashCleanerSimulator/Content/Art/FX/NS_MoneyPacksPile.uasset": "cc4e109d7fb720e1393a0debd1cc9ca0c81df08c9ed9364505c11d8458e0e40e",
+    "Resources/Visuals/CashCleanerSimulator/Content/Art/FX/NS_MoneyPacksPile.uexp": "f6b221d6e00e783e5485305d20277fd4ef14374fb750c39446b5cebd1916dde3",
+    "Resources/Visuals/CashCleanerSimulator/Content/Art/FX/NS_MoneyPile.uasset": "7b150df263aa2e0b413af78229ac616487029ec83facbd7ebb1d1a7ec1465374",
+    "Resources/Visuals/CashCleanerSimulator/Content/Art/FX/NS_MoneyPile.uexp": "8d6a35c51e8db7a69e8613fa98bc029edd1503db64883934286841f29909c850",
+    "Source/AuthorTools/Studio/StoryTemplate/README.txt": "7028515b8843f1ebf7885b6cdbc93392c2126c5147f7af9f217b82c35ff301c1",
+    "Source/AuthorTools/Studio/StoryTemplate/Seed.uasset": "70a76a52593efac293c7a385eadaccb95e9b55312b7c8137f5ed718a7be94e8a",
+    "Source/AuthorTools/Studio/StoryTemplate/Seed.uasset.layout.json": "6a11419d6052688587de398491497ca6b7fef53e1e1ea5a5743d789423e507de",
+    "Source/AuthorTools/Studio/StoryTemplate/Seed.uexp": "92664b3fd9c81c8ff54835e8fe215c2d67ed6101793aee6199113e1995a54726",
+    "Source/AuthorTools/Studio/FrameTemplate/README.txt": "99471118d7ce1729bf45fe0c44798d0bfceeb6edf70734ab56aaf4166ab642e5",
+    "Source/AuthorTools/Studio/FrameTemplate/Seed.uasset": "ff15d6a53f5ff41495d81c6d510f5d0c545368bcf388d0ec6d477b9a7c54befb",
+    "Source/AuthorTools/Studio/FrameTemplate/Seed.uexp": "85e046395580d3ab1ef1f71d3a8fbb03d03525c35877867487b2995f8f6e3b1b"
+  },
+  "original_tools": {
+    "repak.exe": {
+      "sha256": "c74afd89085d5203944f274203f704ceb6bb2d5d11cf063a1c2151e84e5d6f56",
+      "version": "repak_cli 0.2.2"
+    },
+    "retoc.exe": {
+      "sha256": "700fdd927df2a1be89bd5d55f2612c97a971a70f4d738c779cd6a2a99fab971a",
+      "version": "retoc 0.1.2"
+    }
+  }
+}

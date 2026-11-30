@@ -1,0 +1,41 @@
+"""Build the empty runtime template from source Lua and non-executable UE assets."""
+import argparse,hashlib,json,shutil,subprocess,sys,zipfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+MOD='Binaries/Win64/ue4ss/Mods/CurrencyFramework'
+def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def prepare(tools):
+ tools=Path(tools).resolve();source=ROOT/'Source/AuthorTools/Studio';bins=source.parent/'Bin';bins.mkdir(parents=True,exist_ok=True)
+ for name in('repak.exe','retoc.exe'):
+  path=tools/name
+  if not path.is_file():raise FileNotFoundError('Build/provide '+name+' in --tools-dir. See README.md.')
+  if path.resolve()!=(bins/name).resolve():shutil.copy2(path,bins/name)
+ for license in(ROOT/'Licenses').glob('*LICENSE*'):shutil.copy2(license,bins/license.name)
+ provenance=json.loads((ROOT/'release-provenance.json').read_text())
+ for name,digest in provenance['resource_inputs'].items():
+  if sha(ROOT/name)!=digest:raise RuntimeError('Resource input changed: '+name)
+ work=ROOT/'Build/Resources';work.mkdir(parents=True,exist_ok=True)
+ native=work/'Native';native.mkdir(exist_ok=True)
+ commands=[[str(bins/'repak.exe'),'pack',str(ROOT/'Resources/Tags'),str(native/'CurrencyFrameworkTags_999_P.pak')],
+  [str(bins/'retoc.exe'),'to-zen',str(ROOT/'Resources/Visuals'),str(native/'CurrencyFrameworkVisuals_1000_P.utoc'),'--version','UE5_4'],
+  [str(bins/'retoc.exe'),'verify',str(native/'CurrencyFrameworkVisuals_1000_P.utoc')]]
+ for i,command in enumerate(commands):
+  result=subprocess.run(command,capture_output=True)
+  (work/f'command-{i}.json').write_text(json.dumps(command,indent=2))
+  (work/f'command-{i}.log').write_bytes(result.stdout+result.stderr)
+  if result.returncode:raise RuntimeError('Resource build failed; see '+str(work/f'command-{i}.log'))
+ payload={MOD+'/enabled.txt':b'',MOD+'/CurrencyPacks/packs.lua':b'return {}\n'}
+ for file in(ROOT/'Source/Scripts').glob('*.lua'):payload[MOD+'/Scripts/'+file.name]=file.read_bytes()
+ for file in native.iterdir():
+  if file.suffix in('.pak','.utoc','.ucas'):payload['Content/Paks/~mods/'+file.name]=file.read_bytes()
+ manifest={'version':provenance['runtime_version'],'pile_capacity':64,'story_support':True,'currency_icons':True,'collection_frames':True,'clean_core':True,'files':[{'path':n,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}for n,raw in sorted(payload.items())]}
+ template=source/'Template';template.mkdir(exist_ok=True);core=template/'CurrencyFramework-Core.zip'
+ with zipfile.ZipFile(core,'w',zipfile.ZIP_DEFLATED)as z:
+  for name,raw in sorted(payload.items()):z.writestr(name,raw)
+  z.writestr('CurrencyFramework-manifest.json',json.dumps(manifest,indent=2))
+ with zipfile.ZipFile(core)as z:
+  assert z.testzip()is None and not any('/UAH1992/'in n for n in z.namelist())
+ report={'result':'PASS','core_sha256':sha(core),'tools':{n:sha(bins/n)for n in('repak.exe','retoc.exe')},'native':{p.name:sha(p)for p in native.iterdir()if p.is_file()}}
+ (work/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2));return core
+if __name__=='__main__':
+ p=argparse.ArgumentParser();p.add_argument('--tools-dir',type=Path,required=True);args=p.parse_args();prepare(args.tools_dir)

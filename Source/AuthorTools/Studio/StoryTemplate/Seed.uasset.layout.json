@@ -1,0 +1,56 @@
+[
+  {
+    "size": 42,
+    "offset": 3601,
+    "name": "BP_QuestObjective_ProvideMoneyValue_C_0",
+    "position": 2563
+  },
+  {
+    "size": 14,
+    "offset": 3643,
+    "name": "BP_QuestReward_CryptoCurrency_C_0",
+    "position": 2659
+  },
+  {
+    "size": 14,
+    "offset": 3657,
+    "name": "BP_QuestReward_Reputation_C_0",
+    "position": 2755
+  },
+  {
+    "size": 65,
+    "offset": 3671,
+    "name": "CompositionGenerator_Universal_0",
+    "position": 2851
+  },
+  {
+    "size": 73,
+    "offset": 3736,
+    "name": "CompositionGenerator_Universal_2",
+    "position": 2947
+  },
+  {
+    "size": 10,
+    "offset": 3809,
+    "name": "GameplayTags",
+    "position": 3043
+  },
+  {
+    "size": 10,
+    "offset": 3819,
+    "name": "GameplayTags",
+    "position": 3139
+  },
+  {
+    "size": 2579,
+    "offset": 3829,
+    "name": "Quest_0",
+    "position": 3235
+  },
+  {
+    "size": 14,
+    "offset": 6408,
+    "name": "DA_CFStory_00000000000000000000000000000000_C000",
+    "position": 3331
+  }
+]

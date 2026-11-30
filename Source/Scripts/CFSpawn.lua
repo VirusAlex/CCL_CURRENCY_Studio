@@ -1,0 +1,36 @@
+local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry');local H=require('UEHelpers')
+local S={}
+function S.pool(world)
+ return StaticFindObject('/Script/Engine.Default__SubsystemBlueprintLibrary'):GetWorldSubsystem(world,StaticFindObject('/Script/CashCleanerSim.InteractiveObjectPool'))
+end
+function S.bill(world,d,position,fake)
+ local k=H.GetKismetSystemLibrary();local cls=A.load('/Game/Core/Objects/BP_MoneyBill.BP_MoneyBill_C')
+ local pool=S.pool(world);assert(U.valid(pool),'Money pool is not ready; load a game first')
+ local a=pool:GetObject(k:Conv_ClassToSoftClassReference(cls),{},position,{Pitch=0,Yaw=0,Roll=0},false)
+ assert(U.valid(a),'Bill spawn failed')
+ a.GameplayTags:RemoveTag(U.tag('Object.Property.Denomination'),false,true)
+ a.GameplayTags:SetTag(U.tag(d.tag),true,true,true)
+ a.GameplayTags:RemoveTag(U.tag('Object.Property.Mark.Fake'),false,true)
+ if fake then a.GameplayTags:SetTag(U.tag('Object.Property.Mark.Fake'),true,true,true)end
+ a.GameplayTags:NotifyTagsChange();return a
+end
+function S.preview(fake)
+ assert(R.ready,'Currency Framework has not initialized')
+ local world=H.GetGameInstance():GetWorld();local pawn=H.GetGameplayStatics():GetPlayerPawn(world,0)
+ assert(U.valid(pawn),'Load a game before spawning currency')
+ local pos=pawn:K2_GetActorLocation();local forward=pawn:GetActorForwardVector();local right=pawn:GetActorRightVector()
+ for i,d in ipairs(R.order)do
+  local x=(i-1-(#R.order-1)/2)*23
+  S.bill(world,d,{X=pos.X+forward.X*170+right.X*x,Y=pos.Y+forward.Y*170+right.Y*x,Z=pos.Z+forward.Z*170+20},fake)
+ end
+ U.log('Spawned '..#R.order..(fake and' fake'or' genuine')..' preview bills')
+end
+function S.install()
+ for _,row in ipairs({{Key.F8,false},{Key.F9,true}})do
+  local fake=row[2]
+  RegisterKeyBind(row[1],{ModifierKey.CONTROL},function()
+   ExecuteInGameThread(function()local ok,err=xpcall(function()S.preview(fake)end,debug.traceback);if not ok then U.log(err)end end)
+  end)
+ end
+end
+return S

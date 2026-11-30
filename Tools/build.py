@@ -1,0 +1,38 @@
+"""Portable standalone/onefile compiler. Does not read or install a local game."""
+import argparse,hashlib,json,os,shutil,subprocess,sys
+from datetime import datetime
+from pathlib import Path
+from prepare_resources import prepare
+ROOT=Path(__file__).resolve().parents[1];SOURCE=ROOT/'Source/AuthorTools/Studio'
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--tools-dir',required=True,type=Path);p.add_argument('--mode',choices=('standalone','onefile'),default='standalone');p.add_argument('--jobs',type=int,default=6);args=p.parse_args()
+ core=prepare(args.tools_dir);sys.path.insert(0,str(SOURCE));from studio_version import VERSION
+ sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+ sources={p.relative_to(ROOT).as_posix():sha(p)for p in SOURCE.glob('*.py')}
+ provenance=json.loads((ROOT/'release-provenance.json').read_text())
+ if sources!=provenance['source_sha256']:raise RuntimeError('The application source differs from the reviewed release. Update provenance intentionally before building a modified version.')
+ stamp=datetime.now().strftime('%Y%m%d-%H%M%S');run=ROOT/'Build/Logs'/stamp;run.mkdir(parents=True)
+ if args.mode=='onefile':
+  from patch_nuitka import patch
+  (run/'nuitka-path-patch.json').write_text(json.dumps({'file':patch(),'reason':'Keep extraction anchored to EXE/CacheStudioFiles'},indent=2))
+ out=ROOT/'Build'/args.mode;out.mkdir(parents=True,exist_ok=True)
+ # Nuitka's DLL configuration requires a module-relative path without '..'.
+ bundled=SOURCE/'Bin';bundled.mkdir(exist_ok=True)
+ for binary in('repak.exe','retoc.exe'):shutil.copy2(SOURCE.parent/'Bin'/binary,bundled/binary)
+ config=run/'nuitka-package.config.yml';relative='Bin'
+ config.write_text("- module-name: 'build_tools'\n  dlls:\n    - from_filenames:\n        relative_path: '"+relative+"'\n        prefixes: ['repak', 'retoc']\n        suffixes: ['exe']\n        executable: 'yes'\n      dest_path: 'Bin'\n      when: 'win32'\n")
+ version=VERSION.split('-')[0]+'.0'
+ command=[sys.executable,'-m','nuitka','--mode='+args.mode,'--msvc=latest','--enable-plugin=tk-inter','--windows-console-mode=disable','--assume-yes-for-downloads','--jobs='+str(args.jobs),'--output-filename=CurrencyStudio.exe','--output-dir='+str(out),'--report='+str(run/'compilation-report.xml'),'--user-package-configuration-file='+str(config),'--include-data-dir='+str(SOURCE/'Template')+'=Template','--include-data-dir='+str(SOURCE/'StoryTemplate')+'=StoryTemplate','--include-data-dir='+str(SOURCE/'FrameTemplate')+'=FrameTemplate','--include-data-files='+str(SOURCE.parent/'Bin/*LICENSE*')+'=Bin/','--nofollow-import-to=numpy,pandas,IPython,pytest,matplotlib','--company-name=Crazy Metal','--product-name=Currency Studio','--file-version='+version,'--product-version='+version]
+ if args.mode=='onefile':command.append('--onefile-tempdir-spec={PROGRAM_DIR}/CacheStudioFiles/Runtime/{PID}_{RANDOM}')
+ command.append(str(SOURCE/'CurrencyStudio.py'));(run/'command.json').write_text(json.dumps(command,indent=2))
+ env=os.environ.copy();cache=ROOT/'Build/NuitkaCache';temp=ROOT/'Build/Temp';cache.mkdir(parents=True,exist_ok=True);temp.mkdir(exist_ok=True)
+ env.update(NUITKA_CACHE_DIR=str(cache),TEMP=str(temp),TMP=str(temp))
+ with(run/'stdout.log').open('w')as stdout,(run/'stderr.log').open('w')as stderr:
+  result=subprocess.run(command,cwd=SOURCE,env=env,stdout=stdout,stderr=stderr)
+ if result.returncode:raise RuntimeError('Compilation failed; logs: '+str(run))
+ if sources!={p.relative_to(ROOT).as_posix():sha(p)for p in SOURCE.glob('*.py')}:raise RuntimeError('Sources changed during compilation.')
+ exe=out/('CurrencyStudio.exe'if args.mode=='onefile'else'CurrencyStudio.dist/CurrencyStudio.exe')
+ if args.mode=='onefile':assert '{PROGRAM_DIR}'in(out/'CurrencyStudio.onefile-build/onefile_definitions.h').read_text()
+ report={'result':'PASS','mode':args.mode,'version':VERSION,'exe':str(exe),'sha256':sha(exe),'core_sha256':sha(core),'source_sha256':sources,'log':str(run)}
+ (run/'result.json').write_text(json.dumps(report,indent=2));(ROOT/'Build'/('latest-'+args.mode+'.json')).write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
+if __name__=='__main__':main()

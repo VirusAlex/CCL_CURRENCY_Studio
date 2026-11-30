@@ -1,0 +1,37 @@
+local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry')
+local UI={}
+function UI.setCurrency(widget,p)
+ widget.CurrencySymbol=p.symbol
+ widget.CurrencySymbolLabel:SetText(StaticFindObject('/Script/Engine.Default__KismetTextLibrary'):Conv_StringToText(p.symbol))
+ -- Keep the native 55x55 layout and blue tint; the PNG supplies RGBA artwork.
+ local path=p.root..'/'..(p.icon or 'CurrencyIcon.png')
+ assert(not(p.icon or ''):find('..',1,true)and not(p.icon or ''):find(':',1,true)and not(p.icon or ''):match('^[/\\]'),'Unsafe currency icon path')
+ local file=io.open(path,'rb')
+ if file then
+  file:close()
+  widget.CurrencyImg:SetBrushFromTexture(A.texture(widget,path),false)
+ end
+end
+function UI.install()
+ local screen='/Game/Core/UI/3D/W_MoneyCounterScreen.W_MoneyCounterScreen_C'
+ A.load(screen)
+ RegisterHook(screen..':SetCurrencySettings',function(context,currency)
+  local p=R.currencies[U.tagName(currency)]
+  if p then
+   UI.setCurrency(U.unwrap(context),p)
+  end
+ end)
+ local path='/Game/Core/UI/HUD/ScanObjects/W_ScanCurrencyList.W_ScanCurrencyList_C'
+ A.load(path)
+ RegisterHook(path..':GetDenominationOrder',function(context,out)
+  local array=U.unwrap(out);local seen={}
+  for i=1,array:GetArrayNum()do seen[U.tagName(array[i])]=true end
+  for _,p in ipairs(R.packs)do
+   for i=#p.denominations,1,-1 do
+    local d=p.denominations[i]
+    if not seen[d.tag]then array[array:GetArrayNum()+1]=U.tag(d.tag);seen[d.tag]=true end
+   end
+  end
+ end)
+end
+return UI

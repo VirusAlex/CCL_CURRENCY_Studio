@@ -1,0 +1,4 @@
+-r Source/AuthorTools/Studio/requirements.txt
+Pillow==13.0.0
+Nuitka==4.3.4
+zstandard==0.25.0
