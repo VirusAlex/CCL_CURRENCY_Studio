@@ -15,9 +15,9 @@ local function query(p,d,kind)
  local tags={};local function add(name)tags[#tags+1]=U.tag(name);return #tags-1 end
  local typeIndex=add('Object.Specific.'..kinds[kind]);local valueIndex=add(d and d.tag or p.tag)
  local excluded={add('Object.Type.Container')}
- for _,name in ipairs({'USD','EUR','JPY','GBP'})do excluded[#excluded+1]=add('Object.Property.Denomination.'..name)end
+ for _,name in ipairs({'USD','EUR','JPY','GBP'})do if name~=p.code then excluded[#excluded+1]=add('Object.Property.Denomination.'..name)end end
  for _,other in ipairs(R.packs)do if other~=p then excluded[#excluded+1]=add(other.tag)end end
- if d then for _,other in ipairs(p.denominations)do if other~=d then excluded[#excluded+1]=add(other.tag)end end end
+ if d then for _,other in ipairs(p.counter_denominations or p.denominations)do if other.tag~=d.tag then excluded[#excluded+1]=add(other.tag)end end end
  -- Native query encoding: AllExpr(AllTags(type, denomination), NoTags(others)).
  local tokens={0,1,5,2,2,2,typeIndex,valueIndex,3,#excluded}
  for _,index in ipairs(excluded)do tokens[#tokens+1]=index end
@@ -92,8 +92,8 @@ function Q.install()
    if currency=='usd'or currency=='eur'or currency=='jpy'or currency=='gbp'then nativePinned=true end
   end)
   if nativePinned then return end
-  local n=math.random(1,4+#R.packs)
-  return U.tag(n<=4 and'Object.Property.Denomination.'..({'USD','EUR','JPY','GBP'})[n]or R.packs[n-4].tag)
+  local n=math.random(1,4+#R.customPacks)
+  return U.tag(n<=4 and'Object.Property.Denomination.'..({'USD','EUR','JPY','GBP'})[n]or R.customPacks[n-4].tag)
  end)
  Q.ready=true;U.log('Quest generator: '..#R.packs..' custom currencies; native rules and activities extended')
  require('CFStory').install()

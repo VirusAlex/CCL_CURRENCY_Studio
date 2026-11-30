@@ -63,6 +63,11 @@ def validate_pack(pack):
     rate=pack.get('usd_rate',0)
     if isinstance(rate,bool)or not isinstance(rate,(int,float))or not math.isfinite(rate)or rate<=0:raise DataError("Exchange rate must be a positive number: USD per currency unit")
     if not pack.get('name')or not pack.get('symbol'):raise DataError("Enter a name and symbol")
+    from native_currencies import CATALOG
+    if not isinstance(pack.get('native',False),bool):raise DataError('Invalid game-currency mode')
+    if pack.get('native')and pack['code']not in CATALOG:raise DataError('Game-currency mode supports USD, EUR, GBP and JPY only')
+    if pack['code']in CATALOG and not pack.get('native'):raise DataError('Use Edit game currency for USD/EUR/GBP/JPY; do not create a duplicate currency')
+    if pack.get('native')and pack.get('tag')!='Object.Property.Denomination.'+pack['code']:raise DataError('Game currency tags must remain unchanged')
     rows=pack.get('denominations')
     if not isinstance(rows,list)or not rows:raise DataError("Add at least one denomination")
     previous=0;seen=set()
@@ -71,6 +76,8 @@ def validate_pack(pack):
         if isinstance(n,bool)or not isinstance(n,int)or n<=previous or n>2147483647:raise DataError("Denominations must be unique integers in ascending order, from 1 to 2147483647")
         if not tag.startswith(root+'.')or tag in seen:raise DataError("Invalid or duplicate denomination tag "+tag)
         previous=n;seen.add(tag)
+        if pack.get('native')and tag!=root+'.'+str(n):raise DataError('Keep the native denomination tag and value unchanged')
+        if d.get('keep_native_uv')and not pack.get('native'):raise DataError('Only game currencies can keep native UV artwork')
         for key in('texture','uv'):safe_relative(d.get(key,''))
     safe_relative(pack.get('fake_uv',''))
     if pack.get('icon'):safe_relative(pack['icon'])
@@ -93,10 +100,13 @@ def dump_pack(p):
     validate_pack(p)
     rows=['-- Created by Currency Studio. Stable tags must survive updates.','return {'," schema_version = 1,"]
     for key in('id','code','name','symbol','tag'):rows.append(' '+key+' = '+quote(p[key])+',')
+    if p.get('native'):
+        from native_currencies import frame_values
+        rows+=[' native = true,',' native_denominations = {'+','.join(map(str,frame_values(p)))+'},']
     if p.get('icon'):rows.append(' icon = '+quote(p['icon'])+',')
     rows+=[' usd_rate = '+repr(p['usd_rate'])+',',' denominations = {']
     for d in p['denominations']:
-        rows.append('  {tag='+quote(d['tag'])+',value='+str(d['value'])+',texture='+quote(d['texture'])+',uv='+quote(d['uv'])+'},')
+        rows.append('  {tag='+quote(d['tag'])+',value='+str(d['value'])+',texture='+quote(d['texture'])+',uv='+quote(d['uv'])+(',keep_native_uv=true'if d.get('keep_native_uv')else'')+'},')
     rows+=[' },',' pack_tapes = {']
     for n,t in p.get('pack_tapes',{}).items():
         color=',color={'+','.join(c+'='+repr(t['color'][c])for c in('R','G','B','A'))+'}'if 'color'in t else''

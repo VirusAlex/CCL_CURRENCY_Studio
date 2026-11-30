@@ -1,12 +1,14 @@
 """Test a locally rebuilt EXE without Python discovery or a real game install."""
-import argparse,ctypes,json,os,subprocess,time
+import argparse,ctypes,hashlib,json,os,shutil,subprocess,sys,time
+from datetime import datetime
 from ctypes import wintypes
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def main():
  p=argparse.ArgumentParser();p.add_argument('--mode',choices=('standalone','onefile'),default='standalone');args=p.parse_args()
  build=json.loads((ROOT/'Build'/('latest-'+args.mode+'.json')).read_text());fixture=json.loads((ROOT/'Build/latest-source-test.json').read_text());exe=Path(build['exe'])
- run=ROOT/'Build/ExeTests'/args.mode;run.mkdir(parents=True,exist_ok=True);temp=run/'SystemTemp';temp.mkdir(exist_ok=True)
+ run=ROOT/'Build/ExeTests'/args.mode/datetime.now().strftime('%Y%m%d-%H%M%S-%f');run.mkdir(parents=True);temp=run/'SystemTemp';temp.mkdir(exist_ok=True)
+ for file in(Path(__file__),ROOT/'Tools/native_review_fixture.py'):shutil.copy2(file,run/file.name)
  env=os.environ.copy();env.update(PATH=str(Path(os.environ['SystemRoot'])/'System32'),PYTHONHOME=str(run/'NoPython'),PYTHONPATH='',TEMP=str(temp),TMP=str(temp))
  for key in('TCL_LIBRARY','TK_LIBRARY'):env.pop(key,None)
  result_path=run/'BuildResult.json';command=[str(exe),'--build-project',fixture['project'],'--output',str(run/'Output'),'--folder-only','--report',str(result_path)]
@@ -18,6 +20,16 @@ def main():
  cache_parent=exe.parent if args.mode=='onefile'else exe.parent.parent
  assert Path(data['temporary_directory'])==cache_parent/'CacheStudioFiles/Temp'
  assert not list(temp.iterdir()),'Unexpected files in external system TEMP'
+ sys.path.insert(0,str(ROOT/'Source/AuthorTools/Studio'))
+ import builder,native_review_fixture
+ native_report=run/'NativeResult.json'
+ result=subprocess.run([str(exe),'--build-project',fixture['native_project'],'--output',str(run/'NativeOutput'),'--folder-only','--report',str(native_report)],cwd=run,env=env,capture_output=True,timeout=120)
+ (run/'native-stdout.bin').write_bytes(result.stdout);(run/'native-stderr.bin').write_bytes(result.stderr)
+ native=json.loads(native_report.read_text())if native_report.exists()else{}
+ assert result.returncode==0 and native.get('result')=='PASS',native
+ native_review_fixture.verify(native['folder'])
+ provenance=json.loads((ROOT/'release-provenance.json').read_text())
+ for name,digest in provenance['runtime_sha256'].items():assert hashlib.sha256((Path(native['folder'])/builder.MOD/'Scripts'/Path(name).name).read_bytes()).hexdigest()==digest
  # Observe/close only the GUI started by this test and its onefile child.
  gui=subprocess.Popen([str(exe)],cwd=run,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
  found=[];allowed={gui.pid};user32=ctypes.windll.user32
@@ -50,5 +62,7 @@ def main():
   (run/'gui-stdout.bin').write_bytes(stdout);(run/'gui-stderr.bin').write_bytes(stderr)
  assert not list(temp.iterdir())
  report={'result':'PASS','mode':args.mode,'exe':str(exe),'compiled_without_python_discovery':True,'folder_build':True,'local_temp':True,'gui_started_and_closed':True,'game_modified':False}
+ report.update(native_currencies=4,native_changes=8,native_UV=True,native_frames=True,exact_runtime=True)
+ (ROOT/'Build'/('latest-'+args.mode+'-test.json')).write_text(json.dumps(report,indent=2))
  (run/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

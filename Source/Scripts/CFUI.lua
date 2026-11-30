@@ -17,7 +17,7 @@ function UI.install()
  A.load(screen)
  RegisterHook(screen..':SetCurrencySettings',function(context,currency)
   local p=R.currencies[U.tagName(currency)]
-  if p then
+  if p and not p.native then
    UI.setCurrency(U.unwrap(context),p)
   end
  end)

@@ -1,5 +1,6 @@
 """Build stable per-currency native collection frames from the vanilla frame seed."""
 import json,re,struct,subprocess
+from native_currencies import frame_values
 from pathlib import Path
 PREFIX='CurrencyFrameworkFrames_1003_P'
 MARKER=b'Z'*16
@@ -21,7 +22,7 @@ def build(packs,work,retoc,progress=lambda text:None):
   if old.is_file()and old.suffix in('.uasset','.uexp'):old.unlink()
  seed=Path(__file__).resolve().parent/'FrameTemplate';records=[]
  for pack in packs:
-  count=len(pack['denominations']);assert 1<=count<=64
+  count=len(frame_values(pack));assert 1<=count<=64
   for suffix in('.uasset','.uexp'):
    raw=(seed/('Seed'+suffix)).read_bytes()
    if suffix=='.uasset':assert MARKER in raw
@@ -30,7 +31,7 @@ def build(packs,work,retoc,progress=lambda text:None):
     marker=struct.pack('<i',0x43504631);assert raw.count(marker)==1
     raw=raw.replace(marker,struct.pack('<i',count))
    (assets/(name(pack)+suffix)).write_bytes(raw)
-  records.append({'id':pack['id'],'code':pack['code'],'class':class_path(pack),'denominations':[d['value']for d in pack['denominations']]})
+  records.append({'id':pack['id'],'code':pack['code'],'class':class_path(pack),'denominations':frame_values(pack)})
  package=work/'Package';package.mkdir(exist_ok=True);utoc=package/(PREFIX+'.utoc')
  progress('Building native collection frames: '+str(len(packs)))
  for command in(('to-zen',str(work/'Assets'),str(utoc),'--version','UE5_4'),('verify',str(utoc))):

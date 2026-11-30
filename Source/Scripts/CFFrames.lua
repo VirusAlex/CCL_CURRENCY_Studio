@@ -1,6 +1,7 @@
 -- One wall-mounted collection frame per enabled currency; native composition/save.
 local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry');local H=require('UEHelpers')
 local F={classes={},states={},products={}};local marketAddress
+local function notes(p)return p.frame_denominations or p.denominations end
 local function vec(x,y,z)return{X=x,Y=y,Z=z}end
 local function transform()return{Translation=vec(0,0,0),Rotation={X=0,Y=0,Z=0,W=1},Scale3D=vec(1,1,1)}end
 function F.path(p)local name='BP_CFFrame_'..p.code..string.rep('_',16-#p.code);return'/Game/CurrencyFramework/Frames/'..name..'.'..name..'_C'end
@@ -32,7 +33,7 @@ function F.state(a)
   c.ComponentTags[c.ComponentTags:GetArrayNum()+1]=FName('no-forced-visibility');c:SetMobility(2)
   c:K2_AttachToComponent(a.StaticMesh,FName('None'),0,0,0,false);s.components[#s.components+1]=c;return c
  end
- local count=#p.denominations;local columns=count>1 and 2 or 1;local rows=math.ceil(count/columns)
+ local count=#notes(p);local columns=count>1 and 2 or 1;local rows=math.ceil(count/columns)
  local cellW=96/columns;local cellH=76/rows;local scale=math.min(cellW/20,cellH/11.5,2.8)*.9
  -- A closed thin solid supplies both front and back faces; a single plane can
  -- disappear from the reverse side even with an otherwise opaque material.
@@ -43,7 +44,7 @@ function F.state(a)
  a.Widget_Title:SetVisibility(false,false)
  local heading=add('TextRenderComponent');heading:SetText(FText(p.code..' BANKNOTE COLLECTION'));heading:SetHorizontalAlignment(1)
  heading:SetWorldSize(4);heading:SetTextRenderColor({R=25,G=25,B=25,A=255});heading:K2_SetRelativeLocation(vec(4.97,0,36),false,{},true)
- for i,d in ipairs(p.denominations)do
+ for i,d in ipairs(notes(p))do
   local c=add('StaticMeshComponent');c:SetStaticMesh(a.USD10.StaticMesh);c:SetCollisionEnabled(0);c:SetVisibility(false,false)
   local column=(i-1)%columns;local row=math.floor((i-1)/columns);local inRow=math.min(columns,count-row*columns)
   c:K2_SetRelativeLocation(vec(4.85,((inRow-1)/2-column)*cellW,23-row*cellH),false,{},true)
@@ -60,7 +61,7 @@ function F.allowed(a,subject)
  if not p or not U.valid(subject)or not subject:IsA(A.load('/Game/Core/Objects/BP_MoneyBill.BP_MoneyBill_C'))then return false end
  if subject.GameplayTags:HasTag(U.tag('Object.Property.Collectible'),false)then return false end
  local d
- for _,entry in ipairs(p.denominations)do if subject.GameplayTags:HasTag(U.tag(entry.tag),true)then d=entry;break end end
+ for _,entry in ipairs(notes(p))do if subject.GameplayTags:HasTag(U.tag(entry.tag),true)then d=entry;break end end
  if not d then return false end
  local already=false;a.CollectedBills:ForEach(function(tag,n)if U.tagName(tag)==d.tag and U.unwrap(n)>0 then already=true end end)
  return not already
@@ -90,6 +91,15 @@ function F.market(ms)
 end
 function F.install()
  F.byCode={}
+ -- The stock multi-currency frame has fixed slots. Added project denominations
+ -- belong in the generated currency frame, not an absent native attachment slot.
+ A.load('/Game/Core/Objects/BP_AllMoneyCompendium.BP_AllMoneyCompendium_C')
+ RegisterHook('/Game/Core/Objects/BP_AllMoneyCompendium.BP_AllMoneyCompendium_C:CanHandleCombination',function(_,subject)
+  local bill=U.unwrap(subject);if not U.valid(bill)then return end
+  for _,d in ipairs(R.order)do
+   if d.pack.native and not d.native_existing and bill.GameplayTags:HasTag(U.tag(d.tag),true)then return false end
+  end
+ end)
  local k=H.GetKismetSystemLibrary()
  for _,p in ipairs(R.packs)do
   local path=F.path(p);local ok,class=pcall(A.load,path)

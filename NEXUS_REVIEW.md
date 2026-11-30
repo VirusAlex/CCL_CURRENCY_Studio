@@ -2,18 +2,34 @@
 
 ## Submitted artifact
 
-- Application: Currency Studio, Nexus display version **1.10.0**; internal version **1.10.0-alpha**.
+- Application: Currency Studio, display version **1.11.0**; internal version **1.11.0-alpha**.
 - Author credit: Crazy Metal with Codex/GPT.
-- Original archive: `CurrencyStudio-1.10.0-alpha.zip` (16,542,330 bytes).
-- ZIP SHA-256: `61e945256d08317b95cbe5c18bfa20ea40462240d646068d97a6e0d5549bc462`.
-- EXE SHA-256: `8133d198fe6b31371a609c017e4612201199e2ee7edb1b0614ccf7387ba8733a`.
+- Original archive: `CurrencyStudio-1.11.0-alpha.zip` (16,565,780 bytes).
+- ZIP SHA-256: `8bae49e55ae86f01d14c7ee825eb1186fca2eda4975fd96a5760ba900567ad48`.
+- EXE SHA-256: `9b537dc9275bdcec57018077ecd886e627974b947a326958c07a78a4bb064784` (16,650,752 bytes).
+- Source snapshot tag: `v1.11.0-alpha`; embedded framework core: `0.5.0-alpha`.
 - Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio
 - Build instructions: [README.md](README.md).
 
-The Nexus screenshot states that the upload was quarantined by automated safety
+The earlier Nexus screenshot for version 1.10.0 states that the upload was quarantined by automated safety
 checks. It does not identify a detection, scanner verdict or affected embedded
 component. This repository is provided to support manual source and build review;
 it is not a claim that an antivirus investigation has already been completed.
+
+## Changes since the 1.10.0 review snapshot
+
+Version 1.11 adds an explicit stock-currency editing mode for USD/EUR/GBP/JPY:
+replace selected artwork, add denominations, keep native UV artwork where available,
+and integrate the result with T3 filters, piles/packs and collection frames. Native
+currency identities, existing values and game exchange rates are preserved. The
+runtime distinguishes stock modifications from new currencies to avoid duplicate
+T3 entries. New Banknotes is an independent optional mod, not part of this release.
+
+All **18 Python modules** and **12 Lua files** are copied byte-for-byte from the
+released implementation and checked against release-provenance.json. Application
+code has not been altered for this review or to change a scanner verdict. The
+portable build/check wrappers are maintained separately under Tools. The previous
+review snapshot and its artifact hashes remain in tag `v1.10.0-alpha`.
 
 ## Packaging and behavior
 
@@ -46,6 +62,7 @@ repak/retoc source and license information is in THIRD_PARTY_NOTICES.md.
 | CLI | `Source/AuthorTools/Studio/studio_cli.py` | Explicit build/install/clean commands and JSON reports |
 | Deployment | `Source/AuthorTools/Studio/game_install.py` | Validates game path/package, backs up, replaces owned files, verifies writes, rolls back on error |
 | UI controls | `Source/AuthorTools/Studio/game_ui.py` | Selected game path/settings, currency inventory, auto-install toggle off by default, cleanup confirmation |
+| Native currency editor | `native_ui.py`, `native_currencies.py` | Explicit stock-currency mode, fixed identities, existing-note UV option and denomination catalog |
 | Folder / ZIP inputs | `Source/AuthorTools/Studio/package_io.py` | Package input/output and independent working copies |
 | Literal parser | `Source/AuthorTools/Studio/currency_data.py` | Data-only Lua parser and schema/path validation |
 | Mod builder | `Source/AuthorTools/Studio/builder.py` | Atlas creation, tags, folder/ZIP output, hash checks |
@@ -70,13 +87,22 @@ to compile it.
 
 ## Validation and review request
 
-The original 1.10.0 build was checked locally for standalone execution without
+The original 1.11.0 build was checked locally for standalone execution without
 external Python discovery, source/resource correspondence, currency/story/frame
 generation, folder and ZIP installs into a fake game, stale-file replacement and
 cleanup while preserving an unrelated mod sentinel. Source-level checks also
 covered automatic deployment, rollback after an injected copy error and preservation
 of a working project after cleaning. This is functional validation, not an
 independent malware certification.
+
+Focused isolated-game checks of the released implementation also covered all three
+T3 screens, 13 changed/added notes across four stock currencies, bank-state
+roundtrip, native/custom UV, pile material bindings, four complete currency frames,
+manual and T3 100-note USD1 packs, and normal process exit. Those checks passed
+both without New Banknotes (14 original denominations) and with that separate mod
+(18 original denominations). They did not run a full game release suite or claim
+cold save/reload coverage for this change. This repository's rebuild checks do
+not start or modify a real game; see VALIDATION.md for their narrower scope.
 
 Please manually review the linked source and rebuild steps for the quarantined
 CurrencyStudio upload. If additional scanner details or a different review build

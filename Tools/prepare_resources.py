@@ -36,6 +36,12 @@ def prepare(tools):
  with zipfile.ZipFile(core)as z:
   assert z.testzip()is None and not any('/UAH1992/'in n for n in z.namelist())
  report={'result':'PASS','core_sha256':sha(core),'tools':{n:sha(bins/n)for n in('repak.exe','retoc.exe')},'native':{p.name:sha(p)for p in native.iterdir()if p.is_file()}}
+ report['matches_original_native_payload']=report['native']==provenance.get('native_payload_sha256',{})
+ raw=work/'VisualChunks';result=subprocess.run([str(bins/'retoc.exe'),'unpack-raw',str(native/'CurrencyFrameworkVisuals_1000_P.utoc'),str(raw)],capture_output=True)
+ (work/'unpack-raw.log').write_bytes(result.stdout+result.stderr)
+ if result.returncode:raise RuntimeError('Could not verify native chunks')
+ report['visual_chunk_sha256']={p.relative_to(raw).as_posix():sha(p)for p in(raw/'chunks').rglob('*')if p.is_file()}
+ report['matches_original_visual_chunks']=report['visual_chunk_sha256']==provenance.get('native_visual_chunk_sha256',{})
  (work/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2));return core
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('--tools-dir',type=Path,required=True);args=p.parse_args();prepare(args.tools_dir)

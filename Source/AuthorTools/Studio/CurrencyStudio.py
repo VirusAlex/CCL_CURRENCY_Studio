@@ -14,6 +14,7 @@ from studio_version import VERSION,CREATOR
 import story_data,zip_import
 import package_io,game_install
 from game_ui import GameStudioMixin
+from native_ui import NativeCurrencyMixin
 
 HERE=Path(__file__).resolve().parent
 def workspace():
@@ -22,7 +23,7 @@ def workspace():
         if(parent/'Source/Scripts/CFQuests.lua').exists():return parent
     return HERE
 
-class Studio(GameStudioMixin,tk.Tk):
+class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
     def __init__(self):
         if '__compiled__'not in globals()and 'WindowsApps'in sys.base_prefix:
             # Tcl's native loader cannot read scripts from some packaged Python
@@ -47,7 +48,7 @@ class Studio(GameStudioMixin,tk.Tk):
         style.map('Accent.TButton',background=[('active','#056b77'),('disabled','#94abb1')])
         style.configure('Treeview',rowheight=32,background='white',fieldbackground='white',borderwidth=0)
         style.configure('Treeview.Heading',font=('Segoe UI Semibold',10),padding=8)
-        self._layout();self.setup_game_controls();self.after(100,self._events)
+        self._layout();self.setup_game_controls();self.setup_native_controls();self.after(100,self._events)
         self.editing_enabled(False)
         core=HERE/'Template/CurrencyFramework-Core.zip'
         if not core.is_file()and'__compiled__'not in globals():core=workspace()/'Build/Package/CurrencyFrameworkTools/Studio/Template/CurrencyFramework-Core.zip'
@@ -75,7 +76,7 @@ class Studio(GameStudioMixin,tk.Tk):
         self.import_zips_button=ttk.Button(paths,text='Import ZIPs…',command=lambda:self.guarded(self.import_zips));self.import_zips_button.grid(row=0,column=3,padx=(8,0))
         ttk.Label(paths,textvariable=self.counts,style='Muted.TLabel').grid(row=1,column=1,sticky='w',pady=(5,0))
         body=ttk.Panedwindow(self,orient='horizontal');body.pack(fill='both',expand=True,padx=24)
-        sidebar=ttk.Frame(body,padding=14,style='Card.TFrame');body.add(sidebar,weight=1)
+        sidebar=ttk.Frame(body,padding=14,style='Card.TFrame');body.add(sidebar,weight=1);self.currency_sidebar=sidebar
         ttk.Label(sidebar,text="New currencies",style='Card.TLabel',font=('Segoe UI Semibold',13)).pack(anchor='w',pady=(0,10))
         self.list=tk.Listbox(sidebar,font=('Segoe UI',12),width=23,borderwidth=0,highlightthickness=0,bg='white',selectbackground='#d9eff0',selectforeground='#124b53',activestyle='none',exportselection=False)
         self.list.pack(fill='both',expand=True);self.list.bind('<<ListboxSelect>>',self.select_currency)
@@ -109,7 +110,7 @@ class Studio(GameStudioMixin,tk.Tk):
     def _notes_layout(self):
         canvas=tk.Canvas(self.notes_tab,bg='#eef3f5',highlightthickness=0)
         scrollbar=ttk.Scrollbar(self.notes_tab,orient='vertical',command=canvas.yview);scrollbar.pack(side='right',fill='y');canvas.pack(side='left',fill='both',expand=True);canvas.configure(yscrollcommand=scrollbar.set)
-        content=ttk.Frame(canvas);window=canvas.create_window((0,0),window=content,anchor='nw')
+        content=ttk.Frame(canvas);self.notes_content=content;window=canvas.create_window((0,0),window=content,anchor='nw')
         content.bind('<Configure>',lambda event:canvas.configure(scrollregion=canvas.bbox('all')))
         canvas.bind('<Configure>',lambda event:canvas.itemconfigure(window,width=event.width))
         def wheel(event):
@@ -124,7 +125,7 @@ class Studio(GameStudioMixin,tk.Tk):
         for key,title,width in(('value',"Denomination",110),('images',"Images",320),('ribbon',"Ribbon",200)):
             self.table.heading(key,text=title);self.table.column(key,width=width)
         self.table.pack(fill='x',pady=(12,14));self.table.bind('<<TreeviewSelect>>',self.select_note)
-        editor=ttk.Frame(content);editor.pack(fill='both',expand=True);editor.columnconfigure(1,weight=1)
+        editor=ttk.Frame(content);self.notes_editor=editor;editor.pack(fill='both',expand=True);editor.columnconfigure(1,weight=1)
         ttk.Label(editor,text="Denomination").grid(row=0,column=0,sticky='w',padx=(0,12));self.value_entry=ttk.Entry(editor,textvariable=self.vars['value'],width=15);self.value_entry.grid(row=0,column=1,sticky='w')
         for row,(key,title)in enumerate((('front',"Front side"),('back',"Back side"),('uv_front',"Front UV"),('uv_back',"Back UV")),1):
             ttk.Label(editor,text=title).grid(row=row,column=0,sticky='w',pady=5)
@@ -209,12 +210,12 @@ class Studio(GameStudioMixin,tk.Tk):
         if id not in self.base_edits:
             import base_edit
             cache=workspace()/'StudioBaseCache'/self.base['sha256']/id;cache.mkdir(parents=True,exist_ok=True)
-            p={k:original[k]for k in('id','code','name','symbol','usd_rate')};p['notes']=[]
+            p={k:original[k]for k in('id','code','name','symbol','usd_rate')};p['native']=original.get('native',False);p['notes']=[]
             with package_io.open_package(self.loaded_base_path)as z:
                 if original.get('icon'):
                     icon=cache/'CurrencyIcon.png';icon.write_bytes(z.read(MOD+'/CurrencyPacks/'+id+'/'+original['icon']));p['icon_image']=str(icon)
                 for d in original['denominations']:
-                    note={'value':d['value'],'base_tag':d['tag'],'no_uv':False}
+                    note={'value':d['value'],'base_tag':d['tag'],'no_uv':False,'keep_native_uv':d.get('keep_native_uv',False)}
                     for key,image_key in(('atlas','texture'),('uv_atlas','uv')):
                         dest=cache/Path(d[image_key]).name;dest.write_bytes(z.read(MOD+'/CurrencyPacks/'+id+'/'+d[image_key]));note[key]=str(dest)
                         with Image.open(dest)as im:
@@ -228,6 +229,7 @@ class Studio(GameStudioMixin,tk.Tk):
         for key in('id','code','name','symbol','icon_image','usd_rate','credits'):self.vars[key].set(str(p.get(key,'')))
         for key in('id','code'):self.identity_entries[key].state(['disabled'])
         self.refresh_notes();self.show_note(0);self.tabs.select(self.currency_tab)
+        self.update_native_controls()
         self.status.set('Editing base currency '+p['code']+'. Existing IDs and denominations are kept. Add a banknote for a new denomination.')
 
     def reset_base_currency(self):
@@ -500,7 +502,7 @@ class Studio(GameStudioMixin,tk.Tk):
         self.refresh_composition();self.refresh_quests()
     def refresh_list(self):
         self.list.delete(0,'end')
-        for p in self.currencies:self.list.insert('end',p['code']+'  ·  '+str(len(p['notes']))+" notes")
+        for p in self.currencies:self.list.insert('end',('[Game] 'if p.get('native')else'')+p['code']+'  ·  '+str(len(p['notes']))+" notes")
         if self.current is not None:self.list.selection_set(self.current)
     def select_currency(self,event=None):
         selected=self.list.curselection()
@@ -522,10 +524,11 @@ class Studio(GameStudioMixin,tk.Tk):
         self.refresh_list();self.refresh_notes()
         if p['notes']:self.show_note(0)
         else:self.clear_note()
+        self.update_native_controls()
     def clear_note(self):
         self.value_entry.state(['!disabled'])
         for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color'):self.vars[key].set('')
-        self.vars['tape_donor'].set("Auto");self.no_uv.set(True);self.preview()
+        self.vars['tape_donor'].set("Auto");self.no_uv.set(True);self.keep_native_uv.set(False);self.preview()
     def add_note(self):
         if self.editing_currency()is None:self.add_currency()
         self.store_note();p=self.editing_currency();notes=p['notes'];notes.append({'value':1 if not notes else max(n['value']for n in notes)+1,'no_uv':True})
@@ -553,11 +556,14 @@ class Studio(GameStudioMixin,tk.Tk):
             choice=self.base_selection[p['id']];prefix='Object.Property.Denomination.'+p['code']+'.'
             choice['denominations']=[prefix+str(n['value'])if t==prefix+str(previous)else t for t in choice.get('denominations',[])]
         n['tape_donor']=''if self.vars['tape_donor'].get()=="Auto"else self.vars['tape_donor'].get();n['no_uv']=self.no_uv.get()
+        from native_currencies import CATALOG
+        n['keep_native_uv']=bool(p.get('native')and n['value']in CATALOG[p['code']]['values']and self.keep_native_uv.get()and not n['no_uv'])
     def show_note(self,index):
         self.note_index=index;n=self.editing_currency()['notes'][index]
         self.value_entry.state(['disabled']if n.get('base_tag')else['!disabled'])
         for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color'):self.vars[key].set(str(n.get(key,'')))
         self.vars['tape_donor'].set(n.get('tape_donor')or"Auto");self.no_uv.set(n.get('no_uv',True));self.refresh_notes();self.table.selection_set(str(index));self.preview()
+        self.keep_native_uv.set(n.get('keep_native_uv',False));self.update_native_controls()
     def select_note(self,event=None):
         rows=self.table.selection()
         if rows and int(rows[0])!=self.note_index:self.store_note();self.show_note(int(rows[0]))
@@ -571,6 +577,7 @@ class Studio(GameStudioMixin,tk.Tk):
         self.store_note();self.refresh_notes();self.preview();self.status.set("Banknote updated in the project.")
     def choose_image(self,key):
         p=filedialog.askopenfilename(title="Choose an image",filetypes=[("Images",'*.png *.jpg *.jpeg *.bmp *.tif *.tiff')])
+        if p and key.startswith('uv_'):self.keep_native_uv.set(False);self.no_uv.set(False)
         if p:self.vars[key].set(p);self.vars['uv_atlas'if key.startswith('uv_')else'atlas'].set('');self.preview()
     def choose_icon(self):
         from currency_icons import validate_icon
@@ -591,7 +598,7 @@ class Studio(GameStudioMixin,tk.Tk):
         if not p:return
         self.vars['atlas'].set(p)
         uv=filedialog.askopenfilename(title="UV atlas — cancel if this banknote has no UV artwork",filetypes=[('PNG','*.png')])
-        self.vars['uv_atlas'].set(uv);self.no_uv.set(not bool(uv));self.preview()
+        self.vars['uv_atlas'].set(uv);self.no_uv.set(not bool(uv));self.keep_native_uv.set(False);self.preview()
     def preview(self):
         self.photos=[]
         for side,label in(('front',self.front_preview),('back',self.back_preview)):

@@ -2,7 +2,8 @@
 
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
 Created by **Crazy Metal with Codex/GPT**. This snapshot corresponds to the
-**1.10.0-alpha** Windows application submitted as version 1.10.0 on Nexus Mods.
+**1.11.0-alpha** Windows application, provided for review of version 1.11.0 on Nexus Mods.
+The previous snapshot remains available at tag `v1.10.0-alpha`.
 
 This repository provides the application source, Lua runtime, resource inputs,
 build scripts and review notes. It does **not** contain the application EXE,
@@ -12,6 +13,8 @@ projects, saves, caches or account data.
 See [NEXUS_REVIEW.md](NEXUS_REVIEW.md) for the submission details, original file
 hashes and a guide to the code that reads/writes files or starts child processes.
 The performed rebuild checks are recorded in [VALIDATION.md](VALIDATION.md).
+[validation-summary.json](validation-summary.json) records their results without
+local machine paths. Tag `v1.11.0-alpha` identifies this review snapshot.
 [release-provenance.json](release-provenance.json) binds the Python/Lua source and
 resource inputs to the original release by SHA-256. The application files are an
 unmodified snapshot; the portable review build scripts are new.
@@ -19,11 +22,21 @@ unmodified snapshot; the portable review build scripts are new.
 ## What it does
 
 - Creates currencies, denominations, normal/UV banknote atlases and ribbon settings.
+- Changes existing USD/EUR/GBP/JPY artwork and adds denominations inside those
+  currencies, preserving their identity and avoiding duplicate T3 currency entries.
+- Can keep the original UV artwork on existing game notes or use supplied UV images.
 - Integrates custom currencies with random jobs, optional story quests and T3 counters.
 - Generates full-set collection frames for the in-game shop.
 - Opens existing folders/ZIPs, builds a mod folder and optionally exports a ZIP.
 - Shows installed currencies, deploys complete packages and cleans the framework,
   with backups and rollback. Game installation is explicitly selected in Settings.
+
+The embedded Currency Framework core is **0.5.0-alpha**, with 64 artwork slots.
+Unchanged native notes do not consume those slots. **New Banknotes is a separate,
+optional mod**, not bundled here. Its denominations are discovered at game startup
+and remain in the same T3 currency. A project reskin takes priority for the same
+value. Generated frames include the stock set plus denominations authored in the
+project; unrelated third-party additions are not automatically added to that frame.
 
 ## Build requirements
 
@@ -122,9 +135,16 @@ After preparing the resources:
 .\.venv\Scripts\python.exe -B Tools/audit_repository.py
 ```
 
+After both modes pass, `Tools/write_validation_summary.py` refreshes the public
+path-free summary. `audit_repository.py` audits Git's staged/committed source
+snapshot; when modifying a checkout, stage the intended source/docs first.
+
 Compile the corresponding mode before its EXE check. The source check verifies
 the original source/resource hashes and builds a small fictional currency with a
-story quest and collection frame. EXE checks build a folder with external Python
+story quest and collection frame. It also builds four native-currency modifications
+(eight changed/new notes), checks native UV inheritance and frame compositions,
+and rejects duplicate native identities and invalid UV inheritance. EXE checks
+repeat the native builds and check all embedded Lua runtime hashes, with external Python
 discovery blocked and verify that temporary files stay in the local build/distribution
 cache described above, rather than system TEMP. They do
 not install anything into a real game or access player saves.
@@ -138,6 +158,9 @@ reviewed application implementation.
 
 1. Select the game folder in **Settings**.
 2. Create a currency or use **Game installation → Open installed mod**.
+   For stock currencies, choose **Edit game currency... → USD/EUR/GBP/JPY**.
+   Use **Game banknote → Replace images** for an existing note, or **+ Banknote**
+   for an additional denomination. Other stock notes remain unchanged.
 3. Add denominations and Front/Back/UV Front/UV Back images (1008×430 recommended).
 4. **Build folder**, then install the folder or enable automatic installation.
 5. Export ZIP separately if required. Close the game before installation/cleaning.

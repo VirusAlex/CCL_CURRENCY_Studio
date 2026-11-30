@@ -1,20 +1,29 @@
 local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry')
-local V={cache={}};local lib,packClass
+local V={cache={}};local lib,packClass;local resolving=0
+local function native(world,tag,mode,fake)
+ resolving=resolving+1
+ local ok,result=pcall(function()
+  if mode=='Bill'then return lib['Get Desired Bill Material'](lib,false,fake,false,U.tag(tag),world)end
+  return lib['Get Desired Pack Material'](lib,false,fake,U.tag(tag),world)
+ end)
+ resolving=resolving-1;if not ok then error(result)end;return result
+end
 local function packParent(world,d,fake)
- return lib['Get Desired Pack Material'](lib,false,fake,U.tag(d.pack_tape_tag or'Object.Property.Denomination.USD.10'),world)
+ return native(world,d.pack_tape_tag or(d.native_existing and d.tag)or'Object.Property.Denomination.USD.10','Pack',fake)
 end
 function V.material(world,d,mode,fake)
  local key=d.tag..'/'..mode..'/'..tostring(fake)
  if U.valid(V.cache[key])then return V.cache[key]end
  local donor
- local donorTag=U.tag((mode=='Pack'and d.pack_tape_tag)or'Object.Property.Denomination.USD.10')
- if mode=='Bill'then donor=lib['Get Desired Bill Material'](lib,false,fake,false,donorTag,world)
- else donor=lib['Get Desired Pack Material'](lib,false,fake,donorTag,world)end
+ local donorTag=(mode=='Pack'and d.pack_tape_tag)or(d.native_existing and d.tag)or'Object.Property.Denomination.USD.10'
+ donor=native(world,donorTag,mode,fake)
  assert(U.valid(donor),'Missing currency material donor')
  local m=StaticFindObject('/Script/Engine.Default__KismetMaterialLibrary'):CreateDynamicMaterialInstance(world,donor,FName('CF_'..d.pack.code..'_'..d.index..'_'..mode..'_'..tostring(fake)),0)
  A.retain(m)
  m:SetTextureParameterValue(FName('Money BaseColor'),A.texture(world,d.pack.root..'/'..d.texture))
- m:SetTextureParameterValue(FName('MoneyFactoryMark'),A.texture(world,d.pack.root..'/'..(fake and d.pack.fake_uv or d.uv)))
+ if d.keep_native_uv and d.native_existing and not fake then
+  if mode~='Bill'then m:SetTextureParameterValue(FName('MoneyFactoryMark'),V.material(world,d,'Bill',false):K2_GetTextureParameterValue(FName('MoneyFactoryMark')))end
+ else m:SetTextureParameterValue(FName('MoneyFactoryMark'),A.texture(world,d.pack.root..'/'..(fake and d.pack.fake_uv or d.uv)))end
  if mode=='Pack'and d.pack_tape_color then m:SetVectorParameterValue(FName('TapeColorB'),d.pack_tape_color)end
  V.cache[key]=m;return m
 end
@@ -32,7 +41,10 @@ function V.updatePack(a)
   local d=R.denominations[U.tagName(a[side..'Denomination'])];local m=a[side..'Material']
   if d and U.valid(m)then
    m:SetTextureParameterValue(FName('Money BaseColor'),A.texture(a,d.pack.root..'/'..d.texture))
-   m:SetTextureParameterValue(FName('MoneyFactoryMark'),A.texture(a,d.pack.root..'/'..(a[side..'Fake']and d.pack.fake_uv or d.uv)))
+   local uv
+   if d.keep_native_uv and d.native_existing and not a[side..'Fake']then uv=V.material(a,d,'Bill',false):K2_GetTextureParameterValue(FName('MoneyFactoryMark'))
+   else uv=A.texture(a,d.pack.root..'/'..(a[side..'Fake']and d.pack.fake_uv or d.uv))end
+   m:SetTextureParameterValue(FName('MoneyFactoryMark'),uv)
    -- Native Mixed handling owns the neutral tape. Custom colours apply only
    -- when the native pack says its contents are homogeneous.
    if not a.GameplayTags:HasTag(U.tag('Object.Property.Mixed'),false)then V.applyPackTape(a,m,d)end
@@ -43,10 +55,12 @@ function V.install()
  lib=A.load('/Game/Core/Objects/System/FL_Visual.FL_Visual_C'):GetCDO()
  packClass=A.load('/Game/Core/Objects/BP_MoneyPack.BP_MoneyPack_C')
  RegisterHook('/Game/Core/Objects/System/FL_Visual.FL_Visual_C:Get Desired Bill Material',function(_,rare,fake,mark,denom,w)
+  if resolving>0 then return end
   local d=R.denominations[U.tagName(denom)]
   if d then return V.material(U.unwrap(w),d,'Bill',U.unwrap(fake))end
  end)
  RegisterHook('/Game/Core/Objects/System/FL_Visual.FL_Visual_C:Get Desired Pack Material',function(_,rare,fake,denom,w)
+  if resolving>0 then return end
   local d=R.denominations[U.tagName(denom)]
   if d then
    local context=U.unwrap(w)

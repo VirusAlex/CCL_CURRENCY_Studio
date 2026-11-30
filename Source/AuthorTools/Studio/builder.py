@@ -9,7 +9,7 @@ from pathlib import Path,PurePosixPath
 from PIL import Image,ImageOps,ImageDraw
 from currency_data import DataError,load_lua,validate_pack,dump_pack,quote,safe_relative
 from studio_version import VERSION,PILE_CAPACITY
-import story_data,story_assets,base_edit,frame_assets
+import story_data,story_assets,base_edit,frame_assets,native_currencies
 import package_io
 from currency_icons import make_icon,validate_icon,FILENAME
 from build_tools import tool,authoring_path
@@ -114,7 +114,7 @@ def validate_art(note):
         with Image.open(_image(note['atlas'],'prepared atlas'))as im:
             if im.size!=(1024,1024)or im.mode!='RGB':raise DataError('A prepared atlas must be a 1024×1024 RGB PNG')
     else:_image(note.get('front'),'front');_image(note.get('back'),'back')
-    if not note.get('no_uv',True):
+    if not note.get('no_uv',True)and not note.get('keep_native_uv',False):
         if note.get('uv_atlas'):
             with Image.open(_image(note['uv_atlas'],'prepared UV atlas'))as im:
                 if im.size!=(1024,1024)or im.mode!='RGB':raise DataError('A prepared UV atlas must be a 1024×1024 RGB PNG')
@@ -130,6 +130,7 @@ def validate_project(project,base):
         tags={d['tag']for d in included[id]['denominations']}
         for note in edit['notes']:
             if (note.get('base_tag')or included[id]['tag']+'.'+str(note['value']))not in tags:continue
+            if note.get('keep_native_uv')and(not included[id].get('native')or note['value']not in native_currencies.CATALOG[included[id]['code']]['values']):raise DataError('Native UV can only be kept for existing game banknotes')
             validate_art(note)
     if not summary['slots']:raise DataError("Include at least one currency with one banknote in the ZIP contents.")
     choices=project.get('story_quests',{})
@@ -149,13 +150,14 @@ def validate_project(project,base):
         ds=sorted(p.get('notes',[]),key=lambda n:n.get('value',0));rows=[]
         tapes={}
         for n in ds:
+            if n.get('keep_native_uv')and(not p.get('native')or n.get('value')not in native_currencies.CATALOG[p['code']]['values']):raise DataError('Provide UV images for new denominations; native UV only exists for game banknotes')
             value=n.get('value');rows.append({'value':value,'tag':'Object.Property.Denomination.'+p.get('code','')+'.'+str(value),'texture':'Textures/B.png','uv':'Textures/U.png'})
             validate_art(n)
             donor=n.get('tape_donor')or DONORS.get(value,'USD.10')
             entry={'tag':'Object.Property.Denomination.'+donor}
             if n.get('tape_color'):entry['color']=linear_color(n['tape_color'])
             tapes[value]=entry
-        pack={'schema_version':1,'id':p.get('id',''),'code':p.get('code',''),'name':p.get('name',''),'symbol':p.get('symbol',''),'usd_rate':p.get('usd_rate',0),'tag':'Object.Property.Denomination.'+p.get('code',''),'denominations':rows,'pack_tapes':tapes,'fake_uv':'Textures/Fake.png'}
+        pack={'schema_version':1,'id':p.get('id',''),'code':p.get('code',''),'native':p.get('native',False),'name':p.get('name',''),'symbol':p.get('symbol',''),'usd_rate':p.get('usd_rate',0),'tag':'Object.Property.Denomination.'+p.get('code',''),'denominations':rows,'pack_tapes':tapes,'fake_uv':'Textures/Fake.png'}
         validate_pack(pack)
     limit=pile_capacity(base)
     if summary['slots']>limit:raise DataError('The base supports '+str(limit)+' pile denominations; selected '+str(summary['slots'])+'. Choose a base with a larger reserve or exclude banknotes.')
@@ -186,7 +188,7 @@ def make_atlases(note,bc,uv):
                 for y in range(1,tile.height,4):draw.line((0,y,tile.width,y),fill='#9e9b8e')
                 atlas.paste(tile,box[:2])
         atlas.save(bc)
-    if note.get('no_uv',True):Image.new('RGB',(1024,1024),'black').save(uv)
+    if note.get('no_uv',True)or note.get('keep_native_uv',False):Image.new('RGB',(1024,1024),'black').save(uv)
     elif note.get('uv_atlas'):shutil.copy2(note['uv_atlas'],uv)
     else:
         atlas=Image.new('RGB',(1024,1024),'black');_paste(atlas,note['uv_front'],FRONT);_paste(atlas,note['uv_back'],BACK);atlas.save(uv)
@@ -206,7 +208,7 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
         core=Path(__file__).resolve().parent/'Template/CurrencyFramework-Core.zip'
         if not core.is_file()and'__compiled__'not in globals():core=Path(__file__).resolve().parents[3]/'Build/Package/CurrencyFrameworkTools/Studio/Template/CurrencyFramework-Core.zip'
         with zipfile.ZipFile(core)as current:
-            for name in('CFUI.lua','CFMachines.lua','CFQuests.lua','CFFrames.lua','main.lua'):
+            for name in('CFUtil.lua','CFAssets.lua','CFRegistry.lua','CFVisuals.lua','CFPiles.lua','CFUI.lua','CFMachines.lua','CFSpawn.lua','CFQuests.lua','CFStory.lua','CFFrames.lua','main.lua'):
                 relative=MOD+'/Scripts/'+name
                 (stage/relative).write_bytes(current.read(relative))
         root=stage/MOD/'CurrencyPacks';all_packs=selected_base(project,base);ids=[p['id']for p in all_packs]
@@ -239,13 +241,16 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
         for p in selected_new(project):
             progress("Preparing banknotes: "+p['code']);dest=root/p['id'];textures=dest/'Textures';textures.mkdir(parents=True)
             pack={'schema_version':1,**{k:p[k]for k in('id','code','name','symbol','usd_rate')},'tag':'Object.Property.Denomination.'+p['code'],'denominations':[],'pack_tapes':{},'fake_uv':'Textures/Fake_NoUV.png'}
+            if p.get('native'):pack['native']=True
             for note in sorted(p['notes'],key=lambda n:n['value']):
                 n=note['value'];name=p['code']+'_'+str(n);bc=textures/(name+'_BC.png');uv=textures/(name+'_UV.png')
                 make_atlases(note,bc,uv)
-                pack['denominations'].append({'value':n,'tag':pack['tag']+'.'+str(n),'texture':'Textures/'+bc.name,'uv':'Textures/'+uv.name})
+                row={'value':n,'tag':pack['tag']+'.'+str(n),'texture':'Textures/'+bc.name,'uv':'Textures/'+uv.name}
+                if pack.get('native')and note.get('keep_native_uv'):row['keep_native_uv']=True
+                pack['denominations'].append(row)
                 tape={'tag':'Object.Property.Denomination.'+(note.get('tape_donor')or DONORS.get(n,'USD.10'))}
                 if note.get('tape_color'):tape['color']=linear_color(note['tape_color'])
-                pack['pack_tapes'][n]=tape
+                if not pack.get('native')or note.get('tape_donor')or note.get('tape_color'):pack['pack_tapes'][n]=tape
             Image.new('RGB',(1024,1024),'black').save(textures/'Fake_NoUV.png')
             (dest/'currency.lua').write_text(dump_pack(pack),encoding='utf-8')
             (dest/'SOURCES.txt').write_text(p.get('credits',"Image sources are provided by the pack author."),encoding='utf-8')

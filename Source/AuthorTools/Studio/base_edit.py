@@ -24,11 +24,12 @@ def expanded(original,edit):
    value=n.get('value');name='Studio_'+str(value)
    row={'value':value,'tag':pack['tag']+'.'+str(value),'texture':'Textures/'+name+'_BC.png','uv':'Textures/'+name+'_UV.png'}
   rows.append(row)
+  if pack.get('native'):row['keep_native_uv']=bool(n.get('keep_native_uv',row.get('keep_native_uv',False)))
   old=original.get('pack_tapes',{}).get(n.get('value'))
   donor=n.get('tape_donor')or {5:'GBP.5',10:'USD.10',20:'USD.20',50:'USD.50',100:'USD.100'}.get(n.get('value'),'USD.10')
   if old and donor==old['tag'].split('Denomination.')[-1]and(n.get('tape_color')or'').lower()==(ribbon_hex(old['color'])if'color'in old else''):
    tapes[row['value']]=copy.deepcopy(old)
-  else:
+  elif not(pack.get('native')and not n.get('tape_donor')and not n.get('tape_color')):
    from builder import linear_color
    tapes[row['value']]={'tag':'Object.Property.Denomination.'+donor}
    if n.get('tape_color'):tapes[row['value']]['color']=linear_color(n['tape_color'])
