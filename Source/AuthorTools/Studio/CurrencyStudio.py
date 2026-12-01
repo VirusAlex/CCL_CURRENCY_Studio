@@ -20,11 +20,75 @@ from game_ui import GameStudioMixin
 from native_ui import NativeCurrencyMixin
 
 HERE=Path(__file__).resolve().parent
+ARTWORK_SIDES=(('front','Front',0,0,FRONT),('back','Back',0,1,BACK),('uv_front','UV Front',1,0,FRONT),('uv_back','UV Back',1,1,BACK))
+
+def artwork_image(note,side,package=None,pack_id=None):
+    uv=side.startswith('uv_')
+    if uv and(note.get('no_uv',False)or note.get('keep_native_uv',False)):return None
+    atlas_key='uv_atlas'if uv else'atlas'
+    if package is not None:
+        texture=note.get('uv'if uv else'texture')
+        if not texture:return None
+        with package_io.open_package(package)as content:raw=io.BytesIO(content.read(MOD+'/CurrencyPacks/'+pack_id+'/'+texture))
+        atlas=True
+    else:
+        raw=note.get(atlas_key)or note.get(side)
+        if not raw:return None
+        atlas=bool(note.get(atlas_key))
+    with Image.open(raw)as image:result=ImageOps.exif_transpose(image).convert('RGB')
+    if atlas:result=result.crop(FRONT if side in('front','uv_front')else BACK)
+    return result
 def workspace():
     if PORTABLE_CACHE is not None:return PORTABLE_CACHE
     for parent in HERE.parents:
         if(parent/'Source/Scripts/CFQuests.lua').exists():return parent
     return HERE
+
+class ArtworkViewer(tk.Toplevel):
+    def __init__(self,parent,image,title):
+        super().__init__(parent)
+        self.title(title+' · Image viewer');self.transient(parent);self.geometry('1000x680');self.minsize(500,360)
+        self.original=image.copy();self.zoom=1.0;self.fitted=True;self.offset=(0,0)
+        self.max_zoom=min(8.0,8192/max(image.size),(16000000/(image.width*image.height))**.5)
+        bar=ttk.Frame(self,padding=8);bar.pack(fill='x');self.zoom_text=tk.StringVar()
+        for text,command in(('-',lambda:self.set_zoom(self.zoom/1.25)),('+',lambda:self.set_zoom(self.zoom*1.25)),('Fit',self.fit),('100%',lambda:self.set_zoom(1.0))):ttk.Button(bar,text=text,command=command,width=7).pack(side='left',padx=(0,6))
+        ttk.Label(bar,textvariable=self.zoom_text).pack(side='left',padx=10)
+        ttk.Label(bar,text='Mouse wheel: zoom · Drag: move',style='Muted.TLabel').pack(side='right')
+        body=ttk.Frame(self);body.pack(fill='both',expand=True);body.rowconfigure(0,weight=1);body.columnconfigure(0,weight=1)
+        self.canvas=tk.Canvas(body,bg='#24313b',highlightthickness=0,cursor='fleur');self.canvas.grid(row=0,column=0,sticky='nsew')
+        vertical=ttk.Scrollbar(body,orient='vertical',command=self.canvas.yview);vertical.grid(row=0,column=1,sticky='ns')
+        horizontal=ttk.Scrollbar(body,orient='horizontal',command=self.canvas.xview);horizontal.grid(row=1,column=0,sticky='ew')
+        self.canvas.configure(yscrollcommand=vertical.set,xscrollcommand=horizontal.set)
+        self.item=self.canvas.create_image(0,0,anchor='nw')
+        self.canvas.bind('<Configure>',lambda event:self.fit()if self.fitted else self.draw())
+        self.canvas.bind('<MouseWheel>',self.wheel)
+        self.canvas.bind('<ButtonPress-1>',lambda event:self.canvas.scan_mark(event.x,event.y))
+        self.canvas.bind('<B1-Motion>',lambda event:self.canvas.scan_dragto(event.x,event.y,gain=1))
+        self.bind('<Escape>',lambda event:self.destroy());self.after_idle(self.fit)
+
+    def fit(self):
+        self.fitted=True
+        self.zoom=max(.01,min(1.0,self.max_zoom,(max(1,self.canvas.winfo_width()-20))/self.original.width,(max(1,self.canvas.winfo_height()-20))/self.original.height))
+        self.draw();self.canvas.xview_moveto(0);self.canvas.yview_moveto(0)
+
+    def set_zoom(self,value,anchor=None):
+        x,y=anchor or(self.canvas.winfo_width()/2,self.canvas.winfo_height()/2)
+        ix=(self.canvas.canvasx(x)-self.offset[0])/self.zoom;iy=(self.canvas.canvasy(y)-self.offset[1])/self.zoom
+        self.fitted=False;self.zoom=max(.05,min(self.max_zoom,value));self.draw()
+        width=max(self.render_size[0],self.canvas.winfo_width());height=max(self.render_size[1],self.canvas.winfo_height())
+        self.canvas.xview_moveto((self.offset[0]+ix*self.zoom-x)/width);self.canvas.yview_moveto((self.offset[1]+iy*self.zoom-y)/height)
+
+    def draw(self):
+        self.render_size=(max(1,round(self.original.width*self.zoom)),max(1,round(self.original.height*self.zoom)))
+        self.photo=ImageTk.PhotoImage(self.original.resize(self.render_size,Image.Resampling.LANCZOS),master=self)
+        width=max(self.render_size[0],self.canvas.winfo_width());height=max(self.render_size[1],self.canvas.winfo_height())
+        self.offset=(max(0,(width-self.render_size[0])//2),max(0,(height-self.render_size[1])//2))
+        self.canvas.itemconfigure(self.item,image=self.photo);self.canvas.coords(self.item,*self.offset);self.canvas.configure(scrollregion=(0,0,width,height))
+        self.zoom_text.set(str(round(self.zoom*100))+'% · '+str(self.original.width)+' × '+str(self.original.height)+' px')
+
+    def wheel(self,event):
+        if event.delta:self.set_zoom(self.zoom*(1.2 if event.delta>0 else 1/1.2),(event.x,event.y))
+        return 'break'
 
 class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
     def __init__(self):
@@ -46,10 +110,14 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         style.configure('.',font=('Segoe UI',10),background='#eef3f5',foreground='#182e3b')
         style.configure('TFrame',background='#eef3f5');style.configure('Card.TFrame',background='white')
         style.configure('Card.TLabel',background='white');style.configure('Title.TLabel',font=('Segoe UI Semibold',26))
+        style.configure('CardMuted.TLabel',background='white',foreground='#637b87')
+        style.configure('Compact.TButton',padding=(10,5))
         style.configure('Heading.TLabel',font=('Segoe UI Semibold',15));style.configure('Muted.TLabel',foreground='#637b87')
         style.configure('TButton',padding=(12,8));style.configure('Accent.TButton',background='#087f8c',foreground='white',font=('Segoe UI Semibold',10))
         style.map('Accent.TButton',background=[('active','#056b77'),('disabled','#94abb1')])
         style.configure('Treeview',rowheight=32,background='white',fieldbackground='white',borderwidth=0)
+        style.configure('Currency.Treeview',rowheight=36,font=('Segoe UI',11),background='white',fieldbackground='white',borderwidth=0)
+        style.map('Currency.Treeview',background=[('selected','#d9eff0')],foreground=[('selected','#124b53')])
         style.configure('Treeview.Heading',font=('Segoe UI Semibold',10),padding=8)
         self._layout();self.setup_game_controls();self.setup_native_controls();self.after(100,self._events)
         self.editing_enabled(False)
@@ -78,10 +146,14 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.import_zips_button=ttk.Button(paths,text='Import ZIPs…',command=lambda:self.guarded(self.import_zips));self.import_zips_button.grid(row=0,column=3,padx=(8,0))
         ttk.Label(paths,textvariable=self.counts,style='Muted.TLabel').grid(row=1,column=1,sticky='w',pady=(5,0))
         body=ttk.Panedwindow(self,orient='horizontal');body.pack(fill='both',expand=True,padx=24)
-        sidebar=ttk.Frame(body,padding=14,style='Card.TFrame');body.add(sidebar,weight=1);self.currency_sidebar=sidebar
-        ttk.Label(sidebar,text="New currencies",style='Card.TLabel',font=('Segoe UI Semibold',13)).pack(anchor='w',pady=(0,10))
-        self.list=tk.Listbox(sidebar,font=('Segoe UI',12),width=23,borderwidth=0,highlightthickness=0,bg='white',selectbackground='#d9eff0',selectforeground='#124b53',activestyle='none',exportselection=False)
-        self.list.pack(fill='both',expand=True);self.list.bind('<<ListboxSelect>>',self.select_currency)
+        sidebar=ttk.Frame(body,padding=12);body.add(sidebar,weight=1);self.currency_sidebar=sidebar
+        self.currency_list_heading=ttk.Label(sidebar,text="New currencies",font=('Segoe UI Semibold',13));self.currency_list_heading.pack(anchor='w',pady=(0,10))
+        currency_rows=ttk.Frame(sidebar);currency_rows.pack(fill='both',expand=True)
+        self.list=ttk.Treeview(currency_rows,show='tree',selectmode='browse',style='Currency.Treeview');self.list.column('#0',width=170,minwidth=100,stretch=True)
+        self.list.pack(side='left',fill='both',expand=True)
+        currency_scroll=ttk.Scrollbar(currency_rows,orient='vertical',command=self.list.yview);currency_scroll.pack(side='right',fill='y');self.list.configure(yscrollcommand=currency_scroll.set)
+        self.list.bind('<ButtonRelease-1>',self.select_currency)
+        self.list.bind('<KeyRelease>',lambda event:self.select_currency()if event.keysym in('Up','Down','Home','End','Prior','Next','space','Return')else None)
         ttk.Button(sidebar,text="+ Add currency",command=self.add_currency,style='Accent.TButton').pack(fill='x',pady=(12,6))
         ttk.Button(sidebar,text="Remove from project",command=self.remove_currency).pack(fill='x')
         self.tabs=ttk.Notebook(body);body.add(self.tabs,weight=5)
@@ -110,40 +182,74 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         bottom=ttk.Frame(self,padding=(24,14));bottom.pack(side='bottom',fill='x',before=body);ttk.Label(bottom,textvariable=self.status,wraplength=1120).pack(anchor='w')
 
     def _notes_layout(self):
-        canvas=tk.Canvas(self.notes_tab,bg='#eef3f5',highlightthickness=0)
-        scrollbar=ttk.Scrollbar(self.notes_tab,orient='vertical',command=canvas.yview);scrollbar.pack(side='right',fill='y');canvas.pack(side='left',fill='both',expand=True);canvas.configure(yscrollcommand=scrollbar.set)
-        content=ttk.Frame(canvas);self.notes_content=content;window=canvas.create_window((0,0),window=content,anchor='nw')
+        ttk.Label(self.notes_tab,text="Denominations and artwork",style='Heading.TLabel').pack(anchor='w',pady=(0,10))
+        self.notes_split=ttk.Panedwindow(self.notes_tab,orient='horizontal');self.notes_split.pack(fill='both',expand=True)
+        left=ttk.Frame(self.notes_split,padding=(0,0,8,0));self.notes_list_panel=left;self.notes_split.add(left,weight=0)
+        right=ttk.Frame(self.notes_split,padding=(8,0,0,0));self.notes_detail_panel=right;self.notes_split.add(right,weight=1)
+        self._notes_split_initialized=False
+        def initial_split(event):
+            if not self._notes_split_initialized and event.width>100:
+                self._notes_split_initialized=True;self.notes_split.sashpos(0,165)
+        self.notes_split.bind('<Configure>',initial_split)
+        actions=ttk.Frame(left);actions.pack(fill='x',pady=(0,8));self.note_actions=actions
+        self.add_note_button=ttk.Button(actions,text="+ Banknote",command=self.add_note);self.add_note_button.pack(fill='x')
+        note_list=ttk.Frame(left);self.note_list=note_list;note_list.pack(fill='both',expand=True);note_list.rowconfigure(0,weight=1);note_list.columnconfigure(0,weight=1)
+        self.table=ttk.Treeview(note_list,columns=('value',),show='headings',height=9,selectmode='browse')
+        self.table.heading('value',text="Denomination");self.table.column('value',width=125,minwidth=105,stretch=True)
+        self.table.grid(row=0,column=0,sticky='nsew');self.table.bind('<<TreeviewSelect>>',self.select_note)
+        note_scroll=ttk.Scrollbar(note_list,orient='vertical',command=self.table.yview);note_scroll.grid(row=0,column=1,sticky='ns')
+        horizontal=ttk.Scrollbar(note_list,orient='horizontal',command=self.table.xview);horizontal.grid(row=1,column=0,sticky='ew');self.table.configure(yscrollcommand=note_scroll.set,xscrollcommand=horizontal.set)
+        canvas=tk.Canvas(right,bg='#eef3f5',highlightthickness=0);self.notes_canvas=canvas
+        scrollbar=ttk.Scrollbar(right,orient='vertical',command=canvas.yview);scrollbar.pack(side='right',fill='y');canvas.pack(side='left',fill='both',expand=True);canvas.configure(yscrollcommand=scrollbar.set)
+        content=ttk.Frame(canvas,padding=(0,0,12,12));self.notes_content=content;window=canvas.create_window((0,0),window=content,anchor='nw')
         content.bind('<Configure>',lambda event:canvas.configure(scrollregion=canvas.bbox('all')))
-        canvas.bind('<Configure>',lambda event:canvas.itemconfigure(window,width=event.width))
+        def size_details(event):
+            canvas.itemconfigure(window,width=event.width)
+            self.note_details_label.configure(wraplength=max(150,event.width-self.remove_note_button.winfo_reqwidth()-20))
+        canvas.bind('<Configure>',size_details)
         def wheel(event):
             widget=self.winfo_containing(event.x_root,event.y_root)
             if widget is not None and str(widget).startswith(str(content)):
                 canvas.yview_scroll(-int(event.delta/120),'units');return 'break'
         self.bind_all('<MouseWheel>',wheel,add='+')
-        heading=ttk.Frame(content);heading.pack(fill='x')
-        ttk.Label(heading,text="Denominations and artwork",style='Heading.TLabel').pack(side='left')
-        ttk.Button(heading,text="+ Banknote",command=self.add_note).pack(side='right');ttk.Button(heading,text="Remove",command=self.remove_note).pack(side='right',padx=6)
-        self.table=ttk.Treeview(content,columns=('value','images','ribbon'),show='headings',height=4,selectmode='browse')
-        for key,title,width in(('value',"Denomination",110),('images',"Images",320),('ribbon',"Ribbon",200)):
-            self.table.heading(key,text=title);self.table.column(key,width=width)
-        self.table.pack(fill='x',pady=(12,14));self.table.bind('<<TreeviewSelect>>',self.select_note)
+        detail_header=ttk.Frame(content);self.note_header=detail_header;detail_header.pack(fill='x',pady=(0,8))
+        self.note_details=tk.StringVar();self.note_details_label=ttk.Label(detail_header,textvariable=self.note_details,style='Muted.TLabel',wraplength=600);self.note_details_label.pack(side='left',fill='x',expand=True)
+        self.remove_note_button=ttk.Button(detail_header,text="Remove",command=self.remove_note);self.remove_note_button.pack(side='right',anchor='n',padx=(12,0),pady=(4,4))
+        for key in('tape_donor','tape_color'):self.vars[key].trace_add('write',self.update_note_details)
         editor=ttk.Frame(content);self.notes_editor=editor;editor.pack(fill='both',expand=True);editor.columnconfigure(1,weight=1)
-        ttk.Label(editor,text="Denomination").grid(row=0,column=0,sticky='w',padx=(0,12));self.value_entry=ttk.Entry(editor,textvariable=self.vars['value'],width=15);self.value_entry.grid(row=0,column=1,sticky='w')
-        for row,(key,title)in enumerate((('front',"Front side"),('back',"Back side"),('uv_front',"Front UV"),('uv_back',"Back UV")),1):
-            ttk.Label(editor,text=title).grid(row=row,column=0,sticky='w',pady=5)
-            ttk.Entry(editor,textvariable=self.vars[key]).grid(row=row,column=1,sticky='ew',pady=5)
-            ttk.Button(editor,text="Browse…",command=lambda k=key:self.choose_image(k)).grid(row=row,column=2,padx=(8,0))
-            ttk.Label(editor,text='1008 × 430 px\n2.34:1',style='Muted.TLabel').grid(row=row,column=3,padx=8,sticky='w')
-        ttk.Checkbutton(editor,text="This banknote has no UV artwork",variable=self.no_uv).grid(row=5,column=1,sticky='w',pady=5)
-        ttk.Label(editor,text="Pack ribbon").grid(row=6,column=0,sticky='w')
-        self.donor=ttk.Combobox(editor,textvariable=self.vars['tape_donor'],values=("Auto",'GBP.5','USD.10','USD.20','USD.50','USD.100'),state='readonly',width=18);self.donor.grid(row=6,column=1,sticky='w',pady=5)
-        color=ttk.Frame(editor);color.grid(row=7,column=1,sticky='w')
-        ttk.Entry(color,textvariable=self.vars['tape_color'],width=12).pack(side='left');ttk.Button(color,text="Custom color…",command=self.choose_color).pack(side='left',padx=6)
-        ttk.Button(color,text="Game color",command=lambda:self.vars['tape_color'].set('')).pack(side='left')
+        settings=ttk.Frame(editor);self.banknote_settings=settings;settings.grid(row=0,column=0,columnspan=4,sticky='w')
+        settings_inner=ttk.Frame(settings,padding=(0,4));settings_inner.pack(fill='both',expand=True)
+        denomination=ttk.Frame(settings_inner);denomination.grid(row=0,column=0,sticky='n',padx=(0,16));denomination.rowconfigure((0,1),minsize=34)
+        self.denomination_label=ttk.Label(denomination,text="Denomination",style='Muted.TLabel');self.denomination_label.grid(row=0,column=0,sticky='w')
+        self.value_entry=ttk.Entry(denomination,textvariable=self.vars['value'],width=10);self.value_entry.grid(row=1,column=0,sticky='nsew',pady=(4,0))
+        tk.Frame(settings_inner,bg='#dce5ea',width=1).grid(row=0,column=1,sticky='ns',padx=(0,16))
+        ribbon=ttk.Frame(settings_inner);self.ribbon_controls=ribbon;ribbon.grid(row=0,column=2,sticky='nw');ribbon.rowconfigure((0,1),minsize=34)
+        self.ribbon_label=ttk.Label(ribbon,text="Pack ribbon",style='Muted.TLabel');self.ribbon_label.grid(row=0,column=0,sticky='w',padx=(0,10))
+        self.donor=ttk.Combobox(ribbon,textvariable=self.vars['tape_donor'],values=("Auto",'GBP.5','USD.10','USD.20','USD.50','USD.100'),state='readonly',width=14);self.donor.grid(row=0,column=1,sticky='w')
+        self.ribbon_color_label=ttk.Label(ribbon,text='Color',style='Muted.TLabel');self.ribbon_color_label.grid(row=1,column=0,sticky='w',padx=(0,10),pady=(4,0))
+        color=ttk.Frame(ribbon);color.grid(row=1,column=1,sticky='w',pady=(4,0));self.ribbon_color_controls=color
+        self.ribbon_swatch=tk.Canvas(color,width=24,height=26,bg='#e3ebee',highlightthickness=1,highlightbackground='#cbd8df',cursor='hand2');self.ribbon_swatch.grid(row=0,column=0,padx=(0,6));self.ribbon_swatch_mark=self.ribbon_swatch.create_text(12,13,text='A',fill='#637b87');self.ribbon_swatch.bind('<Button-1>',lambda event:self.choose_color())
+        hex_field=ttk.Frame(color);hex_field.grid(row=0,column=1,sticky='ns',padx=(0,6))
+        self.ribbon_color_entry=ttk.Entry(hex_field,textvariable=self.vars['tape_color'],width=8);self.ribbon_color_entry.pack(fill='both',expand=True)
+        self.ribbon_color_hint=ttk.Label(hex_field,text='Auto',style='CardMuted.TLabel');self.ribbon_color_hint.place(x=6,rely=.5,anchor='w')
+        self.ribbon_color_hint.bind('<Button-1>',lambda event:self.ribbon_color_entry.focus_set());self.ribbon_color_entry.bind('<FocusIn>',lambda event:self.ribbon_color_hint.place_forget());self.ribbon_color_entry.bind('<FocusOut>',self.update_note_details)
+        self.choose_ribbon_color_button=ttk.Button(color,text="Choose…",command=self.choose_color,style='Compact.TButton');self.choose_ribbon_color_button.grid(row=0,column=2,padx=(0,6))
+        self.reset_ribbon_color_button=ttk.Button(color,text="Game color",command=lambda:self.vars['tape_color'].set(''),style='Compact.TButton');self.reset_ribbon_color_button.grid(row=0,column=3)
+        artwork=ttk.Frame(editor);artwork.grid(row=1,column=0,columnspan=4,sticky='ew',pady=(8,4));artwork.columnconfigure((0,1),weight=1,uniform='artwork')
+        self.artwork_cards={};self.artwork_entries={};self.note_previews={}
+        for key,title,row,column,box in ARTWORK_SIDES:
+            card=ttk.LabelFrame(artwork,text=title,padding=8);card.grid(row=row,column=column,sticky='nsew',padx=(0,12)if column==0 else(0,0),pady=(0,8));card.columnconfigure(0,weight=1);self.artwork_cards[key]=card
+            entry=ttk.Entry(card,textvariable=self.vars[key],width=18);entry.grid(row=0,column=0,sticky='ew');self.artwork_entries[key]=entry
+            ttk.Button(card,text="Browse…",command=lambda k=key:self.choose_image(k)).grid(row=0,column=1,padx=(6,0))
+            ttk.Label(card,text='1008 × 430 px · 2.34:1',style='Muted.TLabel').grid(row=1,column=0,columnspan=2,sticky='w',pady=4)
+            label=tk.Label(card,bg='#e0e9ed',text='Choose an image',height=6);label.grid(row=2,column=0,columnspan=2,sticky='ew');self.note_previews[key]=label
+            label.bind('<Button-1>',lambda event,k=key:self.open_artwork(k,'editor'))
+        self.front_preview=self.note_previews['front'];self.back_preview=self.note_previews['back']
+        self._preview_job=None
+        for key in('front','back','uv_front','uv_back','atlas','uv_atlas'):self.vars[key].trace_add('write',self.queue_preview)
+        self.no_uv.trace_add('write',self.queue_preview)
+        ttk.Checkbutton(editor,text="This banknote has no UV artwork",variable=self.no_uv).grid(row=5,column=0,columnspan=4,sticky='w',pady=5)
         ttk.Button(editor,text="Apply banknote",command=self.apply_note,style='Accent.TButton').grid(row=8,column=1,sticky='w',pady=10)
-        previews=ttk.Frame(editor);previews.grid(row=9,column=0,columnspan=3,sticky='nsew',pady=6);previews.columnconfigure((0,1),weight=1)
-        self.front_preview=tk.Label(previews,bg='#e0e9ed',text="Front side",height=6);self.front_preview.grid(row=0,column=0,sticky='ew',padx=(0,8))
-        self.back_preview=tk.Label(previews,bg='#e0e9ed',text="Back side",height=6);self.back_preview.grid(row=0,column=1,sticky='ew')
         ttk.Button(editor,text="Import prepared 1024×1024 atlases…",command=self.import_atlases).grid(row=10,column=0,columnspan=3,sticky='w')
         ttk.Label(editor,text='1024 × 1024 px · 1:1',style='Muted.TLabel').grid(row=10,column=3,sticky='w',padx=8)
 
@@ -170,19 +276,43 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         ttk.Button(actions,text="Exclude all",command=lambda:self.select_all(False)).pack(side='left',padx=8)
         ttk.Button(actions,text='Edit selected currency',command=lambda:self.guarded(self.edit_base_currency)).pack(side='left',padx=8)
         ttk.Button(actions,text='Reset currency edits',command=self.reset_base_currency).pack(side='left')
-        rows=ttk.Frame(f);rows.pack(fill='both',expand=True)
+        self.composition_split=ttk.Panedwindow(f,orient='horizontal');self.composition_split.pack(fill='both',expand=True)
+        self._composition_split_initialized=False
+        def initial_split(event):
+            if not self._composition_split_initialized and event.width>100:
+                self._composition_split_initialized=True;self.composition_split.sashpos(0,round(event.width*.43))
+        self.composition_split.bind('<Configure>',initial_split)
+        rows=ttk.Frame(self.composition_split);self.composition_list_panel=rows;self.composition_split.add(rows,weight=4);rows.rowconfigure(0,weight=1);rows.columnconfigure(0,weight=1)
         self.composition=ttk.Treeview(rows,columns=('included','source','details'),show='tree headings',height=9,selectmode='browse')
-        self.composition.heading('#0',text="Currency / denomination");self.composition.column('#0',width=250,minwidth=190)
-        for key,title,width in(('included',"Include",65),('source',"Source",110),('details',"Details",260)):
-            self.composition.heading(key,text=title);self.composition.column(key,width=width,minwidth=55,anchor='center'if key=='included'else'w')
-        self.composition.pack(side='left',fill='both',expand=True)
-        scroll=ttk.Scrollbar(rows,orient='vertical',command=self.composition.yview);scroll.pack(side='right',fill='y');self.composition.configure(yscrollcommand=scroll.set)
+        self.composition.heading('#0',text="Currency / denomination");self.composition.column('#0',width=170,minwidth=130)
+        for key,title,width in(('included',"Include",65),('source',"Source",65),('details',"Details",130)):
+            self.composition.heading(key,text=title);self.composition.column(key,width=width,minwidth=65 if key=='included'else 55,anchor='center'if key=='included'else'w')
+        self.composition.grid(row=0,column=0,sticky='nsew')
+        scroll=ttk.Scrollbar(rows,orient='vertical',command=self.composition.yview);scroll.grid(row=0,column=1,sticky='ns')
+        horizontal=ttk.Scrollbar(rows,orient='horizontal',command=self.composition.xview);horizontal.grid(row=1,column=0,sticky='ew');self.composition.configure(yscrollcommand=scroll.set,xscrollcommand=horizontal.set)
         self.composition.bind('<Button-1>',self.composition_click);self.composition.bind('<space>',self.composition_space);self.composition.bind('<<TreeviewSelect>>',self.composition_preview)
         self.composition_info=tk.StringVar(value="Select a banknote to preview its artwork.")
-        ttk.Label(f,textvariable=self.composition_info,style='Muted.TLabel',wraplength=800).pack(anchor='w',pady=(12,6))
-        previews=ttk.Frame(f);previews.pack(fill='x');previews.columnconfigure((0,1),weight=1)
-        self.composition_front=tk.Label(previews,bg='#e0e9ed',text="Front side",height=5);self.composition_front.grid(row=0,column=0,sticky='ew',padx=(0,8))
-        self.composition_back=tk.Label(previews,bg='#e0e9ed',text="Back side",height=5);self.composition_back.grid(row=0,column=1,sticky='ew')
+        right=ttk.Frame(self.composition_split,padding=(10,0,0,0));self.composition_preview_panel=right;self.composition_split.add(right,weight=5)
+        self.composition_information=ttk.Label(right,textvariable=self.composition_info,style='Muted.TLabel',wraplength=360);self.composition_information.pack(fill='x',pady=(0,6))
+        ttk.Label(right,text='Click an image to open the zoom viewer.',style='Muted.TLabel').pack(anchor='w',pady=(0,5))
+        self.composition_canvas=tk.Canvas(right,bg='#eef3f5',highlightthickness=0,width=360)
+        scroll=ttk.Scrollbar(right,orient='vertical',command=self.composition_canvas.yview);scroll.pack(side='right',fill='y');self.composition_canvas.pack(side='left',fill='both',expand=True);self.composition_canvas.configure(yscrollcommand=scroll.set)
+        previews=ttk.Frame(self.composition_canvas);previews.columnconfigure(0,weight=1);self.composition_artwork_content=previews
+        self._composition_window=self.composition_canvas.create_window((0,0),window=previews,anchor='nw')
+        previews.bind('<Configure>',lambda event:self.composition_canvas.configure(scrollregion=self.composition_canvas.bbox('all')))
+        self.composition_canvas.bind('<Configure>',self.resize_composition_previews)
+        def wheel(event):
+            widget=self.winfo_containing(event.x_root,event.y_root)
+            if widget is self.composition_canvas or(widget is not None and str(widget).startswith(str(previews))):
+                self.composition_canvas.yview_scroll(-int(event.delta/120),'units');return 'break'
+        self.bind_all('<MouseWheel>',wheel,add='+')
+        self.composition_cards={};self.composition_previews={};self.composition_images={}
+        for index,(key,title,row,column,box)in enumerate(ARTWORK_SIDES):
+            card=ttk.LabelFrame(previews,text=title,padding=5);card.grid(row=index,column=0,sticky='ew',pady=(0,8));self.composition_cards[key]=card
+            label=tk.Label(card,bg='#e0e9ed',text=title+' side',height=5);label.pack(fill='x');self.composition_previews[key]=label
+            label.bind('<Button-1>',lambda event,k=key:self.open_artwork(k,'package'))
+            if row:card.grid_remove()
+        self.composition_front=self.composition_previews['front'];self.composition_back=self.composition_previews['back']
 
     def editing_enabled(self,enabled):
         for tab in(self.currency_tab,self.notes_tab):self.tabs.tab(tab,state='normal'if enabled else'disabled')
@@ -359,7 +489,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         if focus in self.composition_rows:self.composition.selection_set(focus);self.composition_preview()
         else:
             self.composition_info.set('Select a banknote to preview its artwork.');self.composition_photos=[]
-            self.composition_front.configure(image='',text='Front side',height=5);self.composition_back.configure(image='',text='Back side',height=5)
+            self.clear_composition_previews()
         if self.base:
             try:
                 s=composition_summary({'currencies':self.currencies,'base_selection':self.base_selection,'base_edits':self.base_edits},self.base)
@@ -408,28 +538,54 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
                 n=p['notes'][j];n['enabled']=not n.get('enabled',True)
         self.refresh_composition()
 
+    def resize_composition_previews(self,event):
+        self.composition_canvas.itemconfigure(self._composition_window,width=event.width)
+        self.composition_information.configure(wraplength=max(150,event.width-10))
+        self.render_composition_previews()
+
+    def render_composition_previews(self):
+        self.composition_photos=[]
+        width=max(60,min(600,self.composition_canvas.winfo_width()-16))
+        for side,original in self.composition_images.items():
+            image=original.copy();image.thumbnail((width,260),Image.Resampling.LANCZOS)
+            photo=ImageTk.PhotoImage(image);self.composition_photos.append(photo)
+            self.composition_previews[side].configure(image=photo,text='',height=image.height,cursor='hand2')
+
+    def open_artwork(self,side,source):
+        images=self.note_images if source=='editor'else self.composition_images
+        image=images.get(side)
+        if image is None:return
+        title=next(title for key,title,row,column,box in ARTWORK_SIDES if key==side)
+        return ArtworkViewer(self,image,title)
+
+    def clear_composition_previews(self):
+        self.composition_photos=[];self.composition_images={}
+        for key,title,row,column,box in ARTWORK_SIDES:
+            self.composition_previews[key].configure(image='',text=title+' side',height=5,cursor='')
+            if row:self.composition_cards[key].grid_remove()
+
     def composition_preview(self,event=None):
         rows=self.composition.selection()
         if not rows or rows[0]not in self.composition_rows:return
         source,i,j=self.composition_rows[rows[0]];p=(self.base_packs()if source=='base'else self.currencies)[i]
         self.composition_info.set(p.get('name','')+' · '+p.get('code','')+" · USD per unit: "+str(p.get('usd_rate',''))+(" · From the base; included data is preserved."if source=='base'else" · Edit using the New currencies list on the left."))
-        self.composition_photos=[]
-        for side,label,box in(('front',self.composition_front,FRONT),('back',self.composition_back,BACK)):
+        self.clear_composition_previews()
+        if j is None:return
+        n=(p['denominations']if source=='base'else p['notes'])[j];package=self.loaded_base_path if source=='base'else None
+        if source=='base'and p['id']in self.base_edits:
+            n=next(x for x in self.base_edits[p['id']]['notes']if x['value']==n['value']);package=None
+        has_uv=bool(n.get('keep_native_uv')and not n.get('no_uv',False))
+        for side,title,row,column,box in ARTWORK_SIDES:
+            label=self.composition_previews[side]
             try:
-                if j is None:raise ValueError('currency')
-                n=(p['denominations']if source=='base'else p['notes'])[j]
-                if source=='base'and p['id']in self.base_edits:
-                    note=self.base_edits[p['id']]['notes'];n=next(x for x in note if x['value']==n['value'])
-                    with Image.open(n.get('atlas')or n.get(side,''))as raw:im=ImageOps.exif_transpose(raw).convert('RGB')
-                    if n.get('atlas'):im=im.crop(box)
-                elif source=='base':
-                    with package_io.open_package(self.loaded_base_path)as z:
-                        with Image.open(io.BytesIO(z.read(MOD+'/CurrencyPacks/'+p['id']+'/'+n['texture'])))as raw:im=raw.convert('RGB').crop(box)
-                else:
-                    with Image.open(n.get('atlas')or n.get(side,''))as raw:im=ImageOps.exif_transpose(raw).convert('RGB')
-                    if n.get('atlas'):im=im.crop(box)
-                im.thumbnail((330,110),Image.Resampling.LANCZOS);photo=ImageTk.PhotoImage(im);self.composition_photos.append(photo);label.configure(image=photo,text='',height=110)
-            except Exception:label.configure(image='',text="Front side"if side=='front'else"Back side",height=5)
+                im=artwork_image(n,side,package,p['id'])
+                if im is None or(row and not im.getbbox()):raise ValueError('No artwork')
+                self.composition_images[side]=im
+                if row:has_uv=True
+            except Exception:label.configure(image='',text=('Original game UV artwork'if n.get('keep_native_uv')else'No UV artwork')if row else title+' side',height=5)
+        if has_uv:
+            for side in('uv_front','uv_back'):self.composition_cards[side].grid()
+        self.render_composition_previews();self.composition_canvas.yview_moveto(0)
 
     def guarded(self,fn):
         try:return fn()
@@ -499,13 +655,14 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             self.clear_note();self.tabs.select(self.composition_tab);self.status.set("Currency removed from this project.")
         self.refresh_composition();self.refresh_quests()
     def refresh_list(self):
-        self.list.delete(0,'end')
-        for p in self.currencies:self.list.insert('end',('[Game] 'if p.get('native')else'')+p['code']+'  ·  '+str(len(p['notes']))+" notes")
-        if self.current is not None:self.list.selection_set(self.current)
+        self.list.delete(*self.list.get_children())
+        for index,p in enumerate(self.currencies):self.list.insert('','end',iid=str(index),text=('[Game] 'if p.get('native')else'')+p['code']+'  ·  '+str(len(p['notes']))+" notes")
+        if self.current is not None:self.list.selection_set(str(self.current));self.list.see(str(self.current))
     def select_currency(self,event=None):
-        selected=self.list.curselection()
+        selected=self.list.selection()
         if selected:
-            if selected[0]!=self.current:self.store_currency();self.show_currency(selected[0])
+            index=int(selected[0])
+            if index!=self.current:self.store_currency();self.show_currency(index)
             self.tabs.select(self.currency_tab)
     def store_currency(self):
         p=self.editing_currency()
@@ -560,8 +717,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.note_index=index;n=self.editing_currency()['notes'][index]
         self.value_entry.state(['disabled']if n.get('base_tag')else['!disabled'])
         for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color'):self.vars[key].set(str(n.get(key,'')))
-        self.vars['tape_donor'].set(n.get('tape_donor')or"Auto");self.no_uv.set(n.get('no_uv',True));self.refresh_notes();self.table.selection_set(str(index));self.preview()
-        self.keep_native_uv.set(n.get('keep_native_uv',False));self.update_native_controls()
+        self.vars['tape_donor'].set(n.get('tape_donor')or"Auto");self.no_uv.set(n.get('no_uv',True));self.keep_native_uv.set(n.get('keep_native_uv',False));self.refresh_notes();self.table.selection_set(str(index));self.preview()
+        self.update_native_controls()
     def select_note(self,event=None):
         rows=self.table.selection()
         if rows and int(rows[0])!=self.note_index:self.store_note();self.show_note(int(rows[0]))
@@ -569,7 +726,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.table.delete(*self.table.get_children())
         p=self.editing_currency()
         if p is None:return
-        for i,n in enumerate(p['notes']):self.table.insert('','end',iid=str(i),values=(n['value'],"Prepared atlas"if n.get('atlas')else"Front and back"if n.get('front')and n.get('back')else"Choose images",n.get('tape_color')or n.get('tape_donor')or"Game color · auto"))
+        for i,n in enumerate(p['notes']):self.table.insert('','end',iid=str(i),values=(n['value'],))
         self.refresh_list()
     def apply_note(self):
         self.store_note();self.refresh_notes();self.preview();self.status.set("Banknote updated in the project.")
@@ -597,17 +754,36 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.vars['atlas'].set(p)
         uv=filedialog.askopenfilename(title="UV atlas — cancel if this banknote has no UV artwork",filetypes=[('PNG','*.png')])
         self.vars['uv_atlas'].set(uv);self.no_uv.set(not bool(uv));self.keep_native_uv.set(False);self.preview()
+    def queue_preview(self,*args):
+        if self._preview_job is None:self._preview_job=self.after_idle(self.preview)
+
+    def update_note_details(self,*args):
+        images='Prepared atlas'if self.vars['atlas'].get()else'Front and back'if self.vars['front'].get()and self.vars['back'].get()else'Choose images'
+        ribbon=self.vars['tape_color'].get()or self.vars['tape_donor'].get()or'Auto'
+        self.note_details.set('Images: '+images+' · Ribbon: '+ribbon)
+        if hasattr(self,'ribbon_color_entry'):
+            raw=self.vars['tape_color'].get().strip();valid=len(raw)==7 and raw.startswith('#')and all(c in'0123456789abcdefABCDEF'for c in raw[1:])
+            self.ribbon_swatch.configure(bg=raw if valid else'#e3ebee');self.ribbon_swatch.itemconfigure(self.ribbon_swatch_mark,text=''if valid else'?'if raw else'A')
+            if not raw and self.focus_get()is not self.ribbon_color_entry:self.ribbon_color_hint.place(x=6,rely=.5,anchor='w')
+            else:self.ribbon_color_hint.place_forget()
+
     def preview(self):
-        self.photos=[]
-        for side,label in(('front',self.front_preview),('back',self.back_preview)):
+        if self._preview_job is not None:self.after_cancel(self._preview_job);self._preview_job=None
+        self.update_note_details()
+        self.photos=[];self.note_images={}
+        note={key:self.vars[key].get()for key in('front','back','uv_front','uv_back','atlas','uv_atlas')}
+        note.update(no_uv=self.no_uv.get(),keep_native_uv=self.keep_native_uv.get()if hasattr(self,'keep_native_uv')else False)
+        for side,title,row,column,box in ARTWORK_SIDES:
+            label=self.note_previews[side]
             try:
-                path=self.vars['atlas'].get()or self.vars[side].get()
-                with Image.open(path)as raw:
-                    im=ImageOps.exif_transpose(raw).convert('RGB')
-                    if self.vars['atlas'].get():im=im.crop((8,6,1016,436)if side=='front'else(8,446,1016,876))
-                    im.thumbnail((330,115),Image.Resampling.LANCZOS);photo=ImageTk.PhotoImage(im)
-                self.photos.append(photo);label.configure(image=photo,text='',height=115)
-            except Exception:label.configure(image='',text="Front side"if side=='front'else"Back side",height=6)
+                im=artwork_image(note,side)
+                if im is None:raise ValueError('No artwork')
+                self.note_images[side]=im.copy()
+                im.thumbnail((330,96),Image.Resampling.LANCZOS);photo=ImageTk.PhotoImage(im)
+                self.photos.append(photo);label.configure(image=photo,text='',height=96,cursor='hand2')
+            except Exception:
+                text='Original game UV artwork'if row and note['keep_native_uv']and not note['no_uv']else'No UV artwork'if row and note['no_uv']else'Image unavailable'if note.get('uv_atlas'if row else'atlas')or note.get(side)else'Choose an image'
+                label.configure(image='',text=text,height=6,cursor='')
     def project(self):self.store_currency();self.store_quests();return {'schema_version':1,'currencies':copy.deepcopy(self.currencies),'base_selection':copy.deepcopy(self.base_selection),'base_edits':copy.deepcopy(self.base_edits),'story_quests':copy.deepcopy(self.story_choices)}
     def check(self):
         def run():

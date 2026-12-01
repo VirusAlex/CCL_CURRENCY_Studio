@@ -1,18 +1,28 @@
-# Nexus Mods manual-review information — 1.11.3-beta
+# Nexus Mods manual-review information — 1.11.7-beta
 
 ## Artifact for review
 
 - Author: Crazy Metal with Codex/GPT.
-- Source tag: `v1.11.3-beta`; distribution: **Nuitka standalone folder**.
-- Archive: `CurrencyStudio-1.11.3-beta-Standalone.zip` (24,502,549 bytes).
-- ZIP SHA-256: `236fa2cf24c172b4f3ae0976d350af743a7f24a1d742820af9fce5910c91276e`.
-- EXE SHA-256: `7adcb781bdca0e046890b8849e1177e07f03a601df5257bf6233d510f8af31c2`.
-- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.11.3-beta
+- Source tag: `v1.11.7-beta`; distribution: **Nuitka standalone folder**.
+- Archive: `CurrencyStudio-1.11.7-beta-Standalone.zip` (24,548,479 bytes).
+- ZIP SHA-256: `91cad3df3ed77a7af100c656532ddcc50ff8bda689d1343e14fcab607c10443e`.
+- EXE SHA-256: `5bd0128ed546161b06b8f233e64b64282b961a8d9a49908660e2a5b61c93399c`.
+- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.11.7-beta
 - Build instructions: [README.md](README.md).
 
-## Packaging change
+## Editor changes in this update
 
-Version 1.11.3-beta distributes the real Windows application EXE with separate Python/Tk/Pillow
+Banknote editing now has a narrow full-height denomination list and separate
+details, four normal/UV previews in a 2 x 2 grid and aligned denomination/ribbon
+controls. Package contents uses a checkbox tree on the left and a scrollable
+image column on the right. Clicking artwork opens an original-resolution viewer
+with Fit/100%, wheel/button zoom and panning. Spacing/backgrounds and currency
+row padding were revised. The project format, Lua runtime and packing tools are
+unchanged. These source UI checks are recorded in ui-validation-summary.json.
+
+## Standalone distribution
+
+Version 1.11.7-beta distributes the real Windows application EXE with separate Python/Tk/Pillow
 libraries, repak/retoc tools and Unreal resource inputs. It does not use Nuitka
 onefile packaging or extract an application runtime at startup. The currency-free
 core is an ordinary directory. No nested ZIP is present in the distributed folder.

@@ -1,5 +1,5 @@
 {
-  "version": "1.11.3-beta",
+  "version": "1.11.7-beta",
   "distribution_mode": "standalone",
   "validation_date": "2026-12-01",
   "python": "3.12.14",
@@ -16,7 +16,7 @@
   "modes": {
     "standalone": {
       "result": "PASS",
-      "rebuilt_exe_sha256": "26b3299260349b5900200c27d74b0daa8ff58ee9ec7faf5a0018b2640231ba38",
+      "rebuilt_exe_sha256": "3ea8b717879aeb6017f6286d44612f2f38c60ba07c13e84023c053d7b7a50d1b",
       "native_currencies": 4,
       "changed_or_added_notes": 8,
       "external_python_blocked": true,

@@ -5,12 +5,12 @@ import native_currencies
 class NativeCurrencyMixin:
  def setup_native_controls(self):
   self.keep_native_uv=tk.BooleanVar(value=False);self.native_value=tk.StringVar()
+  self.keep_native_uv.trace_add('write',self.queue_preview)
   ttk.Button(self.currency_sidebar,text='Edit game currency...',command=lambda:self.guarded(self.choose_native_currency)).pack(fill='x',pady=8)
-  self.native_bar=ttk.Frame(self.notes_content)
-  ttk.Label(self.native_bar,text='Game banknote').pack(side='left')
-  self.native_picker=ttk.Combobox(self.native_bar,textvariable=self.native_value,state='readonly',width=14);self.native_picker.pack(side='left',padx=8)
-  ttk.Button(self.native_bar,text='Replace images',command=lambda:self.guarded(self.replace_native_note)).pack(side='left')
-  ttk.Label(self.native_bar,text='Other game notes stay unchanged. Use + Banknote for a new value.',style='Muted.TLabel',wraplength=400).pack(side='left',padx=12)
+  self.native_bar=ttk.LabelFrame(self.notes_list_panel,text='Game banknote',padding=6);self.native_bar.columnconfigure(0,weight=1)
+  self.native_picker=ttk.Combobox(self.native_bar,textvariable=self.native_value,state='readonly',width=8);self.native_picker.grid(row=0,column=0,sticky='ew')
+  ttk.Button(self.native_bar,text='Replace images',command=lambda:self.guarded(self.replace_native_note)).grid(row=1,column=0,sticky='ew',pady=(6,0))
+  ttk.Label(self.native_bar,text='Other game notes stay unchanged. Use + Banknote for a new value.',style='Muted.TLabel',wraplength=130).grid(row=2,column=0,sticky='w',pady=(6,0))
   self.native_uv_toggle=ttk.Checkbutton(self.notes_editor,text='Keep the original game UV artwork',variable=self.keep_native_uv,command=self.native_uv_changed)
   self.native_uv_toggle.grid(row=11,column=1,sticky='w',pady=8);self.native_uv_toggle.grid_remove()
  def choose_native_currency(self):
@@ -35,7 +35,7 @@ class NativeCurrencyMixin:
    for key in('id','code'):self.identity_entries[key].state(['disabled'])
    values=native_currencies.CATALOG[p['code']]['values'];self.native_picker.configure(values=list(map(str,values)))
    if self.native_value.get()not in list(map(str,values)):self.native_value.set(str(values[0]))
-   self.native_bar.pack(fill='x',pady=8,before=self.table)
+   self.native_bar.pack(fill='x',pady=8,before=self.note_list)
    note=p['notes'][self.note_index]if self.note_index is not None and self.note_index<len(p['notes'])else{}
    if note.get('value')in values:self.native_uv_toggle.grid()
    else:self.native_uv_toggle.grid_remove();self.keep_native_uv.set(False)

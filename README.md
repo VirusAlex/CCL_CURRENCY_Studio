@@ -3,10 +3,10 @@
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
 Created by **Crazy Metal with Codex/GPT**.
 
-**Current version: 1.11.3 Beta — Windows x64 standalone folder.**
+**Current version: 1.11.7 Beta — Windows x64 standalone folder.**
 
-[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.11.3-beta)
-and choose **CurrencyStudio-1.11.3-beta-Standalone.zip** under Assets.
+[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.11.7-beta)
+and choose **CurrencyStudio-1.11.7-beta-Standalone.zip** under Assets.
 The automatically generated **Source code** archives are for building the program,
 not for running it. Python is not required for the ready-to-use release.
 
@@ -31,6 +31,19 @@ first start. Existing destination files are kept and the old folder is not delet
 Use a fresh folder for the new release rather than mixing different distributions.
 
 Public beta: bugs may occur. Back up your game saves.
+
+## Changes in 1.11.7 Beta
+
+- Banknote editor: compact denomination list on the left; details and ribbon
+  settings on the right, with normal/UV artwork previews in a 2 x 2 grid.
+- Package contents: currency/denomination checkboxes on the left and a scrollable
+  column of Front, Back, UV Front and UV Back images on the right.
+- Click any available preview to open its original-resolution image. Use wheel
+  or +/- to zoom, Fit/100% and drag to pan.
+- Aligned controls, color swatch/Auto hint, consistent backgrounds and spacing,
+  and roomier currency rows. Project data and the game runtime stay compatible.
+- Choose ZIP or Choose folder to open an existing mod package; Settings selects
+  the game folder for installation.
 
 ## What it does
 
@@ -72,7 +85,7 @@ caches are not part of this repository.
 [NEXUS_REVIEW.md](NEXUS_REVIEW.md) documents the submitted artifact, its hashes
 and file/process behavior. [VALIDATION.md](VALIDATION.md) and
 [validation-summary.json](validation-summary.json) record the checks performed.
-Tag `v1.11.3-beta` identifies the release source snapshot.
+Tag `v1.11.7-beta` identifies the release source snapshot.
 [release-provenance.json](release-provenance.json) binds source and resource inputs
 to that release by SHA-256. Earlier releases retain their original tags.
 
@@ -139,11 +152,11 @@ modified by resource preparation or application compilation.
 ```
 
 Output: `Build/standalone/CurrencyStudio/CurrencyStudio.exe`. Keep the entire
-`CurrencyStudio` folder together. This is the mode used for release 1.11.3. All libraries
+`CurrencyStudio` folder together. This is the mode used for release 1.11.7. All libraries
 and data remain inspectable. CashStudioData stays inside the distribution,
 beside CurrencyStudio.exe. The core is a directory, not an embedded/nested ZIP.
 
-### Optional onefile build (not the 1.11.3 distribution)
+### Optional onefile build (not the 1.11.7 distribution)
 
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode onefile
@@ -169,7 +182,7 @@ After preparing the resources:
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/test_review_source.py
 .\.venv\Scripts\python.exe -B Tools/test_review_exe.py --mode standalone
-# Onefile is optional and is not the published 1.11.3 format.
+# Onefile is optional and is not the published 1.11.7 format.
 .\.venv\Scripts\python.exe -B Tools/audit_repository.py
 ```
 
