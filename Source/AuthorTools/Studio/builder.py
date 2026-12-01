@@ -19,6 +19,8 @@ TAGPAK='Content/Paks/~mods/CurrencyFrameworkTags_999_P.pak'
 VIRTUAL='CashCleanerSimulator/Config/Windows/WindowsGameplayTags.ini'
 SLOTS=PILE_CAPACITY
 FRONT=(8,6,1016,436);BACK=(8,446,1016,876)
+# SM_MoneyPack LOD0 ribbon UVs: wrapped U 627.25..967.5625, V 891..1004.
+RIBBON=(627,891,968,1005)
 DONORS={5:'GBP.5',10:'USD.10',20:'USD.20',50:'USD.50',100:'USD.100'}
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -110,6 +112,7 @@ def composition_summary(project,base):
             'total_currencies':len(kept)+len(new),'slots':base_notes+new_notes}
 
 def validate_art(note):
+    if note.get('ribbon_image'):_image(note['ribbon_image'],'ribbon artwork')
     if note.get('atlas'):
         with Image.open(_image(note['atlas'],'prepared atlas'))as im:
             if im.size!=(1024,1024)or im.mode!='RGB':raise DataError('A prepared atlas must be a 1024×1024 RGB PNG')
@@ -188,6 +191,13 @@ def make_atlases(note,bc,uv):
                 for y in range(1,tile.height,4):draw.line((0,y,tile.width,y),fill='#9e9b8e')
                 atlas.paste(tile,box[:2])
         atlas.save(bc)
+    if note.get('ribbon_image'):
+        with Image.open(bc)as source:atlas=source.convert('RGB')
+        with Image.open(note['ribbon_image'])as source:
+            image=ImageOps.exif_transpose(source).convert('RGBA')
+            paper=Image.new('RGBA',image.size,'white');paper.alpha_composite(image)
+            mask=ImageOps.grayscale(paper).convert('RGB').resize((RIBBON[2]-RIBBON[0],RIBBON[3]-RIBBON[1]),Image.Resampling.LANCZOS)
+        atlas.paste(mask,RIBBON[:2]);atlas.save(bc)
     if note.get('no_uv',True)or note.get('keep_native_uv',False):Image.new('RGB',(1024,1024),'black').save(uv)
     elif note.get('uv_atlas'):shutil.copy2(note['uv_atlas'],uv)
     else:
@@ -207,9 +217,14 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
         # Imported old ZIPs must receive the icon-aware shared screen adapter.
         from build_tools import core_template
         with package_io.open_package(core_template())as current:
-            for name in('CFUtil.lua','CFAssets.lua','CFRegistry.lua','CFVisuals.lua','CFPiles.lua','CFUI.lua','CFMachines.lua','CFSpawn.lua','CFQuests.lua','CFStory.lua','CFFrames.lua','main.lua'):
+            for name in('CFUtil.lua','CFAssets.lua','CFRegistry.lua','CFVisuals.lua','CFPiles.lua','CFUI.lua','CFMachines.lua','CFSpawn.lua','CFQuests.lua','CFStory.lua','CFStoryNative.lua','CFFrames.lua','main.lua'):
                 relative=MOD+'/Scripts/'+name
                 (stage/relative).write_bytes(current.read(relative))
+            # Runtime adapters and their reserved renderer assets are one unit.
+            # Updating scripts alone leaves imported ZIPs with missing effects.
+            for entry in current.infolist():
+                if entry.filename.startswith('Content/Paks/~mods/CurrencyFrameworkVisuals_'):
+                    (stage/entry.filename).write_bytes(current.read(entry.filename))
         root=stage/MOD/'CurrencyPacks';all_packs=selected_base(project,base);ids=[p['id']for p in all_packs]
         selected_by_id={p['id']:p for p in all_packs}
         for original in base['packs']:
@@ -245,6 +260,7 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
                 n=note['value'];name=p['code']+'_'+str(n);bc=textures/(name+'_BC.png');uv=textures/(name+'_UV.png')
                 make_atlases(note,bc,uv)
                 row={'value':n,'tag':pack['tag']+'.'+str(n),'texture':'Textures/'+bc.name,'uv':'Textures/'+uv.name}
+                if note.get('ribbon_image')or note.get('custom_ribbon'):row['custom_ribbon']=True
                 if pack.get('native')and note.get('keep_native_uv'):row['keep_native_uv']=True
                 pack['denominations'].append(row)
                 tape={'tag':'Object.Property.Denomination.'+(note.get('tape_donor')or DONORS.get(n,'USD.10'))}

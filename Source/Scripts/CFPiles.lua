@@ -52,6 +52,7 @@ function P.install(world)
  end)
  extend(world,'/Game/Art/FX/NS_MoneyPile.NS_MoneyPile','Bill')
  extend(world,'/Game/Art/FX/NS_MoneyPacksPile.NS_MoneyPacksPile','Pack')
+ extend(world,'/Game/Art/FX/NS_MoneyDryer.NS_MoneyDryer','Dryer')
  P.ready=true
 end
 return P

@@ -1,32 +1,37 @@
-# Rebuild validation — 1 December 2026, 1.11.7-beta
+# Release validation — 2 December 2026
 
-The published application uses Nuitka standalone mode. Release source correspondence
-was verified for all 19 Python modules, 12 unchanged Lua runtime files and resource
-inputs. A separate review checkout rebuilt this source with Python 3.12.14,
-Pillow 13.0.0, Nuitka 4.3.4 and zstandard 0.25.0 in its isolated virtual environment.
-The original pinned repak/retoc binaries were supplied; Rust tools were not rebuilt.
+Currency Studio **1.13.0-beta**, Framework **0.7.0-alpha**.
+The exact delivered EXE passed focused portable checks before publication.
+All 19 Python modules and 13 Lua files match release-provenance.json.
+The separate source-review checkout rebuilt its core from the checked-in assets,
+verified original visual chunk bytes, and built custom/native currency test packages.
+The rebuilt IoStore container metadata differs; its native chunk content matches.
+An independent EXE rebuild in this checkout was not repeated for this version.
 
-Checks passed:
-- Empty unpacked core; original native visual chunks match the release data.
-- Normal/UV custom currency with a story quest and collection frame.
-- Four stock-currency modifications with eight changed/new notes; native UV/frame
-  composition and rejection of invalid native identities/UV inheritance.
-- Rebuilt standalone CLI and GUI, external Python discovery blocked, local temp,
-  no runtime extraction and no nested ZIP resources.
-- The delivered release additionally passed old-ZIP upgrade, complete folder/ZIP
-  generation, install/clean in a fake game, and unrelated-mod preservation checks.
-- Release ZIP CRC and all payload hashes; EXE overlay is zero bytes.
-- Focused application-source GUI checks: editor/package split panels, 2 x 2 artwork,
-  normal/UV atlas crops, save/reopen, original-resolution viewer zoom/pan, aligned
-  controls, automatic/custom ribbon color, spacing and minimum window width.
-- One real root EXE owning the GUI window (same process ID), adjacent native DLLs,
-  modules/resources in App, CLI arguments/exit codes and legacy migration without
-  overwriting/deleting data. No Runtime extraction or second application EXE.
+Passed release checks include GUI start/close; single main EXE; local temporary
+files; external Python discovery blocked; new and imported packages; native
+USD/EUR/GBP/JPY changes and UV inheritance; story/frame resources; exact embedded
+runtime; folder/ZIP output; test-folder install/cleanup; unrelated mod preservation;
+ZIP CRC/hashes; no nested ZIP or EXE overlay. Source UI checks cover chapter controls,
+independent containers, ribbon preview/zoom and project/image roundtrips.
 
-[validation-summary.json](validation-summary.json) records the independent review
-build's hashes/results. The original submitted EXE/ZIP hashes are in NEXUS_REVIEW.md.
-Whole-EXE or ZIP byte equality across different build paths/timestamps is not
-promised. Only standalone mode was rebuilt for this version; previous onefile
-checks belong to tag v1.11.0-alpha. Logs and failed checks stay in ignored Build.
-No real game was launched, installed or cleaned. No antivirus certification or
-Nexus approval is claimed.
+Focused in-game validation used isolated game/profile fixtures. It covered 13
+actual native story deliveries, all ten incoming container types, independent
+return containers, pinned denomination budgets, 5–15% genuine buffers, extra
+counterfeit/marked bills, Dirty/Goo/Splatted contamination, native trash, no
+MoneyPile/coin wrappers, unchanged story identity, restored generator settings and
+clean game exit. Authoring checks covered 200 arithmetic cases, 256 preview mixes
+and 72 single-denomination comparisons. The installed user package was separately
+updated with backups, retaining its currency IDs/artwork; real saves were untouched.
+
+Earlier focused fixes checked native pack validation, coin rules, dryer renderer
+slots/materials, separate input stack materials/animation state and matching T3
+button/screen icons. Added EUR 200 passed native value/objective aggregation as
+loose bills, packs and blocks; this does not reproduce the unknown original quest.
+Dryer animation appearance and a completely full mixed XXL input remain gameplay
+checks. No full automated in-game release suite or new cold save/reload validation
+is claimed. See [validation-summary.json](validation-summary.json).
+
+Rebuild commands are in README.md. Keep failed runs under ignored Build/Tests or
+Build/Logs. Whole-EXE byte equality across compilers/build paths is not promised.
+No antivirus certification or Nexus approval is claimed.

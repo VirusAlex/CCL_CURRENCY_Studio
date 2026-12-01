@@ -11,7 +11,7 @@ if PORTABLE_CACHE is not None:
 import tkinter as tk
 from tkinter import ttk,filedialog,messagebox,colorchooser
 from PIL import Image,ImageTk,ImageOps
-from builder import base_info,validate_project,composition_summary,pile_capacity,selected_base,selected_new,build,sha,MOD,FRONT,BACK
+from builder import base_info,validate_project,composition_summary,pile_capacity,selected_base,selected_new,build,sha,MOD,FRONT,BACK,RIBBON
 from studio_version import VERSION,CREATOR
 import story_data,zip_import
 import package_io,game_install
@@ -102,7 +102,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         super().__init__()
         self.title('Currency Studio · Cash Cleaner Simulator');self.geometry('1280x900');self.minsize(1120,790)
         self.configure(bg='#eef3f5');self.currencies=[];self.current=None;self.note_index=None;self.base=None;self.base_selection={};self.story_choices={};self.story_widgets={};self.loaded_base_path=None;self.events=queue.Queue();self.photos=[];self.composition_photos=[];self.composition_rows={}
-        self.vars={k:tk.StringVar()for k in('id','code','name','symbol','icon_image','usd_rate','value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_donor','tape_color','credits')}
+        self.vars={k:tk.StringVar()for k in('id','code','name','symbol','icon_image','usd_rate','value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_donor','tape_color','ribbon_image','credits')}
         self.base_edits={};self.editing_base=None;self.identity_entries={}
         self.no_uv=tk.BooleanVar(value=True);self.base_path=tk.StringVar();self.output=tk.StringVar(value=str(workspace()/'StudioBuilds'));self.release=tk.StringVar(value='CurrencyFramework-Custom');self.status=tk.StringVar(value="Choose your ZIP contents. Use the button on the left to add currencies.");self.counts=tk.StringVar(value='')
         self.base_display=tk.StringVar();self.base_path.trace_add('write',self.update_base_display)
@@ -235,6 +235,15 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.ribbon_color_hint.bind('<Button-1>',lambda event:self.ribbon_color_entry.focus_set());self.ribbon_color_entry.bind('<FocusIn>',lambda event:self.ribbon_color_hint.place_forget());self.ribbon_color_entry.bind('<FocusOut>',self.update_note_details)
         self.choose_ribbon_color_button=ttk.Button(color,text="Choose…",command=self.choose_color,style='Compact.TButton');self.choose_ribbon_color_button.grid(row=0,column=2,padx=(0,6))
         self.reset_ribbon_color_button=ttk.Button(color,text="Game color",command=lambda:self.vars['tape_color'].set(''),style='Compact.TButton');self.reset_ribbon_color_button.grid(row=0,column=3)
+        ttk.Label(ribbon,text='Ribbon image (optional)',style='Muted.TLabel').grid(row=2,column=0,sticky='w',padx=(0,10),pady=(8,0))
+        upload=ttk.Frame(ribbon);upload.grid(row=2,column=1,sticky='ew',pady=(8,0));upload.columnconfigure(0,weight=1)
+        ttk.Entry(upload,textvariable=self.vars['ribbon_image'],width=18).grid(row=0,column=0,sticky='ew')
+        ttk.Button(upload,text='Browse…',style='Compact.TButton',command=self.choose_ribbon_image).grid(row=0,column=1,padx=6)
+        ttk.Button(upload,text='Clear',style='Compact.TButton',command=self.clear_ribbon_image).grid(row=0,column=2)
+        ttk.Label(ribbon,text='341 × 114 px · 3:1 · Grayscale mask; game applies ribbon colors',style='Muted.TLabel',wraplength=340).grid(row=3,column=1,sticky='w',pady=4)
+        self.ribbon_preview=tk.Label(ribbon,bg='#e0e9ed',text='No custom ribbon image',cursor='hand2');self.ribbon_preview.grid(row=4,column=1,sticky='w')
+        self.ribbon_preview.bind('<Button-1>',lambda event:self.open_ribbon_image())
+        self.vars['ribbon_image'].trace_add('write',self.update_ribbon_preview)
         artwork=ttk.Frame(editor);artwork.grid(row=1,column=0,columnspan=4,sticky='ew',pady=(8,4));artwork.columnconfigure((0,1),weight=1,uniform='artwork')
         self.artwork_cards={};self.artwork_entries={};self.note_previews={}
         for key,title,row,column,box in ARTWORK_SIDES:
@@ -352,6 +361,9 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
                             for side,box in(('front',FRONT),('back',BACK)):
                                 crop=cache/(str(d['value'])+'_'+key+'_'+side+'.png');im.crop(box).save(crop);note[('uv_'if key=='uv_atlas'else'')+side]=str(crop)
                     tape=original.get('pack_tapes',{}).get(d['value'],{})
+                    if d.get('custom_ribbon'):
+                        with Image.open(io.BytesIO(z.read(MOD+'/CurrencyPacks/'+original['id']+'/'+d['texture'])))as im:
+                            crop=cache/(str(d['value'])+'_ribbon.png');im.crop(RIBBON).save(crop);note['ribbon_image']=str(crop)
                     note['tape_donor']=tape.get('tag','').split('Denomination.')[-1]
                     note['tape_color']=base_edit.ribbon_hex(tape['color'])if'color'in tape else'';p['notes'].append(note)
             self.base_edits[id]=p
@@ -384,34 +396,51 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.quest_rows=ttk.Frame(canvas);window=canvas.create_window((0,0),window=self.quest_rows,anchor='nw')
         self.quest_rows.bind('<Configure>',lambda e:canvas.configure(scrollregion=canvas.bbox('all')))
         canvas.bind('<Configure>',lambda e:canvas.itemconfigure(window,width=e.width-20))
-        ttk.Label(f,text='Generated chapters',style='Heading.TLabel').pack(anchor='w',pady=(16,8))
+        toolbar=ttk.Frame(f);toolbar.pack(fill='x',pady=(12,6))
+        ttk.Label(toolbar,text='Generated chapters',style='Heading.TLabel').pack(side='left')
+        ttk.Button(toolbar,text='Randomize all chapters',command=lambda:self.guarded(lambda:self.randomize_quests(True))).pack(side='right')
+        ttk.Button(toolbar,text='Randomize selected',command=lambda:self.guarded(self.randomize_quests)).pack(side='right',padx=8)
         preview_frame=ttk.Frame(f);preview_frame.pack(fill='both',expand=True)
-        self.quest_preview=ttk.Treeview(preview_frame,columns=('currency','task','amount','level','reward'),show='headings',height=4,selectmode='browse')
-        for key,label,width in(('currency','Chapter / title',310),('task','Quest type',145),('amount','Required amount',130),('level','Min. level',80),('reward','Rewards',150)):
+        self.quest_preview=ttk.Treeview(preview_frame,columns=('currency','task','amount','level','reward','container','delivery'),show='headings',height=4,selectmode='browse')
+        for key,label,width in(('currency','Chapter / title',170),('task','Quest type',120),('amount','Required amount',110),('level','Min. level',65),('reward','Rewards',120),('container','Incoming → return',220),('delivery','Shipment generation',190)):
             self.quest_preview.heading(key,text=label);self.quest_preview.column(key,width=width,minwidth=65)
         self.quest_preview.pack(side='left',fill='both',expand=True)
         bar=ttk.Scrollbar(preview_frame,orient='vertical',command=self.quest_preview.yview);bar.pack(side='right',fill='y');self.quest_preview.configure(yscrollcommand=bar.set)
+        horizontal=ttk.Scrollbar(f,orient='horizontal',command=self.quest_preview.xview);horizontal.pack(fill='x');self.quest_preview.configure(xscrollcommand=horizontal.set)
         self.quest_chapters={};self.quest_preview.bind('<<TreeviewSelect>>',self.select_quest_chapter)
         editor=ttk.LabelFrame(f,text='Selected chapter',padding=8);editor.pack(fill='x',pady=(10,0))
-        self.quest_fields={key:tk.StringVar()for key in('amount','kind','level')};self.quest_controls={}
-        for col,(key,label,values,width)in enumerate((('amount','Amount (currency units)',('Automatic amount',)+tuple(format(n,',')for n in story_data.AMOUNTS),24),('kind','Quest type',tuple(story_data.TASK_LABELS.values()),24),('level','Minimum reputation level',tuple(str(n)for n in range(101)),24))):
-            editor.columnconfigure(col,weight=1);ttk.Label(editor,text=label).grid(row=0,column=col,sticky='w',padx=4)
+        self.quest_fields={key:tk.StringVar()for key in('amount','kind','level','denomination','container','delivery_container','marked_percent','fake_percent','plastic_block')};self.quest_controls={}
+        percentages=('Automatic',)+tuple(str(n)for n in range(16))+('20','25','50','75','100','150','200')
+        definitions=(('amount','Amount (currency units)',('Automatic amount',)+tuple(format(n,',')for n in story_data.AMOUNTS)),('kind','Quest type',('Random quest type',)+tuple(story_data.TASK_LABELS.values())),('level','Minimum reputation level',tuple(str(n)for n in range(101))),('denomination','Required denomination',('Random requirement','Any included denomination')),('container','Required return container',('Random container',)+tuple(v[0]for v in story_data.CONTAINERS.values())),('plastic_block','Additional packaging',('No extra requirement','Plastic-wrapped blocks')),('marked_percent','Extra marked bills (%)',percentages),('fake_percent','Extra counterfeit bills (%)',percentages),('delivery_container','Incoming delivery container',('Random container',)+tuple(v[0]for v in story_data.CONTAINERS.values())))
+        for n,(key,label,values)in enumerate(definitions):
+            row,col=divmod(n,3);row*=2
+            editor.columnconfigure(col,weight=1);ttk.Label(editor,text=label).grid(row=row,column=col,sticky='w',padx=4,pady=(4,0))
+            width=23
             control=ttk.Combobox(editor,textvariable=self.quest_fields[key],values=values,state='disabled',width=width)
-            control.grid(row=1,column=col,sticky='ew',padx=4,pady=(4,0));control.bind('<<ComboboxSelected>>',lambda e:self.guarded(self.apply_quest_chapter));self.quest_controls[key]=control
+            control.grid(row=row+1,column=col,sticky='ew',padx=4,pady=(4,2));control.bind('<<ComboboxSelected>>',lambda e:self.guarded(self.apply_quest_chapter));self.quest_controls[key]=control
+        self.quest_trash=tk.BooleanVar(value=False)
+        self.quest_trash_control=ttk.Checkbutton(editor,text='Include trash to remove',variable=self.quest_trash,command=lambda:self.guarded(self.apply_quest_chapter));self.quest_trash_control.grid(row=6,column=0,columnspan=3,sticky='w',padx=4,pady=(6,0))
         self.quest_status=tk.StringVar(value='Choose a base ZIP to configure story quests.')
         ttk.Label(f,textvariable=self.quest_status,style='Muted.TLabel',wraplength=830).pack(anchor='w',pady=(12,6))
-        ttk.Label(f,text='Select a chapter above to edit it. Amounts: 5,000–350,000 in currency units, step 5,000.\nAutomatic amount preserves the original bill-count calculation. Earlier chapters must finish first.\nKeep the pack ID and chapter order stable when updating an existing save.',style='Muted.TLabel',wraplength=830).pack(anchor='w')
+        ttk.Label(f,text='Story identity and progress stay authored. The game generates delivery contents at runtime: banknotes, packs, contamination and optional trash. Incoming and required return containers are independent. Genuine money covers the goal plus 5–15%; special bills are extra. Preview quantities are estimates.',style='Muted.TLabel',wraplength=830).pack(anchor='w')
 
     def select_quest_chapter(self,event=None):
         selection=self.quest_preview.selection();item=self.quest_chapters.get(selection[0])if selection else None
         for control in self.quest_controls.values():control.configure(state='readonly'if item else'disabled')
+        self.quest_trash_control.configure(state='normal'if item else'disabled')
         if not item:
             for var in self.quest_fields.values():var.set('')
             return
         pack,chapter=item;choice=self.story_choices.get(pack['id'],{});index=chapter['chapter']-1
         overrides=choice.get('chapters',[]);override=overrides[index]if index<len(overrides)else{}
         self.quest_fields['amount'].set(format(override['amount'],',')if 'amount'in override else'Automatic amount')
-        self.quest_fields['kind'].set(story_data.TASK_LABELS[chapter['kind']]);self.quest_fields['level'].set(str(chapter['reputation_level']))
+        self.quest_fields['kind'].set(story_data.TASK_LABELS[override['kind']]if 'kind'in override else'Random quest type');self.quest_fields['level'].set(str(chapter['reputation_level']))
+        self.quest_controls['denomination'].configure(values=('Random requirement','Any included denomination')+tuple(format(d['value'],',')for d in pack.get('denominations',pack.get('notes',[]))))
+        mode=override.get('denomination','random');self.quest_fields['denomination'].set('Random requirement'if mode=='random'else'Any included denomination'if mode=='any'else format(mode,','))
+        container=override.get('container','random');self.quest_fields['container'].set('Random container'if container=='random'else story_data.CONTAINERS[container][0])
+        delivery=override.get('delivery_container','random');self.quest_fields['delivery_container'].set('Random container'if delivery=='random'else story_data.CONTAINERS[delivery][0]);self.quest_trash.set(override.get('trash',False))
+        for key in('marked_percent','fake_percent'):self.quest_fields[key].set(str(override[key])if key in override else'Automatic')
+        self.quest_fields['plastic_block'].set('Plastic-wrapped blocks'if override.get('plastic_block')else'No extra requirement')
 
     def apply_quest_chapter(self):
         selection=self.quest_preview.selection()
@@ -422,9 +451,32 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         row=overrides[index];amount=self.quest_fields['amount'].get()
         if amount=='Automatic amount':row.pop('amount',None)
         else:row['amount']=int(amount.replace(',',''))
-        row['kind']=next(k for k,v in story_data.TASK_LABELS.items()if v==self.quest_fields['kind'].get());row['reputation_level']=int(self.quest_fields['level'].get())
+        kind=self.quest_fields['kind'].get()
+        if kind=='Random quest type':row.pop('kind',None)
+        else:row['kind']=next(k for k,v in story_data.TASK_LABELS.items()if v==kind)
+        row['reputation_level']=int(self.quest_fields['level'].get())
+        mode=self.quest_fields['denomination'].get();row['denomination']='random'if mode=='Random requirement'else'any'if mode=='Any included denomination'else int(mode.replace(',',''))
+        container=self.quest_fields['container'].get();row['container']='random'if container=='Random container'else next(k for k,v in story_data.CONTAINERS.items()if v[0]==container)
+        delivery=self.quest_fields['delivery_container'].get();row['delivery_container']='random'if delivery=='Random container'else next(k for k,v in story_data.CONTAINERS.items()if v[0]==delivery);row['trash']=self.quest_trash.get()
+        row['plastic_block']=self.quest_fields['plastic_block'].get()=='Plastic-wrapped blocks'
+        for key in('marked_percent','fake_percent'):
+            if self.quest_fields[key].get()=='Automatic':row.pop(key,None)
+            else:row[key]=int(self.quest_fields[key].get())
         story_data.plan(pack,choice) # Reject impossible amounts before storing changes.
         self.story_choices[pack['id']]=choice;self.update_quest_preview()
+
+    def randomize_quests(self,all_chapters=False):
+        import secrets
+        self.store_quests()
+        if all_chapters:
+            for choice in self.story_choices.values():choice['seed']=secrets.randbelow(2147483648);choice.pop('chapters',None)
+        else:
+            selected=self.quest_preview.selection()
+            if not selected or selected[0]not in self.quest_chapters:return
+            pack,chapter=self.quest_chapters[selected[0]];choice=self.story_choices[pack['id']];rows=choice.setdefault('chapters',[])
+            while len(rows)<chapter['chapter']:rows.append({})
+            rows[chapter['chapter']-1]={'seed':secrets.randbelow(2147483648)}
+        self.update_quest_preview()
 
     def store_quests(self):
         known={p.get('id','')for p in(self.base['packs']if self.base else[])+self.currencies}
@@ -461,7 +513,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             for p in packs:
                 for chapter in story_data.plan(p,self.story_choices.get(p['id'])):
                     iid='quest:'+p['id']+':'+str(chapter['chapter']);self.quest_chapters[iid]=(p,chapter)
-                    self.quest_preview.insert('','end',iid=iid,values=(chapter['title'],story_data.TASK_LABELS[chapter['kind']],format(chapter['value'],',')+' '+p['code'],chapter['reputation_level'],str(chapter['crypto'])+' crypto · '+str(chapter['reputation'])+' rep'))
+                    self.quest_preview.insert('','end',iid=iid,values=(chapter['title'],story_data.TASK_LABELS[chapter['kind']],format(chapter['value'],',')+' '+p['code'],chapter['reputation_level'],str(chapter['crypto'])+' crypto · '+str(chapter['reputation'])+' rep',chapter['delivery_container_label']+' → '+chapter['container_label'],'Game generated + 5–15% genuine'))
                     total+=1
             supported=self.base and self.base.get('story_support',False)
             self.quest_status.set(str(total)+' story quests in this ZIP. Only included currencies and banknotes are used.'if supported else'Story quests require a 0.3.0+ base. Earlier bases can still build currencies with story quests disabled.')
@@ -682,7 +734,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.update_native_controls()
     def clear_note(self):
         self.value_entry.state(['!disabled'])
-        for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color'):self.vars[key].set('')
+        for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color','ribbon_image'):self.vars[key].set('')
         self.vars['tape_donor'].set("Auto");self.no_uv.set(True);self.keep_native_uv.set(False);self.preview()
     def add_note(self):
         if self.editing_currency()is None:self.add_currency()
@@ -704,7 +756,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         if p is None or self.note_index is None:return
         n=p['notes'][self.note_index]
         previous=n['value']
-        for key in('front','back','uv_front','uv_back','atlas','uv_atlas','tape_color'):n[key]=self.vars[key].get().strip()
+        for key in('front','back','uv_front','uv_back','atlas','uv_atlas','tape_color','ribbon_image'):n[key]=self.vars[key].get().strip()
         try:n['value']=n['value']if n.get('base_tag')else int(self.vars['value'].get())
         except ValueError:n['value']=0
         if self.editing_base and not n.get('base_tag')and previous!=n['value']and p['id']in self.base_selection:
@@ -716,7 +768,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
     def show_note(self,index):
         self.note_index=index;n=self.editing_currency()['notes'][index]
         self.value_entry.state(['disabled']if n.get('base_tag')else['!disabled'])
-        for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color'):self.vars[key].set(str(n.get(key,'')))
+        for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color','ribbon_image'):self.vars[key].set(str(n.get(key,'')))
         self.vars['tape_donor'].set(n.get('tape_donor')or"Auto");self.no_uv.set(n.get('no_uv',True));self.keep_native_uv.set(n.get('keep_native_uv',False));self.refresh_notes();self.table.selection_set(str(index));self.preview()
         self.update_native_controls()
     def select_note(self,event=None):
@@ -748,6 +800,23 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
     def choose_color(self):
         result=colorchooser.askcolor(color=self.vars['tape_color'].get()or'#65ad80',title="Ribbon stripe color",parent=self)
         if result[1]:self.vars['tape_color'].set(result[1])
+    def choose_ribbon_image(self):
+        path=filedialog.askopenfilename(title='Optional ribbon mask · 341 × 114 px · PNG',filetypes=[('PNG image','*.png')],parent=self)
+        if path:self.vars['ribbon_image'].set(path)
+    def clear_ribbon_image(self):
+        self.vars['ribbon_image'].set('')
+        if self.vars['front'].get()and self.vars['back'].get():self.vars['atlas'].set('')
+    def update_ribbon_preview(self,*args):
+        if not hasattr(self,'ribbon_preview'):return
+        path=self.vars['ribbon_image'].get()
+        try:
+            with Image.open(path)as raw:image=ImageOps.grayscale(ImageOps.exif_transpose(raw)).convert('RGB')
+            image.thumbnail((240,80));self.ribbon_photo=ImageTk.PhotoImage(image);self.ribbon_preview.configure(image=self.ribbon_photo,text='')
+        except (OSError,ValueError):self.ribbon_photo=None;self.ribbon_preview.configure(image='',text='Image unavailable'if path else'No custom ribbon image')
+    def open_ribbon_image(self):
+        path=self.vars['ribbon_image'].get()
+        if path:
+            with Image.open(path)as image:ArtworkViewer(self,ImageOps.grayscale(image).convert('RGB'),'Ribbon mask')
     def import_atlases(self):
         p=filedialog.askopenfilename(title="Prepared banknote RGB atlas, 1024×1024",filetypes=[('PNG','*.png')])
         if not p:return
@@ -800,7 +869,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
                     if src.resolve()!=dest.resolve():shutil.copy2(src,dest)
                     currency['icon_image']=dest.relative_to(target.parent).as_posix()
                 for note in currency['notes']:
-                    for key in('front','back','uv_front','uv_back','atlas','uv_atlas'):
+                    for key in('front','back','uv_front','uv_back','atlas','uv_atlas','ribbon_image'):
                         if note.get(key)and Path(note[key]).is_file():
                             src=Path(note[key]);dest=assets/(sha(src)[:20]+src.suffix.lower())
                             if src.resolve()!=dest.resolve():shutil.copy2(src,dest)
@@ -821,7 +890,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             for currency in p['currencies']+list(p.get('base_edits',{}).values()):
                 if currency.get('icon_image')and not Path(currency['icon_image']).is_absolute():currency['icon_image']=str((Path(name).parent/currency['icon_image']).resolve())
                 for note in currency['notes']:
-                    for key in('front','back','uv_front','uv_back','atlas','uv_atlas'):
+                    for key in('front','back','uv_front','uv_back','atlas','uv_atlas','ribbon_image'):
                         if note.get(key)and not Path(note[key]).is_absolute():note[key]=str((Path(name).parent/note[key]).resolve())
             self.currencies=p['currencies'];self.base_edits=p.get('base_edits',{});self.editing_base=None;self.base_selection=p.get('base_selection',{});self.story_choices=p.get('story_quests',{});self.story_widgets={};self.current=None;self.note_index=None;self.loaded_base_path=None
             for var,key in((self.base_path,'base_zip'),(self.output,'output'),(self.release,'release')):

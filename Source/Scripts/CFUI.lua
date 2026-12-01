@@ -1,16 +1,16 @@
 local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry')
 local UI={}
+function UI.setIcon(widget,p)
+ local path=p.root..'/'..(p.icon or 'CurrencyIcon.png')
+ assert(not(p.icon or ''):find('..',1,true)and not(p.icon or ''):find(':',1,true)and not(p.icon or ''):match('^[/\\]'),'Unsafe currency icon path')
+ local file=io.open(path,'rb')
+ if file then file:close();widget.CurrencyImg:SetBrushFromTexture(A.texture(widget,path),false)end
+end
 function UI.setCurrency(widget,p)
  widget.CurrencySymbol=p.symbol
  widget.CurrencySymbolLabel:SetText(StaticFindObject('/Script/Engine.Default__KismetTextLibrary'):Conv_StringToText(p.symbol))
  -- Keep the native 55x55 layout and blue tint; the PNG supplies RGBA artwork.
- local path=p.root..'/'..(p.icon or 'CurrencyIcon.png')
- assert(not(p.icon or ''):find('..',1,true)and not(p.icon or ''):find(':',1,true)and not(p.icon or ''):match('^[/\\]'),'Unsafe currency icon path')
- local file=io.open(path,'rb')
- if file then
-  file:close()
-  widget.CurrencyImg:SetBrushFromTexture(A.texture(widget,path),false)
- end
+ UI.setIcon(widget,p)
 end
 function UI.install()
  local screen='/Game/Core/UI/3D/W_MoneyCounterScreen.W_MoneyCounterScreen_C'
@@ -20,6 +20,12 @@ function UI.install()
   if p and not p.native then
    UI.setCurrency(U.unwrap(context),p)
   end
+ end)
+ local button='/Game/Core/UI/3D/W_MoneyCounterButton_DenominationSetting.W_MoneyCounterButton_DenominationSetting_C'
+ A.load(button)
+ RegisterHook(button..':SetCurency',function(context,currency)
+  local p=R.currencies[U.tagName(currency)]
+  if p and not p.native then UI.setIcon(U.unwrap(context),p)end
  end)
  local path='/Game/Core/UI/HUD/ScanObjects/W_ScanCurrencyList.W_ScanCurrencyList_C'
  A.load(path)

@@ -1,97 +1,63 @@
-# Nexus Mods manual-review information — 1.11.7-beta
+# Nexus Mods source review — 1.13.0-beta
 
-## Artifact for review
+Creator: **Crazy Metal with Codex/GPT**.
 
-- Author: Crazy Metal with Codex/GPT.
-- Source tag: `v1.11.7-beta`; distribution: **Nuitka standalone folder**.
-- Archive: `CurrencyStudio-1.11.7-beta-Standalone.zip` (24,548,479 bytes).
-- ZIP SHA-256: `91cad3df3ed77a7af100c656532ddcc50ff8bda689d1343e14fcab607c10443e`.
-- EXE SHA-256: `5bd0128ed546161b06b8f233e64b64282b961a8d9a49908660e2a5b61c93399c`.
-- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.11.7-beta
+- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.13.0-beta
 - Build instructions: [README.md](README.md).
+- Changes since the previous public release: [CHANGELOG.md](CHANGELOG.md).
+- Archive: `CurrencyStudio-1.13.0-beta-Standalone.zip` (24,639,432 bytes).
+- ZIP SHA-256: `c00de968ce6c7789b5a2c65504c457dc44be6af111fd9f3cc697c911932d0373`.
+- EXE SHA-256: `bf28578a44cf19ea605621a214d69fc8ba46465136b1bfe095723e667cc45990`.
+- Application: 19 readable Python source modules, compiled with Nuitka.
+- Game runtime: 13 readable Lua modules, Framework 0.7.0-alpha.
 
-## Editor changes in this update
+## Distribution and build
 
-Banknote editing now has a narrow full-height denomination list and separate
-details, four normal/UV previews in a 2 x 2 grid and aligned denomination/ribbon
-controls. Package contents uses a checkbox tree on the left and a scrollable
-image column on the right. Clicking artwork opens an original-resolution viewer
-with Fit/100%, wheel/button zoom and panning. Spacing/backgrounds and currency
-row padding were revised. The project format, Lua runtime and packing tools are
-unchanged. These source UI checks are recorded in ui-validation-summary.json.
+The archive distributes one real main CurrencyStudio.exe, native DLLs beside it,
+Documents, and CashStudioData/App containing ordinary modules, resources and tools.
+There is no launcher, second editor EXE, startup runtime extraction, nested core
+ZIP or appended EXE payload. The outer ZIP is a transport archive to extract once.
+Unreal templates are non-executable build inputs. repak/retoc are separate local
+tools, with upstream source/build commands and licenses documented in README.md.
+Their original versions/hashes and application/resource hashes are recorded in
+release-provenance.json. Neither tools nor application binaries are committed.
 
-## Standalone distribution
+Tools/patch_nuitka_layout.py and cash_studio_layout_plugin.py apply a readable,
+version-pinned compile-time adjustment to Nuitka in the active virtual environment
+only, locating ordinary modules/resources under App. Native DLLs use normal
+Windows loading. Compiler source backups and logs remain under ignored Build.
 
-Version 1.11.7-beta distributes the real Windows application EXE with separate Python/Tk/Pillow
-libraries, repak/retoc tools and Unreal resource inputs. It does not use Nuitka
-onefile packaging or extract an application runtime at startup. The currency-free
-core is an ordinary directory. No nested ZIP is present in the distributed folder.
-The outer ZIP is only a transport archive: extract the complete folder once.
-The released EXE has zero bytes appended after its PE sections (no overlay payload).
+## Application behavior
 
-The root contains CurrencyStudio.exe, its native DLL dependencies, Documents and
-CashStudioData. The top-level EXE owns the editor window directly; there is no
-launcher or second CurrencyStudioApp.exe. Python extension modules, tools and
-resources stay as ordinary files inside CashStudioData/App.
+First-party application/runtime code contains no updater, network client,
+telemetry, credential collection, browser/account access, service, scheduled task
+or elevation mechanism. Imported Lua definitions are parsed as literal data.
+Settings, temporary files, projects and backups use CashStudioData beside the EXE
+unless the user selects another project/output path. Legacy CacheStudioFiles data
+is copied without overwriting existing destination files or deleting the original.
 
-Tools/patch_nuitka_layout.py applies a version-pinned, compile-time path adjustment
-to Nuitka 4.3.4 in the active build virtual environment only. The user plugin
-Tools/cash_studio_layout_plugin.py enables that code for this standalone build.
-The runtime locates its modules/resources in App when that folder exists, retaining
-the standard directory otherwise. Original compiler sources are backed up locally.
-Native DLL dependencies stay beside the EXE and use normal Windows loading.
-
-Settings, temporary files, builds and backups use CashStudioData. The former
-CacheStudioFiles directory is copied once, preserving the original and existing
-destination files; Runtime/Temp are excluded. Source/AuthorTools/Studio/studio_paths.py
-implements the migration. Focused tests cover copies, conflicts and idempotence.
-Features from 1.11 are retained:
-custom currencies, stock USD/EUR/GBP/JPY editing, UV artwork, T3 filters, random/story
-quests, ribbons and collection frames. New Banknotes remains a separate optional mod.
-Lua game runtime files are unchanged from 1.11.0.
-
-This packaging change is for an inspectable ordinary distribution. No antivirus
-certification, scanner evasion or guaranteed Nexus approval is claimed. The previous
-1.11.0 onefile release and its source snapshot remain at their original tag.
-
-## File and process behavior
-
-The source contains no first-party runtime updater, network client, telemetry,
-credential collection, browser/account access, service, scheduled task or privilege
-elevation mechanism. Imported Lua currency definitions are parsed as literal data.
-The runtime mod is installed as readable Lua for UE4SS.
-
-The user selects the game folder. Deployment backs up/replaces the complete
-`Binaries/Win64/ue4ss/Mods/CurrencyFramework` directory and CurrencyFramework-prefixed
-PAK/UTOC/UCAS files under Content/Paks. Cleaning uses the same namespace. Other mods
-and player saves are not intended targets. Installation is blocked while the game runs.
-Local child processes are repak.exe, retoc.exe and Windows tasklist. Explicit build
-steps additionally use pip, Nuitka and MSVC. Runtime code does not download tools.
+The user selects a game folder in Settings. Installation backs up/replaces the
+complete Binaries/Win64/ue4ss/Mods/CurrencyFramework directory and framework-named
+PAK/UTOC/UCAS files under Content/Paks. Cleanup targets the same namespace. Other
+mods and actual player saves are not intended targets. Installation is blocked
+while the game is running. Local child processes are repak.exe, retoc.exe and
+Windows tasklist; explicit compilation also uses pip, Nuitka and MSVC.
+The application does not download tools at runtime.
 
 ## Review map
 
-| Area | Source |
-| --- | --- |
-| GUI, cache setup, explicit user actions | Source/AuthorTools/Studio/CurrencyStudio.py |
-| Standalone module/resource paths | Tools/patch_nuitka_layout.py, Tools/cash_studio_layout_plugin.py |
-| CashStudioData paths and legacy migration | studio_paths.py |
-| Folder/ZIP core resolution and local tools | Source/AuthorTools/Studio/build_tools.py |
-| Builder and literal data validation | builder.py, currency_data.py |
-| Folder/ZIP reads and deployment | package_io.py, game_install.py, game_ui.py |
-| Stock-currency editor | native_ui.py, native_currencies.py |
-| CLI entry point | studio_cli.py |
-| Game integration | Source/Scripts/*.lua |
-| Portable build steps | Tools/prepare_resources.py, Tools/build.py |
+- GUI/actions: Source/AuthorTools/Studio/CurrencyStudio.py, native_ui.py, game_ui.py.
+- Data parsing/building: currency_data.py, builder.py, story_data.py, zip_import.py.
+- Artwork/packaging: builder.py, base_edit.py, story_assets.py, frame_assets.py.
+- Paths and deployment: studio_paths.py, build_tools.py, package_io.py, game_install.py.
+- Runtime: Source/Scripts/*.lua; CFStoryNative.lua scopes native story money
+  generation without replacing authored story quests with random jobs.
+- Rebuild: Tools/prepare_resources.py and Tools/build.py.
 
 ## Verification
 
-The release was checked for ZIP CRC/file hashes, no nested archives, ordinary PE
-layout, GUI start/close, no runtime extraction, local temporary files, builds without
-external Python discovery, native/custom currencies, story/frame assets, old ZIP
-imports, and deployment/cleanup in a fake game folder. Source and package inputs are
-bound by release-provenance.json. The independent review checkout also rebuilt and
-tested standalone mode. See VALIDATION.md and validation-summary.json.
-
-No real game was started or modified for this packaging change. Existing focused
-1.11 game results remain applicable to the unchanged Lua runtime. No new full game
-release suite or cold save/reload validation is claimed.
+See [VALIDATION.md](VALIDATION.md), validation-summary.json and
+ui-validation-summary.json for checks and limits. The delivered EXE was tested;
+this source checkout rebuilt resources and source-generated test packages.
+An independent EXE recompilation was not repeated here for this version.
+No antivirus certification, guaranteed scanner result or Nexus approval is claimed.

@@ -24,6 +24,8 @@ def expanded(original,edit):
    value=n.get('value');name='Studio_'+str(value)
    row={'value':value,'tag':pack['tag']+'.'+str(value),'texture':'Textures/'+name+'_BC.png','uv':'Textures/'+name+'_UV.png'}
   rows.append(row)
+  if n.get('ribbon_image')or n.get('custom_ribbon'):row['custom_ribbon']=True
+  else:row.pop('custom_ribbon',None)
   if pack.get('native'):row['keep_native_uv']=bool(n.get('keep_native_uv',row.get('keep_native_uv',False)))
   old=original.get('pack_tapes',{}).get(n.get('value'))
   donor=n.get('tape_donor')or {5:'GBP.5',10:'USD.10',20:'USD.20',50:'USD.50',100:'USD.100'}.get(n.get('value'),'USD.10')

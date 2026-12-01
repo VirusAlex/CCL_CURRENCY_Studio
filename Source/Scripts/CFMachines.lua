@@ -26,6 +26,15 @@ local function refresh(a,slot)
   local amount={};a:GetDenominationSetting(slot,amount);widget:SetValueSetting(amount.DenominationSetting)
  end
  if U.valid(component.Component)then component.Component:RequestRenderUpdate()end
+ local button=({a.BtnWidget_NOM,a.BtnWidget_NOM2,a.ButtonWidget_NOM3})[slot+1]
+ if U.valid(button)then
+  local widget=button:GetUserWidgetObject();local p=pack(a,slot)
+  if U.valid(widget)then
+   if p and not p.native then require('CFUI').setIcon(widget,p)
+   else widget:SetCurency(U.tag('Object.Property.Denomination.'..({'USD','EUR','JPY','GBP'})[a.CurrencySettingsIndex[slot+1]%4+1]))end
+  end
+  button:RequestRenderUpdate()
+ end
 end
 function M.install()
  A.load('/Game/Core/Objects/BP_MoneyCounterTier3.BP_MoneyCounterTier3_C')

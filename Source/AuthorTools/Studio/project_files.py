@@ -10,6 +10,6 @@ def load_project(name):
  for currency in p['currencies']+list(p.get('base_edits',{}).values()):
   if currency.get('icon_image')and not Path(currency['icon_image']).is_absolute():currency['icon_image']=str((path.parent/currency['icon_image']).resolve())
   for note in currency['notes']:
-   for key in('front','back','uv_front','uv_back','atlas','uv_atlas'):
+   for key in('front','back','uv_front','uv_back','atlas','uv_atlas','ribbon_image'):
     if note.get(key)and not Path(note[key]).is_absolute():note[key]=str((path.parent/note[key]).resolve())
  return p

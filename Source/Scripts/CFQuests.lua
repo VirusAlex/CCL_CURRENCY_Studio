@@ -2,10 +2,22 @@ local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistr
 local Q={rules={},activities={}};local prefix='/Game/Core/Quests/Generation/BP_QuestGenerator.BP_QuestGenerator_C:'
 local kinds={bills='MoneyBill',packs='MoneyPack',blocks='MoneyWrappedBlock'}
 local function each(array,fn)for i=1,array:GetArrayNum()do fn(U.unwrap(array[i]),i)end end
+local function coinCurrency(world)
+ local candidates={}
+ for _,code in ipairs({'USD','EUR','JPY','GBP'})do
+  local map={};R.lib:GetCoinDenominationsByCurrency(U.tag('Object.Property.Denomination.'..code),world,map)
+  local entries=map.Denomination;local available=false
+  if type(entries)=='table'then available=next(entries)~=nil
+  else entries:ForEach(function()available=true end)end
+  if available then candidates[#candidates+1]=code end
+ end
+ assert(#candidates>0,'No native coin currency available')
+ return U.tag('Object.Property.Denomination.'..candidates[math.random(#candidates)])
+end
 local function selected(rules)
  local found
  each(U.unwrap(rules),function(name)
-  local rule=Q.rules[U.name(name)]
+  local rule=Q.rules[U.name(name):lower()]
   if rule and(not found or rule.d)then found=rule end
  end)
  return found
@@ -26,6 +38,16 @@ end
 function Q.install()
  local data=A.load('/Game/Core/Objects/System/DA_ValidationData.DA_ValidationData')
  local text=A.load('/Script/Engine.Default__KismetTextLibrary')
+ -- The regular backpack has no stock rule (the native bear-bag rule is a
+ -- different object). Keep this rule currency independent like native boxes.
+ data.rules:Add(FName('cf-in-backpack'),{Description=FText('In a <terms>backpack</>')})
+ data.rules:ForEach(function(key,value)
+  if U.name(key):lower()=='cf-in-backpack'then
+   local row=U.unwrap(value);row.query.TokenStreamVersion=0
+   row.query.TagDictionary[1]=U.tag('Object.Specific.BackPackBlue')
+   for i,n in ipairs({0,1,1,1,0})do row.query.QueryTokenStream[i]=n end
+  end
+ end)
  for _,p in ipairs(R.packs)do
   for kind in pairs(kinds)do
    for i=0,#p.denominations do
@@ -57,7 +79,8 @@ function Q.install()
   for _,d in ipairs(p.denominations)do
    for _,kind in ipairs({'bills','packs','blocks'})do
     local names={FName(Q.ruleName(p,kind,d))}
-    if kind~='bills'then names[#names+1]=FName(Q.ruleName(p,kind));names[#names+1]=FName(kind)end
+    -- The denomination rule already requires the actual pack/block object.
+    -- Native shorthand "packs" resolves to a USD-only requirement.
     local index=activity.Routes:GetArrayNum()+1
     activity.Routes[index]={Weight=kind=='bills'and 10 or 5,RequiredReputationLevel=1}
     for i,name in ipairs(names)do activity.Routes[index].rules[i]=name end
@@ -66,9 +89,19 @@ function Q.install()
  end
  Q.activities.SortMoney=activity
  A.load('/Game/Core/Quests/Generation/BP_QuestGenerator.BP_QuestGenerator_C')
- RegisterHook(prefix..'ValidationRulesToDenomination',function(_,rules,currency,denom)
+ RegisterHook(prefix..'ValidationRulesToDenomination',function(context,rules,currency,denom)
   local rule=selected(rules)
-  if rule then currency:set(U.tag(rule.p.tag));denom:set(U.tag(rule.d and rule.d.tag or'None'))end
+  if rule then currency:set(U.tag(rule.p.tag));denom:set(U.tag(rule.d and rule.d.tag or'None'));return end
+  local coins=false;local pinned=false
+  each(U.unwrap(rules),function(name)
+   name=U.name(name):lower()
+   if name=='coins'or name=='rolls'or name:match('^coins%-')or name:match('^coin%-')or name:match('^rolls%-')then coins=true end
+   local code=name:match('^[%a]+%-([%a]+)')
+   if code=='usd'or code=='eur'or code=='jpy'or code=='gbp'then pinned=true end
+  end)
+  if coins and not pinned then
+   currency:set(coinCurrency(U.unwrap(context)));denom:set(U.tag('None'))
+  end
  end)
  RegisterHook(prefix..'GetCurrencyFromRules',function(_,rules)
   local rule=selected(rules);if rule then return U.tag(rule.p.tag)end
@@ -83,15 +116,35 @@ function Q.install()
  RegisterHook(prefix..'HasAnyVaildationRuleAboutPacks',function(_,rules,result)
   local rule=selected(rules);if rule and rule.kind~='bills'then result:set(true)end
  end)
- RegisterHook(prefix..'PickMoneyCurrency',function(_,amount,rules)
+ RegisterHook(prefix..'CreateAndAddCoinsGenerator',function(_,target,tags,count)
+  -- The stock filler builder still creates a coin generator when its currency
+  -- has no coin denominations. Empty selectors produce untextured coin blanks.
+  -- Keep ownership of the native Blueprint array intact. Rebuilding a borrowed
+  -- generator array from Lua leaves invalid storage during world teardown.
+  local choices=U.unwrap(tags);local valid=false
+  each(choices,function(choice)if choice.Tags.GameplayTags:GetArrayNum()>0 then valid=true end end)
+  if not valid then
+   local array=U.unwrap(target)
+   if array:GetArrayNum()>0 then
+    local generator=U.unwrap(array[array:GetArrayNum()])
+    generator.ObjectsCount.Min=0;generator.ObjectsCount.Max=0
+   end
+  end
+ end)
+ RegisterHook(prefix..'PickMoneyCurrency',function(context,amount,rules)
   local rule=selected(rules);if rule then return U.tag(rule.p.tag)end
   -- Keep explicit native denomination/currency requirements (including coins).
-  local nativePinned=false
+  local nativePinned=false;local coinsOnly=false
   each(U.unwrap(rules),function(name)
-   local currency=U.name(name):match('^[%a]+%-([%a]+)')
+   local name=U.name(name):lower()
+   local currency=name:match('^[%a]+%-([%a]+)')
+   if name=='coins'or name=='rolls'or name:match('^coins%-')or name:match('^coin%-')or name:match('^rolls%-')then coinsOnly=true end
    if currency=='usd'or currency=='eur'or currency=='jpy'or currency=='gbp'then nativePinned=true end
   end)
   if nativePinned then return end
+  -- The native picker also sees our expanded bill denomination map, so simply
+  -- leaving its result unchanged is insufficient for a generic coins activity.
+  if coinsOnly then return coinCurrency(U.unwrap(context))end
   local n=math.random(1,4+#R.customPacks)
   return U.tag(n<=4 and'Object.Property.Denomination.'..({'USD','EUR','JPY','GBP'})[n]or R.customPacks[n-4].tag)
  end)

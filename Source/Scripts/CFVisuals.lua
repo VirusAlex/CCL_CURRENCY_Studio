@@ -1,5 +1,5 @@
 local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry')
-local V={cache={}};local lib,packClass;local resolving=0
+local V={cache={}};local lib,packClass,stackClass;local resolving=0
 local function native(world,tag,mode,fake)
  resolving=resolving+1
  local ok,result=pcall(function()
@@ -54,6 +54,7 @@ end
 function V.install()
  lib=A.load('/Game/Core/Objects/System/FL_Visual.FL_Visual_C'):GetCDO()
  packClass=A.load('/Game/Core/Objects/BP_MoneyPack.BP_MoneyPack_C')
+ stackClass=A.load('/Game/Core/Objects/BP_MoneyStack.BP_MoneyStack_C')
  RegisterHook('/Game/Core/Objects/System/FL_Visual.FL_Visual_C:Get Desired Bill Material',function(_,rare,fake,mark,denom,w)
   if resolving>0 then return end
   local d=R.denominations[U.tagName(denom)]
@@ -64,12 +65,24 @@ function V.install()
   local d=R.denominations[U.tagName(denom)]
   if d then
    local context=U.unwrap(w)
-   if U.valid(context)and context:IsA(packClass)then return packParent(context,d,U.unwrap(fake))end
+   if U.valid(context)and(context:IsA(packClass)or context:IsA(stackClass))then return packParent(context,d,U.unwrap(fake))end
    return V.material(context,d,'Pack',U.unwrap(fake))
   end
  end)
  RegisterHook('/Game/Core/Objects/BP_MoneyPack.BP_MoneyPack_C:UpdateMaterials',function(ctx)
   V.updatePack(U.unwrap(ctx))
+ end)
+ RegisterHook('/Game/Core/Objects/BP_MoneyStack.BP_MoneyStack_C:UpdateMaterials',function(ctx,separate)
+  local a=U.unwrap(ctx)
+  for _,side in ipairs({'Top','Bottom'})do
+   local bill=side=='Top'and not U.unwrap(separate)
+   local d=R.denominations[U.tagName(a[bill and'BillDenomination'or side..'Denomination'])]
+   local m=a[side..'Material']
+   if d and U.valid(m)then
+    local reference=V.material(a,d,'Bill',a[bill and'BillFake'or side..'Fake'])
+    for _,name in ipairs({'Money BaseColor','MoneyFactoryMark'})do m:SetTextureParameterValue(FName(name),reference:K2_GetTextureParameterValue(FName(name)))end
+   end
+  end
  end)
 end
 return V

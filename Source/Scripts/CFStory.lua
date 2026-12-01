@@ -7,6 +7,10 @@ local function savedTag(info)
  local found;each(info.GameplayTags.GameplayTags,function(tag)local name=U.tagName(tag);if S.references[name]then found=name end end);return found
 end
 function S.owned(q)return savedTag(q.Info)~=nil end
+function S.title(info)
+ local tag=savedTag(info);local preset=tag and S.presets[tag]
+ return preset and preset.questTemplate.Info.Name
+end
 function S.status(subsystem,tag)
  local ref=assert(S.references[tag]);local found
  for _,array in ipairs({subsystem.ActiveQuests,subsystem.AvailableQuests})do
@@ -16,12 +20,26 @@ function S.status(subsystem,tag)
  local finished=false;subsystem.FinishedQuests:ForEach(function(_,v)if savedTag(U.unwrap(v).QuestInfo)==tag then finished=true end end)
  return finished and'finished'or'missing'
 end
-local function generator(q,d,count,wet)
+local function generator(q,d,count,wet,mark,contaminant)
  local g=A.retain(StaticConstructObject(A.load('/Script/CashCleanerSim.CompositionGenerator_Universal'),q))
  g:SetupObjects(H.GetKismetSystemLibrary():Conv_ClassToSoftClassReference(A.load('/Game/Core/Objects/BP_MoneyBill.BP_MoneyBill_C')),{Min=count,Max=count})
  g.Tags[1]={Selector=0,Count=1};g.Tags[1].Tags.GameplayTags[1]=U.tag(d.tag)
+ if mark then g.Tags[2]={Selector=0,Count=1};g.Tags[2].Tags.GameplayTags[1]=U.tag(mark)end
  if wet then g.Modifiers:Add(U.tag('Object.Modifier.Wet'),{Min=1,Max=1});g.Modifiers:Add(U.tag('Object.Modifier.Dirty'),{Min=.5,Max=.5})end
+ if contaminant and contaminant~=''then g.Modifiers:Add(U.tag(contaminant),{Min=1,Max=1})end
  return g
+end
+local function groupedGenerator(q,chapter,group)
+ local children={}
+ for _,entry in ipairs(group.entries)do children[#children+1]=generator(q,assert(R.denominations[entry.denomination]),entry.count,chapter.wet,entry.mark,chapter.contaminant)end
+ -- Old Studio plans called this group "pile". Native story quests put these
+ -- loose bill generators directly in the outer container, never in MoneyPile.
+ if group.form=='bills'or group.form=='pile'then return children end
+ assert(group.form=='pack','Unknown story shipment form')
+ local g=StaticConstructObject(A.load('/Script/CashCleanerSim.CompositionGenerator_Universal'),q)
+ g:SetupObjects(H.GetKismetSystemLibrary():Conv_ClassToSoftClassReference(A.load('/Game/Core/Objects/BP_MoneyPack.BP_MoneyPack_C')),{Min=group.count,Max=group.count})
+ g:SetupComposition(children,true)
+ return{g}
 end
 local function configure(p,chapter)
  local loader=H.GetKismetSystemLibrary()
@@ -31,13 +49,24 @@ local function configure(p,chapter)
  q.Info.Difficulty=chapter.difficulty;q.Info.bReputationLevelRequirementSet=true;q.Info.ReputationLevelRequirement=chapter.reputation_level
  q.Info.bLimitedAvailability=false;q.Info.bLimitedTime=false;q.Info.StartingObjectsDeliveryDuration=0;q.Info.bCustomRewardsDescriptionSet=false
  q.StartActions:Empty();q.FinishActions:Empty();q.Info.FinishDialogues:Empty()
- local d=assert(R.denominations[chapter.denomination])
- q.Info.StartingObjects:Empty();q.Info.StartingObjects[1]={objectClass=k:Conv_ClassToSoftClassReference(A.load('/Game/Core/Objects/BP_MoneyBag.BP_MoneyBag_C')),ObjectsCount={Min=1,Max=1}}
- local request=q.Info.StartingObjects[1];request.CompositionGenerators[1]=generator(q,d,chapter.bill_count,chapter.wet)
- if chapter.kind=='sort'and #p.denominations>1 then local other=p.denominations[1];if other==d then other=p.denominations[2]end;request.CompositionGenerators[2]=generator(q,other,50,false)end
+ q.Info.StartingObjects:Empty();local outer=chapter.delivery_container or'BP_MoneyBag'
+ if chapter.generation~='native'then
+ q.Info.StartingObjects[1]={objectClass=k:Conv_ClassToSoftClassReference(A.load('/Game/Core/Objects/'..outer..'.'..outer..'_C')),ObjectsCount={Min=1,Max=1},bShuffleComposition=true}
+ local request=q.Info.StartingObjects[1];local index=0
+ if chapter.shipment then
+  for _,group in ipairs(chapter.shipment)do for _,g in ipairs(groupedGenerator(q,chapter,group))do index=index+1;request.CompositionGenerators[index]=g end end
+ elseif chapter.primary then
+  for _,group in ipairs({chapter.primary,chapter.extra,chapter.noise})do for _,entry in ipairs(group)do
+   index=index+1;request.CompositionGenerators[index]=generator(q,assert(R.denominations[entry.denomination]),entry.count,chapter.wet,entry.mark)
+  end end
+ else request.CompositionGenerators[1]=generator(q,assert(R.denominations[chapter.denomination]),chapter.bill_count,chapter.wet)end
+ end
  local o=q.Objectives[1];o.DesiredMoneyCurrency.TagName=FName(p.tag);o.DesiredMoneyValueV2.Value=chapter.value;o.DesiredMoneyValueV2.SubValue=0
  o.ValidationRules:Empty();o.ValidationRules[1]=FName(chapter.rule);o.ValidationRules[2]=FName('money-clean-dry')
- if chapter.kind=='packs'then o.ValidationRules[3]=FName('packs')end
+ if chapter.container_rule then o.ValidationRules[3]=FName(chapter.container_rule);o.ValidationRules[4]=FName('no-fake')end
+ local special=({no_marked='no-mark',no_goo='no-chemical-stained',no_ink='not-ink-stained'})[chapter.kind]
+ if special then o.ValidationRules[o.ValidationRules:GetArrayNum()+1]=FName(special)end
+ if chapter.trash then o.ValidationRules[o.ValidationRules:GetArrayNum()+1]=FName('no-trash')end
  o.bCustomDescriptionSet=false;o.bConsumeObjects=true;o.bCustomZoneTagSet=false;o.ActivationRule=0
  q.GlobalSuccessCondition=3;q.GlobalSuccessConditionMinimum=0;q.GlobalFailCondition=1
  each(q.Info.Rewards,function(reward)
@@ -54,11 +83,35 @@ function S.prepare(subsystem)
 end
 function S.create(world,subsystem,p,chapter)
  S.prepare(subsystem)
- local q=A.retain(S.presets[chapter.tag]:ConstructQuest(subsystem,FName('CFStory_'..p.id..'_'..chapter.chapter),true))
+ -- RegisterQuest stores the instance in native UPROPERTY arrays. Rooting every
+ -- temporary/completed instance forever prevents normal teardown and reuse.
+ local q=S.presets[chapter.tag]:ConstructQuest(subsystem,FName('CFStory_'..p.id..'_'..chapter.chapter),true)
  assert(U.valid(q)and q:IsInitialized(),'Native story construction failed')
+ if chapter.generation=='native'then require('CFStoryNative').generate(world,q,p,chapter)end
  U.log('Native story constructed: '..chapter.reference)
  subsystem:RegisterQuest(q);assert(S.status(subsystem,chapter.tag)=='existing','Native story registration failed')
  U.log('Story available: '..chapter.reference);return q
+end
+function S.repairShipment(q)
+ -- Available quests may have saved the old one-pile wrapper in their Info.
+ -- Flatten only that known wrapper; preserve the same generator UObjects,
+ -- counts, modifiers, container and objective/progress. No FText is copied.
+ local k=H.GetKismetSystemLibrary();local universal=A.load('/Script/CashCleanerSim.CompositionGenerator_Universal')
+ each(q.Info.StartingObjects,function(request)
+  local generators={};local changed=false
+  local function append(g)
+   if U.valid(g)and g:IsA(universal)and k:Conv_SoftClassReferenceToString(g.objectClass):ToString()=='/Game/Core/Objects/BP_MoneyPile.BP_MoneyPile_C'and g.ObjectsCount.Min==1 and g.ObjectsCount.Max==1 then
+    changed=true;each(g.CompositionGenerators,append)
+   else generators[#generators+1]=g end
+  end
+  each(request.CompositionGenerators,append)
+  if changed then
+   request.CompositionGenerators:Empty()
+   for i,g in ipairs(generators)do request.CompositionGenerators[i]=g end
+   request.bShuffleComposition=true
+   U.log('Removed legacy MoneyPile wrapper from saved story shipment')
+  end
+ end)
 end
 function S.reconcile(world)
  if busy or #S.chains==0 then return end
@@ -67,7 +120,21 @@ function S.reconcile(world)
  if not U.valid(quests)or not U.valid(player)or not U.valid(player.PlayerState)or not U.valid(player.Pawn)then return end
  busy=true;local ok,err=xpcall(function()
   local states={};quests.FinishedQuests:ForEach(function(_,v)local tag=savedTag(U.unwrap(v).QuestInfo);if tag then states[tag]='finished'end end)
-  for _,array in ipairs({quests.ActiveQuests,quests.AvailableQuests})do each(array,function(q)if U.valid(q)then local tag=savedTag(q.Info);if tag then states[tag]='existing'end end end)end
+  for _,array in ipairs({quests.ActiveQuests,quests.AvailableQuests})do each(array,function(q)if U.valid(q)then local tag=savedTag(q.Info);if tag then
+   states[tag]='existing';S.repairShipment(q)
+   -- Repair old saved pack contracts without replacing the quest or progress.
+   for _,chain in ipairs(S.chains)do for _,chapter in ipairs(chain.chapters)do if chapter.tag==tag then
+    local objective=q.Objectives[1];local rules=objective.ValidationRules
+    local kept={};local obsolete=false
+    for i=1,rules:GetArrayNum()do
+     if U.name(rules[i]):lower()=='packs'then obsolete=true else kept[#kept+1]=FName(U.name(rules[i]))end
+    end
+    -- Existing quests keep their original amount, denomination and container.
+    -- Only remove the old contradictory USD shorthand; never rewrite progress.
+    if obsolete then objective:SetValidationRules(kept)
+    end
+   end end end
+  end end end)end
   for _,chain in ipairs(S.chains)do for _,chapter in ipairs(chain.chapters)do
    local state=states[chapter.tag]or'missing'
    if state~='finished'then if state=='missing'and player.PlayerState.ReputationLevel>=chapter.reputation_level then S.create(world,quests,chain.pack,chapter)end;break end
@@ -84,6 +151,34 @@ function S.install()
  end end
  S.ready=true
  if #S.chains>0 then
+  local pin='/Game/Core/UI/Smartphone/Applications/DarkNET/W_DarkNET_LocationPin.W_DarkNET_LocationPin_C'
+  A.load(pin)
+  RegisterHook(pin..':UpdateState',function(context)
+   local widget=U.unwrap(context)
+   local subsystem=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary'):GetWorldSubsystem(widget,A.load('/Script/CashCleanerSim.QuestSubsystem'))
+   if not U.valid(subsystem)then return end
+   local q=subsystem:FindQuestById(widget.QuestId)
+   if U.valid(q)and S.owned(q)and U.valid(widget.Goal_RichText)then
+    -- Use the widget's native FText copy; assigning a borrowed FText out-param
+    -- through UE4SS can corrupt ownership during map unload.
+    widget.Goal_RichText:SetText(q.Objectives[1]:GetGoalDescription(U.tag('Quest.Objective.Format.DarkNET')))
+   end
+  end)
+  local hud='/Game/Core/UI/HUD/Quests/W_HUDQuest.W_HUDQuest_C'
+  A.load(hud)
+  RegisterHook(hud..':Setup',function(context)
+   local widget=U.unwrap(context);local title=S.title(widget.QuestInfo)
+   if title and U.valid(widget.QuestName)then widget.QuestName:SetText(title)end
+  end)
+  local details='/Game/Core/UI/Smartphone/Applications/DarkNET/W_DarkNET_QuestDetails.W_DarkNET_QuestDetails_C'
+  A.load(details)
+  RegisterHook(details..':Setup',function(context,id)
+   local widget=U.unwrap(context)
+   local subsystem=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary'):GetWorldSubsystem(widget,A.load('/Script/CashCleanerSim.QuestSubsystem'))
+   if not U.valid(subsystem)then return end
+   local q=subsystem:FindQuestById(U.unwrap(id))
+   if U.valid(q)then local title=S.title(q.Info);if title and U.valid(widget.OrderName)then widget.OrderName:SetText(title)end end
+  end)
   RegisterLoadMapPostHook(function(_,world)
    world=U.unwrap(world);if U.valid(world)then local subs=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary'):GetWorldSubsystem(world,A.load('/Script/CashCleanerSim.QuestSubsystem'));if U.valid(subs)then S.prepare(subs)end end
   end)

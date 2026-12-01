@@ -1,5 +1,15 @@
 # Currency Studio
 
+Studio 1.13.0: story quests use the game's full GenerateStartingMoney pipeline
+for their starting shipment; their authored identity, chain and progress stay
+unchanged. Set Incoming delivery container separately from Required return
+container, or leave either random. All ten listed container types are supported.
+Include trash to remove adds a native trash-removal requirement and trash filler.
+The game chooses notes, loose money and packs at runtime. Contamination follows
+the task. Adapter checks preserve enough genuine value plus 5–15%, extra fake/
+marked notes and a modest small-note share. Exact preview counts are estimates.
+No goo defaults to a barrel; an explicit incoming choice overrides that default.
+
 Extract the complete CurrencyStudio folder and run CurrencyStudio.exe.
 Keep the complete folder together:
 
@@ -35,5 +45,45 @@ Front, Back, UV Front, UV Back. UV appears when available; original game UV is
 identified by a text placeholder. Click an image in either tab to open its viewer.
 Use the mouse wheel or +/- to zoom, drag to pan, Fit to fit the window and 100%
 for original size. Escape closes the viewer.
+
+An optional Ribbon image can replace the perfect-pack ribbon artwork. Recommended
+PNG size: 341 x 114 pixels (3:1), black/white or grayscale. This is a mask: the
+game applies the selected ribbon color. Browse loads it; Clear restores the
+original atlas ribbon when front/back images are available. It is baked into
+the normal atlas, so no additional runtime image is needed. The native pack mesh
+uses atlas pixels x=627..967, y=891..1004 in the 1024 x 1024 atlas.
+
+In Quests, enable a chain and choose its length. Automatic amounts start at
+5,000 and increase by chapter, up to 350,000 where the included denominations
+can form the amount. Packs require groups of 100 bills; plastic blocks require
+groups of 1,000. If an explicit amount cannot be formed, choose another amount
+or include smaller notes. Randomize selected/all saves new random choices in
+the project. Every chapter also supports manual amount, type, minimum level,
+denomination, container, additional plastic packaging and marked/fake percentages.
+
+Shipment genuine value covers the complete requirement plus a random 5–15% extra
+in assorted denominations. Marked and counterfeit bills are added on top; their
+percentages are by bill count relative to the primary genuine shipment. No
+counterfeit and No marked jobs automatically add many corresponding special
+bills. Clean jobs arrive dirty/wet; Bound packs jobs arrive with loose bills and
+some packs to sort and bind. No goo arrives in a goo-contaminated barrel; No ink
+arrives ink stained. Plastic blocks are an independent delivery requirement.
+Choose a small/medium/large/XXL box, L/XXL barrel, backpack, case, suitcase or
+pallet, or let Studio pick. Existing saved quests retain their original progress
+and requirements; these authoring choices apply to generated chapters.
+
+Studio 1.12.1: mixed story shipments favor large and medium notes by count;
+small denominations form a modest random share. This applies to primary money,
+the genuine buffer and additional fake/marked bills. Exact-sum remainders favor
+larger notes instead of filling with the smallest value. Single-denomination
+chapters keep their previous generation. Rebuild an existing package to update
+future shipments; already delivered money stays in the save.
+
+Studio 1.12.2: story containers hold loose banknotes and native packs, following
+the original quests' CompositionGenerator_Universal setup. MoneyPile wrappers
+are no longer generated. The old pile label in imported plans is flattened,
+and known one-pile wrappers in saved owned quest requests are repaired without
+changing their money generators, objective or progress. Outer content and pack
+contents use native shuffling. Existing already spawned money is not replaced.
 
 Public beta: back up game saves. Created by Crazy Metal with Codex/GPT.

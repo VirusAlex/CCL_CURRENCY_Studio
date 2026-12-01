@@ -106,18 +106,15 @@ def dump_pack(p):
     if p.get('icon'):rows.append(' icon = '+quote(p['icon'])+',')
     rows+=[' usd_rate = '+repr(p['usd_rate'])+',',' denominations = {']
     for d in p['denominations']:
-        rows.append('  {tag='+quote(d['tag'])+',value='+str(d['value'])+',texture='+quote(d['texture'])+',uv='+quote(d['uv'])+(',keep_native_uv=true'if d.get('keep_native_uv')else'')+'},')
+        rows.append('  {tag='+quote(d['tag'])+',value='+str(d['value'])+',texture='+quote(d['texture'])+',uv='+quote(d['uv'])+(',keep_native_uv=true'if d.get('keep_native_uv')else'')+(',custom_ribbon=true'if d.get('custom_ribbon')else'')+'},')
     rows+=[' },',' pack_tapes = {']
     for n,t in p.get('pack_tapes',{}).items():
         color=',color={'+','.join(c+'='+repr(t['color'][c])for c in('R','G','B','A'))+'}'if 'color'in t else''
         rows.append('  ['+str(n)+']={tag='+quote(t['tag'])+color+'},')
     rows+=[' },',' fake_uv = '+quote(p['fake_uv'])+',']
     if 'story_quests'in p:
-        from story_data import settings
+        from story_data import settings,lua
         choice=settings(p['story_quests'])
-        chapters=''
-        if choice.get('chapters'):
-            chapters=',chapters={'+','.join('{'+','.join(k+'='+quote(v)if isinstance(v,str)else k+'='+str(v)for k,v in row.items())+'}'for row in choice['chapters'])+'}'
-        rows.append(' story_quests = {enabled='+('true'if choice['enabled']else'false')+',count='+str(choice['count'])+chapters+'},')
+        rows.append(' story_quests = '+lua(choice)+',')
     rows+=['}']
     return '\n'.join(rows)+'\n'
