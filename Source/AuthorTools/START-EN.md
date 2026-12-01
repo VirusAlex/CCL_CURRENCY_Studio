@@ -1,14 +1,15 @@
 # Currency Studio
 
 Extract the complete CurrencyStudio folder and run CurrencyStudio.exe.
-Keep the three root entries together:
+Keep the complete folder together:
 
-- CurrencyStudio.exe — a small launcher that starts the local application.
+- CurrencyStudio.exe — the actual compiled editor, running in this same process.
+- The adjacent DLLs — native dependencies loaded by Windows.
 - Documents — instructions and third-party notices.
-- CashStudioData — App contains the program, DLLs, tools and resources; the other
+- CashStudioData — App contains extension modules, tools and resources; the other
   folders contain settings, temporary files, builds, working copies and backups.
 
-The launcher does not extract, download or install anything. Python is not required.
+There is no launcher, second editor EXE, extraction or download. Python is not required.
 The existing CacheStudioFiles folder is copied into CashStudioData on first start.
 Existing destination files are kept; old files are not deleted. Temporary/runtime
 extraction folders are not migrated. Keep your previous folder until you have checked

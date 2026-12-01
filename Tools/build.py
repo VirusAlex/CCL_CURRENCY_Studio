@@ -15,7 +15,10 @@ def main():
  stamp=datetime.now().strftime('%Y%m%d-%H%M%S');run=ROOT/'Build/Logs'/stamp;run.mkdir(parents=True)
  if args.mode=='onefile':
   from patch_nuitka import patch
-  (run/'nuitka-path-patch.json').write_text(json.dumps({'file':patch(),'reason':'Keep extraction anchored to EXE/CacheStudioFiles'},indent=2))
+  (run/'nuitka-path-patch.json').write_text(json.dumps({'file':patch(),'reason':'Keep extraction anchored to EXE/CashStudioData'},indent=2))
+ else:
+  from patch_nuitka_layout import patch
+  (run/'nuitka-layout-patch.json').write_text(json.dumps(patch(run/'CompilerPatch'),indent=2))
  out=ROOT/'Build'/args.mode;out.mkdir(parents=True,exist_ok=True)
  # Nuitka's DLL configuration requires a module-relative path without '..'.
  bundled=SOURCE/'Bin';bundled.mkdir(exist_ok=True)
@@ -25,6 +28,7 @@ def main():
  version=VERSION.split('-')[0]+'.0'
  command=[sys.executable,'-m','nuitka','--mode='+args.mode,'--msvc=latest','--enable-plugin=tk-inter','--windows-console-mode=disable','--assume-yes-for-downloads','--jobs='+str(args.jobs),'--output-filename=CurrencyStudio.exe','--output-dir='+str(out),'--report='+str(run/'compilation-report.xml'),'--user-package-configuration-file='+str(config),'--include-data-dir='+str(SOURCE/'Template')+'=Template','--include-data-dir='+str(SOURCE/'StoryTemplate')+'=StoryTemplate','--include-data-dir='+str(SOURCE/'FrameTemplate')+'=FrameTemplate','--include-data-files='+str(SOURCE.parent/'Bin/*LICENSE*')+'=Bin/','--nofollow-import-to=numpy,pandas,IPython,pytest,matplotlib','--company-name=Crazy Metal','--product-name=Currency Studio','--file-version='+version,'--product-version='+version]
  if args.mode=='onefile':command.append('--onefile-tempdir-spec={PROGRAM_DIR}/CashStudioData/Runtime/{PID}_{RANDOM}')
+ else:command.append('--user-plugin='+str(ROOT/'Tools/cash_studio_layout_plugin.py'))
  command.append(str(SOURCE/'CurrencyStudio.py'));(run/'command.json').write_text(json.dumps(command,indent=2))
  env=os.environ.copy();cache=ROOT/'Build/NuitkaCache';temp=ROOT/'Build/Temp';cache.mkdir(parents=True,exist_ok=True);temp.mkdir(exist_ok=True)
  env.update(NUITKA_CACHE_DIR=str(cache),TEMP=str(temp),TMP=str(temp))
@@ -35,15 +39,14 @@ def main():
  exe=out/('CurrencyStudio.exe'if args.mode=='onefile'else'CurrencyStudio.dist/CurrencyStudio.exe')
  application_sha=sha(exe)
  if args.mode=='standalone':
-  from studio_folder_layout import build_launcher,assemble
+  from studio_folder_layout import assemble
   target=out/'CurrencyStudio'
   if target.exists():
    history=ROOT/'Build/History'/(stamp+'-previous-folder');history.parent.mkdir(exist_ok=True)
    assert target.resolve().is_relative_to((ROOT/'Build').resolve())and history.resolve().is_relative_to((ROOT/'Build').resolve())
    shutil.move(str(target),str(history))
-  launcher=build_launcher(ROOT,run/'Launcher')
-  exe=assemble(exe.parent,target,launcher,{'START-EN.md':ROOT/'Source/AuthorTools/START-EN.md','AUTHORING-RU.md':ROOT/'Source/AuthorTools/AUTHORING-RU.md','THIRD_PARTY_NOTICES.md':ROOT/'THIRD_PARTY_NOTICES.md'})
+  exe=assemble(exe.parent,target,{'START-EN.md':ROOT/'Source/AuthorTools/START-EN.md','AUTHORING-RU.md':ROOT/'Source/AuthorTools/AUTHORING-RU.md','THIRD_PARTY_NOTICES.md':ROOT/'THIRD_PARTY_NOTICES.md'})
  if args.mode=='onefile':assert '{PROGRAM_DIR}'in(out/'CurrencyStudio.onefile-build/onefile_definitions.h').read_text()
- report={'result':'PASS','mode':args.mode,'version':VERSION,'exe':str(exe),'sha256':sha(exe),'application_sha256':application_sha,'layout':'launcher-data-documents'if args.mode=='standalone'else'onefile','core_sha256':fingerprint(core),'source_sha256':sources,'log':str(run)}
+ report={'result':'PASS','mode':args.mode,'version':VERSION,'exe':str(exe),'sha256':sha(exe),'application_sha256':application_sha,'layout':'single-main-exe'if args.mode=='standalone'else'onefile','core_sha256':fingerprint(core),'source_sha256':sources,'log':str(run)}
  (run/'result.json').write_text(json.dumps(report,indent=2));(ROOT/'Build'/('latest-'+args.mode+'.json')).write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

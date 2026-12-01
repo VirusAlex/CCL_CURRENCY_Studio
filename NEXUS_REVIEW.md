@@ -1,29 +1,35 @@
-# Nexus Mods manual-review information — 1.11.2-beta
+# Nexus Mods manual-review information — 1.11.3-beta
 
 ## Artifact for review
 
 - Author: Crazy Metal with Codex/GPT.
-- Source tag: `v1.11.2-beta`; distribution: **Nuitka standalone folder**.
-- Archive: `CurrencyStudio-1.11.2-beta-Standalone.zip` (24,572,774 bytes).
-- ZIP SHA-256: `6ae2bb2ed3ed586a227272ed111223bfc0c7ffd8657a92c5fa2f7b49f03f26c3`.
-- EXE SHA-256: `41755126a7874cb350f460d726138e670233e7323fbd42d3405cb430fe8827d7`.
-- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.11.2-beta
+- Source tag: `v1.11.3-beta`; distribution: **Nuitka standalone folder**.
+- Archive: `CurrencyStudio-1.11.3-beta-Standalone.zip` (24,502,549 bytes).
+- ZIP SHA-256: `236fa2cf24c172b4f3ae0976d350af743a7f24a1d742820af9fce5910c91276e`.
+- EXE SHA-256: `7adcb781bdca0e046890b8849e1177e07f03a601df5257bf6233d510f8af31c2`.
+- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.11.3-beta
 - Build instructions: [README.md](README.md).
 
 ## Packaging change
 
-Version 1.11.2-beta distributes a normal Windows launcher with separate Python/Tk/Pillow
+Version 1.11.3-beta distributes the real Windows application EXE with separate Python/Tk/Pillow
 libraries, repak/retoc tools and Unreal resource inputs. It does not use Nuitka
 onefile packaging or extract an application runtime at startup. The currency-free
 core is an ordinary directory. No nested ZIP is present in the distributed folder.
 The outer ZIP is only a transport archive: extract the complete folder once.
 The released EXE has zero bytes appended after its PE sections (no overlay payload).
 
-The root contains only CurrencyStudio.exe, Documents and CashStudioData.
-Source/Launcher/CurrencyStudioLauncher.c implements the transparent launcher:
-it forwards arguments and exit status to CashStudioData/App/CurrencyStudioApp.exe.
-It performs no extraction, downloads or installation. The application libraries,
-tools and resources stay as ordinary files inside App.
+The root contains CurrencyStudio.exe, its native DLL dependencies, Documents and
+CashStudioData. The top-level EXE owns the editor window directly; there is no
+launcher or second CurrencyStudioApp.exe. Python extension modules, tools and
+resources stay as ordinary files inside CashStudioData/App.
+
+Tools/patch_nuitka_layout.py applies a version-pinned, compile-time path adjustment
+to Nuitka 4.3.4 in the active build virtual environment only. The user plugin
+Tools/cash_studio_layout_plugin.py enables that code for this standalone build.
+The runtime locates its modules/resources in App when that folder exists, retaining
+the standard directory otherwise. Original compiler sources are backed up locally.
+Native DLL dependencies stay beside the EXE and use normal Windows loading.
 
 Settings, temporary files, builds and backups use CashStudioData. The former
 CacheStudioFiles directory is copied once, preserving the original and existing
@@ -49,7 +55,7 @@ The user selects the game folder. Deployment backs up/replaces the complete
 `Binaries/Win64/ue4ss/Mods/CurrencyFramework` directory and CurrencyFramework-prefixed
 PAK/UTOC/UCAS files under Content/Paks. Cleaning uses the same namespace. Other mods
 and player saves are not intended targets. Installation is blocked while the game runs.
-Local child processes are CurrencyStudioApp.exe, repak.exe, retoc.exe and Windows tasklist. Explicit build
+Local child processes are repak.exe, retoc.exe and Windows tasklist. Explicit build
 steps additionally use pip, Nuitka and MSVC. Runtime code does not download tools.
 
 ## Review map
@@ -57,7 +63,7 @@ steps additionally use pip, Nuitka and MSVC. Runtime code does not download tool
 | Area | Source |
 | --- | --- |
 | GUI, cache setup, explicit user actions | Source/AuthorTools/Studio/CurrencyStudio.py |
-| Transparent Windows launcher | Source/Launcher/CurrencyStudioLauncher.c |
+| Standalone module/resource paths | Tools/patch_nuitka_layout.py, Tools/cash_studio_layout_plugin.py |
 | CashStudioData paths and legacy migration | studio_paths.py |
 | Folder/ZIP core resolution and local tools | Source/AuthorTools/Studio/build_tools.py |
 | Builder and literal data validation | builder.py, currency_data.py |

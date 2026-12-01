@@ -32,14 +32,14 @@ def main():
  for name,digest in provenance['runtime_sha256'].items():assert hashlib.sha256((Path(native['folder'])/builder.MOD/'Scripts'/Path(name).name).read_bytes()).hexdigest()==digest
  # Observe/close only the GUI started by this test and its onefile child.
  gui=subprocess.Popen([str(exe)],cwd=run,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
- found=[];allowed={gui.pid};user32=ctypes.windll.user32
+ found=[];window_pids=[];allowed={gui.pid};user32=ctypes.windll.user32
  callback_type=ctypes.WINFUNCTYPE(wintypes.BOOL,wintypes.HWND,wintypes.LPARAM)
  user32.PostMessageW.argtypes=[wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM]
  def visit(hwnd,param):
   pid=wintypes.DWORD();user32.GetWindowThreadProcessId(hwnd,ctypes.byref(pid))
   if pid.value in allowed:
    title=ctypes.create_unicode_buffer(512);user32.GetWindowTextW(hwnd,title,512)
-   if title.value=='Currency Studio · Cash Cleaner Simulator':found.append(int(hwnd))
+   if title.value=='Currency Studio · Cash Cleaner Simulator':found.append(int(hwnd));window_pids.append(pid.value)
   return True
  callback=callback_type(visit)
  try:
@@ -53,6 +53,7 @@ def main():
    user32.EnumWindows(callback,0)
    if not found:time.sleep(.2)
   assert found,'Rebuilt GUI did not appear'
+  if args.mode=='standalone':assert set(window_pids)=={gui.pid},'Main EXE must own the editor window'
   for hwnd in found:user32.PostMessageW(hwnd,0x0010,0,0)
   gui.wait(timeout=20);assert gui.returncode==0
  finally:
@@ -63,9 +64,11 @@ def main():
  assert not list(temp.iterdir())
  if args.mode=='standalone':
   assert not(cache_parent/'Runtime').exists()and not list(exe.parent.rglob('*.zip'))
-  assert {p.name for p in exe.parent.iterdir()}=={'CurrencyStudio.exe','CashStudioData','Documents'}
+  assert {p.name for p in exe.parent.iterdir()if p.is_dir()}=={'CashStudioData','Documents'}
+  assert all(p.name=='CurrencyStudio.exe'or p.suffix.lower()=='.dll'for p in exe.parent.iterdir()if p.is_file())
+  assert not list(exe.parent.rglob('CurrencyStudioApp.exe'))
  report={'result':'PASS','mode':args.mode,'exe':str(exe),'compiled_without_python_discovery':True,'folder_build':True,'local_temp':True,'gui_started_and_closed':True,'game_modified':False}
- report.update(native_currencies=4,native_changes=8,native_UV=True,native_frames=True,exact_runtime=True,clean_root_layout=True)
+ report.update(native_currencies=4,native_changes=8,native_UV=True,native_frames=True,exact_runtime=True,clean_root_layout=True,single_app_process=args.mode=='standalone')
  (ROOT/'Build'/('latest-'+args.mode+'-test.json')).write_text(json.dumps(report,indent=2))
  (run/'result.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

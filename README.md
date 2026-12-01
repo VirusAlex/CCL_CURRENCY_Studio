@@ -2,7 +2,7 @@
 
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
 Created by **Crazy Metal with Codex/GPT**. This snapshot corresponds to the
-**1.11.2-beta standalone** Windows application. Its EXE, libraries, tools and
+**1.11.3-beta standalone** Windows application. Its EXE, libraries, tools and
 resource files are separate: there is no onefile extraction or nested core ZIP.
 Previous snapshots remain at tags `v1.10.0-alpha` and `v1.11.0-alpha`.
 
@@ -15,7 +15,7 @@ See [NEXUS_REVIEW.md](NEXUS_REVIEW.md) for the submission details, original file
 hashes and a guide to the code that reads/writes files or starts child processes.
 The performed rebuild checks are recorded in [VALIDATION.md](VALIDATION.md).
 [validation-summary.json](validation-summary.json) records their results without
-local machine paths. Tag `v1.11.2-beta` identifies this review snapshot.
+local machine paths. Tag `v1.11.3-beta` identifies this review snapshot.
 [release-provenance.json](release-provenance.json) binds the Python/Lua source and
 resource inputs to the original release by SHA-256. The application files are an
 unmodified snapshot; the portable review build scripts are new.
@@ -102,11 +102,11 @@ modified by resource preparation or application compilation.
 ```
 
 Output: `Build/standalone/CurrencyStudio/CurrencyStudio.exe`. Keep the entire
-`CurrencyStudio` folder together. This is the mode used for release 1.11.2. All libraries
+`CurrencyStudio` folder together. This is the mode used for release 1.11.3. All libraries
 and data remain inspectable. CashStudioData stays inside the distribution,
 beside CurrencyStudio.exe. The core is a directory, not an embedded/nested ZIP.
 
-### Optional onefile build (not the 1.11.2 distribution)
+### Optional onefile build (not the 1.11.3 distribution)
 
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode onefile
@@ -132,7 +132,7 @@ After preparing the resources:
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/test_review_source.py
 .\.venv\Scripts\python.exe -B Tools/test_review_exe.py --mode standalone
-# Onefile is optional and is not the published 1.11.2 format.
+# Onefile is optional and is not the published 1.11.3 format.
 .\.venv\Scripts\python.exe -B Tools/audit_repository.py
 ```
 
@@ -172,8 +172,15 @@ the workspace. User-selected project/output/game folders are respected.
 
 ## Clean folder layout
 
-The published root contains `CurrencyStudio.exe`, `Documents` and `CashStudioData`.
-The launcher starts `CashStudioData/App/CurrencyStudioApp.exe` without extracting
-anything. Data, settings and working copies use CashStudioData; documentation stays
-in Documents. Legacy CacheStudioFiles data is copied once without deleting the
-original or overwriting destination files. See studio_paths.py for migration rules.
+The root contains the real `CurrencyStudio.exe`, its native DLL dependencies,
+`Documents` and `CashStudioData`. The EXE owns the editor window directly. Other
+modules, tools and resources live in `CashStudioData/App`. Data, settings and
+working copies use CashStudioData; documentation stays in Documents. Legacy
+CacheStudioFiles data is copied once without deleting the original or overwriting
+destination files. See studio_paths.py for migration rules.
+
+For standalone mode, `Tools/build.py` runs the readable, version-pinned
+`Tools/patch_nuitka_layout.py` in the active virtual environment and enables
+`Tools/cash_studio_layout_plugin.py`. The guarded compiler adjustment locates
+modules/resources under App; native DLLs use the normal Windows EXE directory.
+Backups of the original compiler sources are retained under Build/Logs.

@@ -1,14 +1,14 @@
 {
-  "version": "1.11.2-beta",
+  "version": "1.11.3-beta",
   "distribution_mode": "standalone",
-  "layout": "launcher-data-documents",
+  "layout": "single-main-exe",
   "runtime_version": "0.5.0-alpha",
-  "release_archive": "CurrencyStudio-1.11.2-beta-Standalone.zip",
-  "release_archive_bytes": 24572774,
-  "release_exe_bytes": 133120,
-  "release_archive_sha256": "6ae2bb2ed3ed586a227272ed111223bfc0c7ffd8657a92c5fa2f7b49f03f26c3",
-  "release_exe_sha256": "41755126a7874cb350f460d726138e670233e7323fbd42d3405cb430fe8827d7",
-  "app_exe_sha256": "917978e6b0c06f119ecd0e5ebc5939ef9e384bd2f3e672877a4ee690bef019f5",
+  "release_archive": "CurrencyStudio-1.11.3-beta-Standalone.zip",
+  "release_archive_bytes": 24502549,
+  "release_exe_bytes": 12730880,
+  "release_archive_sha256": "236fa2cf24c172b4f3ae0976d350af743a7f24a1d742820af9fce5910c91276e",
+  "release_exe_sha256": "7adcb781bdca0e046890b8849e1177e07f03a601df5257bf6233d510f8af31c2",
+  "app_exe_sha256": "7adcb781bdca0e046890b8849e1177e07f03a601df5257bf6233d510f8af31c2",
   "original_core_sha256": "9041177a45cf9ce91c571ff30d39ff6d5db3bbb8f5517756b4f77748c38703d6",
   "source_sha256": {
     "Source/AuthorTools/Studio/base_edit.py": "26414f0125c60e827cbce2223037009ff2a0e684571e030ffaf1e511151f8314",
@@ -28,7 +28,7 @@
     "Source/AuthorTools/Studio/story_data.py": "75d98fa7b438c79f9b37b0a216beced9deca4662593359e86ad458a21ca024a1",
     "Source/AuthorTools/Studio/studio_cli.py": "146b5f54e2937fae939ebee0114212f2d491b7ef94f6ab54187477293ada4cb0",
     "Source/AuthorTools/Studio/studio_paths.py": "2d315165ee99275c08ffb06dc7c76f699a002f115be1525f181aeb50e6730735",
-    "Source/AuthorTools/Studio/studio_version.py": "11f6f14685c7bae15e88b32d07b72592e428d7506c81bdb0cad0a5068f510dd5",
+    "Source/AuthorTools/Studio/studio_version.py": "0d0f02274945abd77dc272e1897af0ac41d73c897e577b9a08d3e378a5bb9fa8",
     "Source/AuthorTools/Studio/zip_import.py": "0910983c875be0d2c4046819ee664f9557ce780a5d2f68f426e47a2737f2ff41"
   },
   "runtime_sha256": {
@@ -69,9 +69,6 @@
       "sha256": "700fdd927df2a1be89bd5d55f2612c97a971a70f4d738c779cd6a2a99fab971a",
       "version": "retoc 0.1.2"
     }
-  },
-  "launcher_source_sha256": {
-    "Source/Launcher/CurrencyStudioLauncher.c": "9fe3a20abc6c1fba63791adbeb661a5bdf05df03c957bca8fb3141558c80be8e"
   },
   "native_payload_sha256": {
     "CurrencyFrameworkTags_999_P.pak": "ce38ec7088de74fb6f86d4d77fdeb124ee481c1f0194442e0eade7a774285e61",
