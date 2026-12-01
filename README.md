@@ -1,24 +1,36 @@
-# Currency Studio — source review snapshot
+# Currency Studio
 
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
-Created by **Crazy Metal with Codex/GPT**. This snapshot corresponds to the
-**1.11.3-beta standalone** Windows application. Its EXE, libraries, tools and
-resource files are separate: there is no onefile extraction or nested core ZIP.
-Previous snapshots remain at tags `v1.10.0-alpha` and `v1.11.0-alpha`.
+Created by **Crazy Metal with Codex/GPT**.
 
-This repository provides the application source, Lua runtime, resource inputs,
-build scripts and review notes. It does **not** contain the application EXE,
-helper EXEs/DLLs, release archives, packaged game containers, user currencies,
-projects, saves, caches or account data.
+**Current version: 1.11.3 Beta — Windows x64 standalone folder.**
 
-See [NEXUS_REVIEW.md](NEXUS_REVIEW.md) for the submission details, original file
-hashes and a guide to the code that reads/writes files or starts child processes.
-The performed rebuild checks are recorded in [VALIDATION.md](VALIDATION.md).
-[validation-summary.json](validation-summary.json) records their results without
-local machine paths. Tag `v1.11.3-beta` identifies this review snapshot.
-[release-provenance.json](release-provenance.json) binds the Python/Lua source and
-resource inputs to the original release by SHA-256. The application files are an
-unmodified snapshot; the portable review build scripts are new.
+[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.11.3-beta)
+and choose **CurrencyStudio-1.11.3-beta-Standalone.zip** under Assets.
+The automatically generated **Source code** archives are for building the program,
+not for running it. Python is not required for the ready-to-use release.
+
+Extract the complete folder, then run the top-level **CurrencyStudio.exe**.
+This is the actual editor, with one application process and no launcher or second
+editor EXE. The runtime is distributed as ordinary files, with no self-extraction
+at startup or nested core ZIP. Keep the complete folder together:
+
+```text
+CurrencyStudio/
+  CurrencyStudio.exe        Main application
+  *.dll                     Native dependencies
+  Documents/                Instructions and third-party notices
+  CashStudioData/
+    App/                    Modules, resources and bundled tools
+    ...                     Settings, projects, temporary files and backups
+```
+
+Settings and working files stay in **CashStudioData** beside the EXE. To migrate
+an older installation, keep its **CacheStudioFiles** folder beside the new EXE on
+first start. Existing destination files are kept and the old folder is not deleted.
+Use a fresh folder for the new release rather than mixing different distributions.
+
+Public beta: bugs may occur. Back up your game saves.
 
 ## What it does
 
@@ -38,6 +50,31 @@ optional mod**, not bundled here. Its denominations are discovered at game start
 and remain in the same T3 currency. A project reskin takes priority for the same
 value. Generated frames include the stock set plus denominations authored in the
 project; unrelated third-party additions are not automatically added to that frame.
+
+## Quick use
+
+1. Select the game folder in **Settings**.
+2. Create a currency or use **Game installation → Open installed mod**.
+   For stock currencies, choose **Edit game currency... → USD/EUR/GBP/JPY**.
+   Use **Game banknote → Replace images** for an existing note, or **+ Banknote**
+   for an additional denomination. Other stock notes remain unchanged.
+3. Add denominations and Front/Back/UV Front/UV Back images (1008×430 recommended).
+4. **Build folder**, then install the folder or enable automatic installation.
+5. Export ZIP separately if required. Close the game before installation/cleaning.
+
+## Source and review information
+
+This repository contains the application source, Lua runtime, resource inputs,
+build scripts and review notes. Ready-to-use binaries are provided in Releases;
+they are not committed to the source tree. User projects, currencies, saves and
+caches are not part of this repository.
+
+[NEXUS_REVIEW.md](NEXUS_REVIEW.md) documents the submitted artifact, its hashes
+and file/process behavior. [VALIDATION.md](VALIDATION.md) and
+[validation-summary.json](validation-summary.json) record the checks performed.
+Tag `v1.11.3-beta` identifies the release source snapshot.
+[release-provenance.json](release-provenance.json) binds source and resource inputs
+to that release by SHA-256. Earlier releases retain their original tags.
 
 ## Build requirements
 
@@ -154,17 +191,6 @@ Whole-EXE byte equality is not promised: Python/compiler versions, build paths,
 timestamps and generated archive metadata can change the executable hash. The
 original hashes identify the submitted artifact; source hashes identify the
 reviewed application implementation.
-
-## Quick use
-
-1. Select the game folder in **Settings**.
-2. Create a currency or use **Game installation → Open installed mod**.
-   For stock currencies, choose **Edit game currency... → USD/EUR/GBP/JPY**.
-   Use **Game banknote → Replace images** for an existing note, or **+ Banknote**
-   for an additional denomination. Other stock notes remain unchanged.
-3. Add denominations and Front/Back/UV Front/UV Back images (1008×430 recommended).
-4. **Build folder**, then install the folder or enable automatic installation.
-5. Export ZIP separately if required. Close the game before installation/cleaning.
 
 Compiled builds keep settings, working copies, temporary files and backups under
 `CashStudioData` beside the EXE. When running the Python source, the checkout is
