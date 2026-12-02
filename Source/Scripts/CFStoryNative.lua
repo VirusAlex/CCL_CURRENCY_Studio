@@ -40,33 +40,33 @@ local function fit(map,ctx)
 end
 function N.install()
  if installed then return end;installed=true
- RegisterHook('/Game/Core/Objects/System/FL_InteractiveObject.FL_InteractiveObject_C:GetBillDenominationsByCurrency',function(_,currency,w,out)
+ A.hook('/Game/Core/Objects/System/FL_InteractiveObject.FL_InteractiveObject_C:GetBillDenominationsByCurrency',function(_,currency,w,out)
   local ctx=current;if not ctx or U.tagName(currency)~=ctx.p.tag then return end
   local allowed={};for _,d in ipairs(ctx.rows)do allowed[d.tag]=true end
   local map=U.unwrap(out);local remove={};map:ForEach(function(tag)if not allowed[U.tagName(tag)]then remove[#remove+1]=U.tagName(tag)end end)
   for _,tag in ipairs(remove)do map:Remove(U.tag(tag))end
  end)
- RegisterHook(prefix..'DetermineOuter',function(_,rules,outer,tags)
+ A.hook(prefix..'DetermineOuter',function(_,rules,outer,tags)
   if not current then return end
   outer:set(H.GetKismetSystemLibrary():Conv_ClassToSoftClassReference(A.load('/Game/Core/Objects/'..current.c.delivery_container..'.'..current.c.delivery_container..'_C')))
   U.unwrap(tags).GameplayTags:Empty()
  end)
- RegisterHook(prefix..'DetermineDenominationCounts',function(_,currency,value,rules,out)
+ A.hook(prefix..'DetermineDenominationCounts',function(_,currency,value,rules,out)
   if current then fit(U.unwrap(out),current)end
  end)
- RegisterHook(prefix..'DetermineMoneyPropertyTags',function(_,rules,out)
+ A.hook(prefix..'DetermineMoneyPropertyTags',function(_,rules,out)
   if not current then return end
   local tags=U.unwrap(out);tags:Empty()
   if current.c.marked_percent>0 then tags[tags:GetArrayNum()+1]=U.tag(current.mark)end
   if current.c.fake_percent>0 then tags[tags:GetArrayNum()+1]=U.tag('Object.Property.Mark.Fake')end
  end)
- RegisterHook(prefix..'DetermineMoneyModifiers',function(_,rules,out)
+ A.hook(prefix..'DetermineMoneyModifiers',function(_,rules,out)
   if current and current.c.kind=='no_ink'then U.unwrap(out):Add(U.tag('Object.Modifier.Splatted'),{Min=.5,Max=1})end
  end)
- RegisterHook(prefix..'Get Money Packs Range',function()
+ A.hook(prefix..'Get Money Packs Range',function()
   if current and(current.c.kind=='packs'or current.c.plastic_block)and current.c.kind~='no_goo'then return{Min=25,Max=50}end
  end)
- RegisterHook(prefix..'CreateAndAddNewBillGenerator',function(_,target,tags,range)
+ A.hook(prefix..'CreateAndAddNewBillGenerator',function(_,target,tags,range)
   local ctx=current;if not ctx then return end
   local denomination,mark
   each(U.unwrap(tags),function(choice)each(choice.Tags.GameplayTags,function(tag)local name=U.tagName(tag);if name:find('Object.Property.Denomination.',1,true)==1 then denomination=name elseif name:find('Object.Property.Mark.',1,true)==1 then mark=name end end)end)

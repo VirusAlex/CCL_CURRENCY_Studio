@@ -3,10 +3,10 @@
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
 Created by **Crazy Metal with Codex/GPT**.
 
-**Current version: 1.13.0 Beta — Windows x64 standalone folder.**
+**Current version: 1.13.1 Beta — Windows x64 standalone folder.**
 
-[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.13.0-beta)
-and choose **CurrencyStudio-1.13.0-beta-Standalone.zip** under Assets.
+[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.13.1-beta)
+and choose **CurrencyStudio-1.13.1-beta-Standalone.zip** under Assets.
 The automatically generated **Source code** archives are for building the program,
 not for running it. Python is not required for the ready-to-use release.
 
@@ -32,18 +32,19 @@ Use a fresh folder for the new release rather than mixing different distribution
 
 Public beta: bugs may occur. Back up your game saves.
 
-## Changes in 1.13.0 Beta
+## Changes in 1.13.1 Beta
 
-- Expanded story quest editor: seven task types, chapter randomization, amounts,
-  levels, denominations, plastic blocks, extra marked/counterfeit bills and trash.
-- Separate incoming and required return containers, with ten native container types.
-- Game-generated story deliveries with genuine-money buffers and better mixed
-  denomination balance; no MoneyPile wrappers for loose bills.
-- Optional printed ribbon artwork (341 x 114 px recommended), tinted by the game.
-- Fixes for story UI, custom pack requirements, coin-free currencies, dryer/stack
-  rendering and matching T3 button/screen icons.
+- Large-pile T3 feeding uses the game's native denomination-array processing.
+  Removed the extra Lua pass over every bill after each top-up.
+- Renderer/material IDs are resolved from the native palette once at startup.
+  Conflicting donor IDs are remapped without changing cooked renderer topology;
+  the 64-slot reserve remains available.
+- Registered function objects, Lua wrappers and callbacks are retained together.
+- Focused checks used random 30,000-bill stock/custom piles, a frozen stationary
+  T3, actual automatic overlap-driven refilling, 600 frames per pile, forced
+  Lua/Unreal garbage collection and clean exit, with and without New Banknotes.
 
-See [CHANGELOG.md](CHANGELOG.md) for all changes since 1.11.7 and validation limits.
+See [CHANGELOG.md](CHANGELOG.md) for details, earlier changes and validation limits.
 
 ## What it does
 
@@ -57,7 +58,7 @@ See [CHANGELOG.md](CHANGELOG.md) for all changes since 1.11.7 and validation lim
 - Shows installed currencies, deploys complete packages and cleans the framework,
   with backups and rollback. Game installation is explicitly selected in Settings.
 
-The embedded Currency Framework core is **0.7.0-alpha**, with 64 artwork slots.
+The embedded Currency Framework core is **0.7.1-alpha**, with 64 artwork slots.
 Unchanged native notes do not consume those slots. **New Banknotes is a separate,
 optional mod**, not bundled here. Its denominations are discovered at game startup
 and remain in the same T3 currency. A project reskin takes priority for the same
@@ -88,7 +89,7 @@ caches are not part of this repository.
 [NEXUS_REVIEW.md](NEXUS_REVIEW.md) documents the submitted artifact, its hashes
 and file/process behavior. [VALIDATION.md](VALIDATION.md) and
 [validation-summary.json](validation-summary.json) record the checks performed.
-Tag `v1.13.0-beta` identifies the release source snapshot.
+Tag `v1.13.1-beta` identifies the release source snapshot.
 [release-provenance.json](release-provenance.json) binds source and resource inputs
 to that release by SHA-256. Earlier releases retain their original tags.
 
@@ -155,11 +156,11 @@ modified by resource preparation or application compilation.
 ```
 
 Output: `Build/standalone/CurrencyStudio/CurrencyStudio.exe`. Keep the entire
-`CurrencyStudio` folder together. This is the mode used for release 1.13.0. All libraries
+`CurrencyStudio` folder together. This is the mode used for release 1.13.1. All libraries
 and data remain inspectable. CashStudioData stays inside the distribution,
 beside CurrencyStudio.exe. The core is a directory, not an embedded/nested ZIP.
 
-### Optional onefile build (not the 1.13.0 distribution)
+### Optional onefile build (not the 1.13.1 distribution)
 
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode onefile
@@ -185,12 +186,12 @@ After preparing the resources:
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/test_review_source.py
 .\.venv\Scripts\python.exe -B Tools/test_review_exe.py --mode standalone
-# Onefile is optional and is not the published 1.13.0 format.
+# Onefile is optional and is not the published 1.13.1 format.
 .\.venv\Scripts\python.exe -B Tools/audit_repository.py
 ```
 
 The supplied validation summary records the delivered release and the separately
-checked source build. An independent EXE rebuild was not repeated for 1.13.0.
+checked source build. An independent EXE rebuild was not repeated for 1.13.1.
 After rebuilding and testing standalone locally, `Tools/write_validation_summary.py` refreshes a
 path-free summary. `audit_repository.py` audits Git's staged/committed source
 snapshot; when modifying a checkout, stage the intended source/docs first.

@@ -38,7 +38,7 @@ local function refresh(a,slot)
 end
 function M.install()
  A.load('/Game/Core/Objects/BP_MoneyCounterTier3.BP_MoneyCounterTier3_C')
- RegisterHook(base..'Initialize',function(context)
+ A.hook(base..'Initialize',function(context)
   local a=U.unwrap(context);local s={currency={},denomination={}};states[a:GetAddress()]=s
   for i=1,a.CurrencySettingsIndex:GetArrayNum()do s.currency[i]=a.CurrencySettingsIndex[i];s.denomination[i]=a.DenominationSettingIndex[i]end
   LoopInGameThreadAfterFrames(1,function()
@@ -46,19 +46,19 @@ function M.install()
    return true
   end)
  end)
- RegisterHook(base..'Deinitialize',function(context)states[U.unwrap(context):GetAddress()]=nil end)
- RegisterHook(base..'GetCurrencySetting',function(context,slot,out)
+ A.hook(base..'Deinitialize',function(context)states[U.unwrap(context):GetAddress()]=nil end)
+ A.hook(base..'GetCurrencySetting',function(context,slot,out)
   local a=U.unwrap(context);local p=pack(a,U.unwrap(slot))
   if p then out:set(U.tag(p.tag))end
  end)
- RegisterHook(base..'GetDenominationSetting',function(context,slot,out)
+ A.hook(base..'GetDenominationSetting',function(context,slot,out)
   local a=U.unwrap(context);local n=U.unwrap(slot);local p=pack(a,n)
   if p then
    local ds=notes(p);local i=a.DenominationSettingIndex[n+1]%(#ds+1)
    out:set(i==#ds and 0 or ds[#ds-i].value)
   end
  end)
- RegisterHook(base..'MatchesMoneyFilter',function(context,id,slot,out)
+ A.hook(base..'MatchesMoneyFilter',function(context,id,slot,out)
   local a=U.unwrap(context);local n=U.unwrap(slot);local p=pack(a,n)
   if p then
    local d=R.fromState(U.unwrap(id),a:GetWorld())
@@ -66,7 +66,7 @@ function M.install()
    out:set(d~=nil and d.pack==p and(index==#ds or d.value==ds[#ds-index].value))
   end
  end)
- RegisterHook(base..'HandleCurrencySetting',function(context,slot)
+ A.hook(base..'HandleCurrencySetting',function(context,slot)
   local a=U.unwrap(context);local n=U.unwrap(slot)+1;local s=state(a)
   local previous=s.currency[n]
   if previous==nil then previous=(a.CurrencySettingsIndex[n]+3)%4 end
@@ -74,7 +74,7 @@ function M.install()
   a.DenominationSettingIndex[n]=0;s.denomination[n]=0
   refresh(a,n-1)
  end)
- RegisterHook(base..'HandleDenominationSetting',function(context,slot,reset)
+ A.hook(base..'HandleDenominationSetting',function(context,slot,reset)
   local a=U.unwrap(context);local n=U.unwrap(slot)+1;local s=state(a);local p=pack(a,n-1)
   if p then
    local index=U.unwrap(reset)and 0 or((s.denomination[n]or 0)+1)%(#notes(p)+1)

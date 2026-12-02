@@ -94,7 +94,7 @@ function F.install()
  -- The stock multi-currency frame has fixed slots. Added project denominations
  -- belong in the generated currency frame, not an absent native attachment slot.
  A.load('/Game/Core/Objects/BP_AllMoneyCompendium.BP_AllMoneyCompendium_C')
- RegisterHook('/Game/Core/Objects/BP_AllMoneyCompendium.BP_AllMoneyCompendium_C:CanHandleCombination',function(_,subject)
+ A.hook('/Game/Core/Objects/BP_AllMoneyCompendium.BP_AllMoneyCompendium_C:CanHandleCombination',function(_,subject)
   local bill=U.unwrap(subject);if not U.valid(bill)then return end
   for _,d in ipairs(R.order)do
    if d.pack.native and not d.native_existing and bill.GameplayTags:HasTag(U.tag(d.tag),true)then return false end
@@ -107,22 +107,22 @@ function F.install()
    F.classes[class:GetAddress()]=p;F.byCode[p.code]=class
    k:SetTextPropertyByName(class:GetCDO(),FName('ObjectName'),FText(p.code..' Banknote Collection'))
    k:SetTextPropertyByName(class:GetCDO(),FName('ObjectDescription'),FText('Wall collection frame for '..p.name..'. Insert one banknote of each denomination.'))
-   RegisterHook(path..':CanHandleCombination',function(ctx,subject,parameters)return F.allowed(U.unwrap(ctx),U.unwrap(subject))end)
-   RegisterHook(path..':Find Component By Denomination',function(ctx,denom,side,component)
+   A.hook(path..':CanHandleCombination',function(ctx,subject,parameters)return F.allowed(U.unwrap(ctx),U.unwrap(subject))end)
+   A.hook(path..':Find Component By Denomination',function(ctx,denom,side,component)
     local s=F.state(U.unwrap(ctx));local tag=U.tagName(denom)
     component:set(s and s.slots[tag]or nil)
    end)
-   RegisterHook(path..':Initialize',function(ctx)
+   A.hook(path..':Initialize',function(ctx)
     local a=U.unwrap(ctx);F.state(a);title(a,p)
    end)
-   RegisterHook(path..':Deinitialize',function(ctx)
+   A.hook(path..':Deinitialize',function(ctx)
     local a=U.unwrap(ctx);local s=F.states[a:GetAddress()]
     if s then for _,c in ipairs(s.components)do if U.valid(c)then c:K2_DestroyComponent(a)end end end
     F.states[a:GetAddress()]=nil
    end)
   else U.log('Frame asset unavailable for '..p.code..'; rebuild the currency pack with the current editor')end
  end
- RegisterHook('/Script/CashCleanerSim.MarketSubsystem:IsProductKnown',function()end,function(_,id,result)
+ A.hook('/Script/CashCleanerSim.MarketSubsystem:IsProductKnown',function()end,function(_,id,result)
   local value=U.unwrap(id);local out=result
   if type(value)=='boolean'then value=U.unwrap(result);out=id end
   if value and F.products[guid(value)]then out:set(true)end

@@ -1,5 +1,5 @@
 local U=require('CFUtil');local H=require('UEHelpers')
-local A={};local cache,owner={},nil
+local A={hooks={}};local cache,owner={},nil
 function A.retain(o)
  assert(U.valid(o),'Cannot retain missing currency asset')
  if not U.valid(owner)then
@@ -29,5 +29,17 @@ function A.texture(world,path)
  local o=r:ImportFileAsTexture2D(world,path)
  assert(U.valid(o),'Currency PNG unavailable: '..path)
  cache[path]=A.retain(o);return o
+end
+function A.hook(path,...)
+ -- Keep the reflected UFunction alive as well as its owning class. UE4SS keeps
+ -- callback metadata outside Unreal's GC reference graph; stress-triggered GC
+ -- must not invalidate a script function while the callback still exists.
+ local fn=StaticFindObject(path)
+ assert(U.valid(fn),'Currency hook function unavailable: '..path)
+ A.retain(fn)
+ -- Preserve Lua wrappers/callbacks too: a native UObject reference alone does
+ -- not keep the binding's Lua userdata and script-function metadata alive.
+ A.hooks[#A.hooks+1]={fn=fn,callbacks={...}}
+ return RegisterHook(path,...)
 end
 return A

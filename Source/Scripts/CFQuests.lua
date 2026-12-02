@@ -89,7 +89,7 @@ function Q.install()
  end
  Q.activities.SortMoney=activity
  A.load('/Game/Core/Quests/Generation/BP_QuestGenerator.BP_QuestGenerator_C')
- RegisterHook(prefix..'ValidationRulesToDenomination',function(context,rules,currency,denom)
+ A.hook(prefix..'ValidationRulesToDenomination',function(context,rules,currency,denom)
   local rule=selected(rules)
   if rule then currency:set(U.tag(rule.p.tag));denom:set(U.tag(rule.d and rule.d.tag or'None'));return end
   local coins=false;local pinned=false
@@ -103,20 +103,20 @@ function Q.install()
    currency:set(coinCurrency(U.unwrap(context)));denom:set(U.tag('None'))
   end
  end)
- RegisterHook(prefix..'GetCurrencyFromRules',function(_,rules)
+ A.hook(prefix..'GetCurrencyFromRules',function(_,rules)
   local rule=selected(rules);if rule then return U.tag(rule.p.tag)end
  end)
- RegisterHook(prefix..'DetermineDenominationCounts',function(_,currency,value,rules,counts)
+ A.hook(prefix..'DetermineDenominationCounts',function(_,currency,value,rules,counts)
   -- Native DivideMoneyValue can include zero-count denominations (e.g. zero
   -- extra-money allowance). Native SplitDenominationCounts never drains them.
   local map=U.unwrap(counts);local empty={}
   map:ForEach(function(tag,count)if U.unwrap(count)<=0 then empty[#empty+1]=U.tagName(tag)end end)
   for _,tag in ipairs(empty)do map:Remove(U.tag(tag))end
  end)
- RegisterHook(prefix..'HasAnyVaildationRuleAboutPacks',function(_,rules,result)
+ A.hook(prefix..'HasAnyVaildationRuleAboutPacks',function(_,rules,result)
   local rule=selected(rules);if rule and rule.kind~='bills'then result:set(true)end
  end)
- RegisterHook(prefix..'CreateAndAddCoinsGenerator',function(_,target,tags,count)
+ A.hook(prefix..'CreateAndAddCoinsGenerator',function(_,target,tags,count)
   -- The stock filler builder still creates a coin generator when its currency
   -- has no coin denominations. Empty selectors produce untextured coin blanks.
   -- Keep ownership of the native Blueprint array intact. Rebuilding a borrowed
@@ -131,7 +131,7 @@ function Q.install()
    end
   end
  end)
- RegisterHook(prefix..'PickMoneyCurrency',function(context,amount,rules)
+ A.hook(prefix..'PickMoneyCurrency',function(context,amount,rules)
   local rule=selected(rules);if rule then return U.tag(rule.p.tag)end
   -- Keep explicit native denomination/currency requirements (including coins).
   local nativePinned=false;local coinsOnly=false

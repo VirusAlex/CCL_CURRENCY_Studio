@@ -153,7 +153,7 @@ function S.install()
  if #S.chains>0 then
   local pin='/Game/Core/UI/Smartphone/Applications/DarkNET/W_DarkNET_LocationPin.W_DarkNET_LocationPin_C'
   A.load(pin)
-  RegisterHook(pin..':UpdateState',function(context)
+  A.hook(pin..':UpdateState',function(context)
    local widget=U.unwrap(context)
    local subsystem=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary'):GetWorldSubsystem(widget,A.load('/Script/CashCleanerSim.QuestSubsystem'))
    if not U.valid(subsystem)then return end
@@ -166,13 +166,13 @@ function S.install()
   end)
   local hud='/Game/Core/UI/HUD/Quests/W_HUDQuest.W_HUDQuest_C'
   A.load(hud)
-  RegisterHook(hud..':Setup',function(context)
+  A.hook(hud..':Setup',function(context)
    local widget=U.unwrap(context);local title=S.title(widget.QuestInfo)
    if title and U.valid(widget.QuestName)then widget.QuestName:SetText(title)end
   end)
   local details='/Game/Core/UI/Smartphone/Applications/DarkNET/W_DarkNET_QuestDetails.W_DarkNET_QuestDetails_C'
   A.load(details)
-  RegisterHook(details..':Setup',function(context,id)
+  A.hook(details..':Setup',function(context,id)
    local widget=U.unwrap(context)
    local subsystem=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary'):GetWorldSubsystem(widget,A.load('/Script/CashCleanerSim.QuestSubsystem'))
    if not U.valid(subsystem)then return end

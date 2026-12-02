@@ -15,7 +15,7 @@ end
 function UI.install()
  local screen='/Game/Core/UI/3D/W_MoneyCounterScreen.W_MoneyCounterScreen_C'
  A.load(screen)
- RegisterHook(screen..':SetCurrencySettings',function(context,currency)
+ A.hook(screen..':SetCurrencySettings',function(context,currency)
   local p=R.currencies[U.tagName(currency)]
   if p and not p.native then
    UI.setCurrency(U.unwrap(context),p)
@@ -23,13 +23,13 @@ function UI.install()
  end)
  local button='/Game/Core/UI/3D/W_MoneyCounterButton_DenominationSetting.W_MoneyCounterButton_DenominationSetting_C'
  A.load(button)
- RegisterHook(button..':SetCurency',function(context,currency)
+ A.hook(button..':SetCurency',function(context,currency)
   local p=R.currencies[U.tagName(currency)]
   if p and not p.native then UI.setIcon(U.unwrap(context),p)end
  end)
  local path='/Game/Core/UI/HUD/ScanObjects/W_ScanCurrencyList.W_ScanCurrencyList_C'
  A.load(path)
- RegisterHook(path..':GetDenominationOrder',function(context,out)
+ A.hook(path..':GetDenominationOrder',function(context,out)
   local array=U.unwrap(out);local seen={}
   for i=1,array:GetArrayNum()do seen[U.tagName(array[i])]=true end
   for _,p in ipairs(R.packs)do

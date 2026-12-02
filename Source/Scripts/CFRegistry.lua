@@ -1,6 +1,14 @@
 local U=require('CFUtil');local A=require('CFAssets')
 local R={packs={},customPacks={},nativeByCode={},denominations={},stateDenominations={},currencies={},order={},nativeSnapshot={}};local prefix='/Game/Core/Objects/System/FL_InteractiveObject.FL_InteractiveObject_C:'
-local stateQuery
+local stateQuery,billPaletteCapture
+function R.billPalette(world)
+ -- TMap iteration uses the same sparse-array order as native Map_Keys. Capture
+ -- once after ALL registered denomination additions; keep per-bill work native.
+ local result={};billPaletteCapture=result
+ local ok,err=pcall(function()R.lib:GetDenominations(world,{},{},{})end)
+ billPaletteCapture=nil;if not ok then error(err)end
+ return result
+end
 function R.fromState(id,world)
  local previous=stateQuery;local request={};stateQuery=request
  local ok,err=pcall(function()R.lib:GetDenominationFromState(id,world,{},{})end)
@@ -48,7 +56,7 @@ function R.install(world)
  -- Copy plain native metadata while the reflected map values are live. Never
  -- retain borrowed structs or reindex the game's original denominations.
  local capture=true;local active=false
- RegisterHook(prefix..'GetDenominations',function(_,w,bills)
+ A.hook(prefix..'GetDenominations',function(_,w,bills)
   local map=U.unwrap(bills)
   if capture then map:ForEach(function(tag,value)
    local v=U.unwrap(value);local name=U.tagName(tag)
@@ -57,10 +65,15 @@ function R.install(world)
   if active then for _,d in ipairs(R.order)do
    if not d.native_existing then map:Add(U.tag(d.tag),{currency=U.tag(d.pack.tag),Value={Value=d.value,SubValue=0}})end
   end end
+  if billPaletteCapture then
+   local index=0;map:ForEach(function(tag)
+    billPaletteCapture[U.tagName(tag)]=index;index=index+1
+   end)
+  end
  end)
  R.lib:GetDenominations(world,{},{},{});capture=false
  local readingIndex=true;local maxIndex=-1
- RegisterHook(prefix..'GetDenominationIndex',function(_,denomination,w,index)
+ A.hook(prefix..'GetDenominationIndex',function(_,denomination,w,index)
   local name=U.tagName(denomination)
   if readingIndex then
    local row=R.nativeSnapshot[name]
@@ -92,15 +105,15 @@ function R.install(world)
  active=true
  local tags=StaticFindObject('/Script/GameplayTags.Default__BlueprintGameplayTagLibrary')
  for _,d in ipairs(R.order)do assert(tags:MatchesTag(U.tag(d.tag),U.tag(d.pack.tag),false),'Startup tag absent: '..d.tag..'; run Setup and restart')end
- RegisterHook(prefix..'GetCurrencies',function(_,w,out)
+ A.hook(prefix..'GetCurrencies',function(_,w,out)
   local map=U.unwrap(out);for _,p in ipairs(R.customPacks)do map:Add(U.tag(p.tag),p.code)end
  end)
- RegisterHook(prefix..'GetCurrencySymbol',function(_,currency,w,out)
+ A.hook(prefix..'GetCurrencySymbol',function(_,currency,w,out)
   local p=R.currencies[U.tagName(currency)];if p and not p.native then out:set(p.symbol)end
  end)
  -- Read FName while its native out-struct is live. This UE4SS build does not
  -- copy TagName into the plain Lua table returned by a reflected struct call.
- RegisterHook(prefix..'GetDenominationFromState',function(_,id,w,valid,denomination)
+ A.hook(prefix..'GetDenominationFromState',function(_,id,w,valid,denomination)
   if stateQuery then stateQuery.valid=U.unwrap(valid);stateQuery.name=U.tagName(denomination)end
  end)
  -- Native money aggregation/conversion reads project settings, not the BP maps.

@@ -1,5 +1,14 @@
 # Currency Studio
 
+## Large-pile update — 1.13.1 Beta
+
+Rebuild an existing project/package with this version and install it with the game
+closed to receive the T3 pile-feeding fix. Custom material indices are resolved
+once at startup; the game handles pile arrays and automatic input refilling.
+Focused checks used real random 30,000-bill piles with a frozen stationary T3,
+native contact-driven feeding and forced garbage collection. The 64-note reserve
+and existing currency IDs/artwork are retained. This is not a hardware-crash guarantee.
+
 Studio 1.13.0: story quests use the game's full GenerateStartingMoney pipeline
 for their starting shipment; their authored identity, chain and progress stay
 unchanged. Set Incoming delivery container separately from Required return

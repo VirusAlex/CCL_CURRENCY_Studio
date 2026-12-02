@@ -1,15 +1,24 @@
-# Nexus Mods source review — 1.13.0-beta
+# Nexus Mods source review — 1.13.1-beta
 
 Creator: **Crazy Metal with Codex/GPT**.
 
-- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.13.0-beta
+- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.13.1-beta
 - Build instructions: [README.md](README.md).
 - Changes since the previous public release: [CHANGELOG.md](CHANGELOG.md).
-- Archive: `CurrencyStudio-1.13.0-beta-Standalone.zip` (24,639,432 bytes).
-- ZIP SHA-256: `c00de968ce6c7789b5a2c65504c457dc44be6af111fd9f3cc697c911932d0373`.
-- EXE SHA-256: `bf28578a44cf19ea605621a214d69fc8ba46465136b1bfe095723e667cc45990`.
+- Archive: `CurrencyStudio-1.13.1-beta-Standalone.zip` (24,640,543 bytes).
+- ZIP SHA-256: `b59ee46305953fcd6e57d760639ff20dca7245301798bc203f41a657eb1942c0`.
+- EXE SHA-256: `9c9856713ea93239f04872dd79d09e562735d94891047995fe4caa09d6e5c231`.
 - Application: 19 readable Python source modules, compiled with Nuitka.
-- Game runtime: 13 readable Lua modules, Framework 0.7.0-alpha.
+- Game runtime: 13 readable Lua modules, Framework 0.7.1-alpha.
+
+## Changes for this review
+
+This hotfix moves bulk pile denomination processing back to native game code.
+Lua links materials/renderer IDs once at startup instead of scanning every bill
+on repeated T3 top-ups. Function objects and Lua wrappers/callbacks are retained
+for the lifetime of their registration. The list is bounded by installed hooks,
+not bill count. There is no new network/process/installation capability.
+See RELEASE_NOTES.md and CHANGELOG.md for the change and validation limits.
 
 ## Distribution and build
 

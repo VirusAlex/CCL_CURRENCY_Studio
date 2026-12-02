@@ -1,5 +1,5 @@
 local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry')
-local P={systems={},renderers={}};local materialCache={}
+local P={systems={},renderers={},suppressed=0};local materialCache={}
 local function material(world,d,donor,mode)
  local key=donor:GetFullName()..'/'..d.tag..'/'..mode
  if U.valid(materialCache[key])then return materialCache[key]end
@@ -12,7 +12,7 @@ local function material(world,d,donor,mode)
  materialCache[key]=m;return m
 end
 local function extend(world,path,mode)
- local system=A.load(path);local count=0
+ local system=A.load(path);local count=0;local visited={}
  for i=1,system.EmitterHandles:GetArrayNum()do
   local emitter=system.EmitterHandles[i].VersionedInstance.Emitter
   if U.valid(emitter)then
@@ -20,9 +20,22 @@ local function extend(world,path,mode)
     local renderers=emitter.VersionData[v].RendererProperties
     for j=1,renderers:GetArrayNum()do
      local renderer=renderers[j]
+     local address=renderer:GetAddress()
+     if not visited[address]then
+     visited[address]=true
      local slot=renderer.RendererVisibility-10000
      local d=R.order[slot]
-     if d and renderer:GetClass():GetFName():ToString()=='NiagaraMeshRendererProperties'then
+     local mesh=renderer:GetClass():GetFName():ToString()=='NiagaraMeshRendererProperties'
+     if mesh and slot<=0 and P.replaced[renderer.RendererVisibility]then
+      -- A stock reskin shares its native tag/index. Only its decorated renderer
+      -- may draw; leaving the original enabled renders the same bills twice.
+      -- Leave renderer topology/enabled flags intact: this cooked system's
+      -- compiled layout assumes them. An unused visibility ID suppresses only
+      -- this donor draw, also avoiding collisions with baked New Banknotes slots.
+      renderer.RendererVisibility=20000+renderer.RendererVisibility;P.suppressed=P.suppressed+1
+     end
+     if d and mesh then
+      renderer.RendererVisibility=d.pileIndex
       A.retain(renderer)
       for slot=1,renderer.OverrideMaterials:GetArrayNum()do
        local donor=renderer.OverrideMaterials[slot].ExplicitMat
@@ -32,6 +45,7 @@ local function extend(world,path,mode)
       count=count+1
       P.renderers[#P.renderers+1]={renderer=renderer,denomination=d,mode=mode,system=system}
      end
+     end
     end
    end
   end
@@ -40,19 +54,17 @@ local function extend(world,path,mode)
  P.systems[mode]=system;U.log('Extended '..mode..' pile: '..count..' Niagara renderers')
 end
 function P.install(world)
- -- Separate from machine/UI denomination indices. Native Niagara renderers use
- -- global material visibility IDs, and never consume per-currency indices.
- for i,d in ipairs(R.order)do d.pileIndex=10000+i end
- RegisterHook('/Game/Core/Objects/System/FL_InteractiveObject.FL_InteractiveObject_C:GetBillDenominationIndices',function(_,denominations,w,out)
-  local tags,indices=U.unwrap(denominations),U.unwrap(out)
-  for i=1,tags:GetArrayNum()do
-   local d=R.denominations[U.tagName(tags[i])]
-   if d then indices[i]=d.pileIndex end
-  end
- end)
+ -- Resolve the game's actual bill palette once. Native CollectTagIndices then
+ -- handles an entire pile in C++, instead of marshalling every bill through Lua
+ -- again on each removal/top-up. Machine/UI denomination indices stay separate.
+ local seen=0;local palette=R.billPalette(world);P.replaced={};P.palette=palette
+ for _,d in ipairs(R.order)do
+  local index=assert(palette[d.tag],'Custom bill missing from native palette: '..d.tag)
+  d.pileIndex=index;P.replaced[index]=true;seen=seen+1
+ end
  extend(world,'/Game/Art/FX/NS_MoneyPile.NS_MoneyPile','Bill')
  extend(world,'/Game/Art/FX/NS_MoneyPacksPile.NS_MoneyPacksPile','Pack')
  extend(world,'/Game/Art/FX/NS_MoneyDryer.NS_MoneyDryer','Dryer')
- P.ready=true
+ P.ready=true;U.log('Native pile palette: '..seen..' denominations; conflicting donor renderers remapped: '..P.suppressed)
 end
 return P

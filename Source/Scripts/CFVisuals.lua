@@ -55,12 +55,12 @@ function V.install()
  lib=A.load('/Game/Core/Objects/System/FL_Visual.FL_Visual_C'):GetCDO()
  packClass=A.load('/Game/Core/Objects/BP_MoneyPack.BP_MoneyPack_C')
  stackClass=A.load('/Game/Core/Objects/BP_MoneyStack.BP_MoneyStack_C')
- RegisterHook('/Game/Core/Objects/System/FL_Visual.FL_Visual_C:Get Desired Bill Material',function(_,rare,fake,mark,denom,w)
+ A.hook('/Game/Core/Objects/System/FL_Visual.FL_Visual_C:Get Desired Bill Material',function(_,rare,fake,mark,denom,w)
   if resolving>0 then return end
   local d=R.denominations[U.tagName(denom)]
   if d then return V.material(U.unwrap(w),d,'Bill',U.unwrap(fake))end
  end)
- RegisterHook('/Game/Core/Objects/System/FL_Visual.FL_Visual_C:Get Desired Pack Material',function(_,rare,fake,denom,w)
+ A.hook('/Game/Core/Objects/System/FL_Visual.FL_Visual_C:Get Desired Pack Material',function(_,rare,fake,denom,w)
   if resolving>0 then return end
   local d=R.denominations[U.tagName(denom)]
   if d then
@@ -69,10 +69,10 @@ function V.install()
    return V.material(context,d,'Pack',U.unwrap(fake))
   end
  end)
- RegisterHook('/Game/Core/Objects/BP_MoneyPack.BP_MoneyPack_C:UpdateMaterials',function(ctx)
+ A.hook('/Game/Core/Objects/BP_MoneyPack.BP_MoneyPack_C:UpdateMaterials',function(ctx)
   V.updatePack(U.unwrap(ctx))
  end)
- RegisterHook('/Game/Core/Objects/BP_MoneyStack.BP_MoneyStack_C:UpdateMaterials',function(ctx,separate)
+ A.hook('/Game/Core/Objects/BP_MoneyStack.BP_MoneyStack_C:UpdateMaterials',function(ctx,separate)
   local a=U.unwrap(ctx)
   for _,side in ipairs({'Top','Bottom'})do
    local bill=side=='Top'and not U.unwrap(separate)
