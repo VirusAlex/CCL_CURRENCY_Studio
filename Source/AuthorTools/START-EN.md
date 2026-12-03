@@ -1,5 +1,20 @@
 # Currency Studio
 
+## 1.16 Beta — automatic pile reserve
+
+The build uses exactly the enabled denomination count for its native pile reserve,
+up to 64. Ordinary and collectible artwork of the same currency/value share one
+slot. Imported small packages can expand again; excluding notes shrinks the next
+build. Rebuild the complete package after adding or removing denominations.
+The game keeps its normal pile processing; this adds no per-pile Lua selection.
+
+The Build folder page shows the selected reserve and a benchmark reference.
+The measurements used 16 stationary piles of 30,000 bills, eight active
+denominations, DX11 at 1280×720 on an i7-14700KF / RTX 4070 Ti. They compare
+reserve sizes, not the cost of adding each currency or guaranteed FPS on your PC.
+Intermediate values are estimated from frame time; below eight slots there is
+no direct measurement. Benchmark details includes the full measured table.
+
 ## Large-pile update — 1.13.1 Beta
 
 Rebuild an existing project/package with this version and install it with the game

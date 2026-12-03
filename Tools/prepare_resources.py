@@ -15,6 +15,13 @@ def prepare(tools):
  provenance=json.loads((ROOT/'release-provenance.json').read_text())
  for name,digest in provenance['resource_inputs'].items():
   if sha(ROOT/name)!=digest:raise RuntimeError('Resource input changed: '+name)
+ sys.path.insert(0,str(source))
+ import pile_assets
+ reserves=pile_assets.library()
+ for capacity,variant in reserves['variants'].items():
+  for row in variant['files']:
+   path=pile_assets.LIBRARY/f'{int(capacity):02}'/Path(row['path']).name
+   if not path.is_file()or sha(path)!=row['sha256']:raise RuntimeError('Pile reserve input changed: '+str(path))
  work=ROOT/'Build/Resources';work.mkdir(parents=True,exist_ok=True)
  native=work/'Native';native.mkdir(exist_ok=True)
  commands=[[str(bins/'repak.exe'),'pack',str(ROOT/'Resources/Tags'),str(native/'CurrencyFrameworkTags_999_P.pak')],
@@ -29,7 +36,7 @@ def prepare(tools):
  for file in(ROOT/'Source/Scripts').glob('*.lua'):payload[MOD+'/Scripts/'+file.name]=file.read_bytes()
  for file in native.iterdir():
   if file.suffix in('.pak','.utoc','.ucas'):payload['Content/Paks/~mods/'+file.name]=file.read_bytes()
- manifest={'version':provenance['runtime_version'],'pile_capacity':64,'story_support':True,'currency_icons':True,'collection_frames':True,'clean_core':True,'files':[{'path':n,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}for n,raw in sorted(payload.items())]}
+ manifest={'version':provenance['runtime_version'],'pile_capacity':64,'pile_capacity_limit':64,'pile_reserve_mode':'automatic','story_support':True,'currency_icons':True,'collection_frames':True,'clean_core':True,'files':[{'path':n,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}for n,raw in sorted(payload.items())]}
  template=source/'Template';template.mkdir(exist_ok=True);core=template/'CurrencyFramework-Core';core.mkdir(exist_ok=True)
  previous=template/'CurrencyFramework-Core.zip'
  if previous.exists():
@@ -42,7 +49,8 @@ def prepare(tools):
   assert z.testzip()is None and not any('/UAH1992/'in n for n in z.namelist())
  report={'result':'PASS','core_sha256':package_io.fingerprint(core),'core_format':'folder','tools':{n:sha(bins/n)for n in('repak.exe','retoc.exe')},'native':{p.name:sha(p)for p in native.iterdir()if p.is_file()}}
  report['matches_original_native_payload']=report['native']==provenance.get('native_payload_sha256',{})
- raw=work/'VisualChunks'/datetime.now().strftime('%Y%m%d-%H%M%S-%f');result=subprocess.run([str(bins/'retoc.exe'),'unpack-raw',str(native/'CurrencyFrameworkVisuals_1000_P.utoc'),str(raw)],capture_output=True)
+ raw=work/'VisualChunks'/datetime.now().strftime('%Y%m%d-%H%M%S-%f');raw.parent.mkdir(parents=True,exist_ok=True)
+ result=subprocess.run([str(bins/'retoc.exe'),'unpack-raw',str(native/'CurrencyFrameworkVisuals_1000_P.utoc'),str(raw)],capture_output=True)
  (work/'unpack-raw.log').write_bytes(result.stdout+result.stderr)
  if result.returncode:raise RuntimeError('Could not verify native chunks')
  report['visual_chunk_sha256']={p.relative_to(raw).as_posix():sha(p)for p in(raw/'chunks').rglob('*')if p.is_file()}

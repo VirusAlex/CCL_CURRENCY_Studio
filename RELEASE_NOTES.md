@@ -1,47 +1,38 @@
-# Currency Studio 1.15.0 Beta
+# Currency Studio 1.16.0 Beta
 
-Changes since **1.13.1 Beta**. Includes Framework **0.9.0-alpha**.
+Changes since **1.15.0 Beta**. Includes the unchanged Framework **0.9.0-alpha** Lua runtime.
 
-## Collectible banknotes and frames
+## Automatic pile reserve
 
-- New **Collectible** checkbox: one regular and one collectible version of the
-  same denomination can coexist within a currency. Each has separate normal/UV
-  artwork and ribbon settings, retained through project saves and ZIP imports.
-- Uses the native collectible property with the same currency/denomination tag.
-  T3 keeps one currency and denomination filter, without duplicate values.
-- Collectible collection frames are separate shop products and appear only when
-  at least one included banknote of that currency is collectible. Regular and
-  collectible frames accept their own rarity only, one bill per included value.
-- Editing only a collectible stock note preserves its ordinary stock artwork
-  and ordinary pile renderer. Collectible-only notes are not ordinary quest filler.
-- Native banknote, stack and pack material selection now respects rarity.
+- Builds now use exactly the enabled denomination count, from 1 to 64, instead
+  of always reserving 64. Counts include selected base/new content and authored
+  native-currency artwork; regular/collectible variants of one value share a slot.
+- Imported packages can grow or shrink when rebuilt. Excluded banknotes do not
+  consume slots. The maximum remains 64; no runtime pile scanning is added.
+- Matching native resources for loose piles, pack piles and the dryer are
+  selected once at build time. Rebuild and reinstall your complete package to
+  apply the new reserve to an existing currency pack.
 
-## Story chain progression
+## Build-page performance guide
 
-- Automatic amounts are random within ascending chapter bands of the
-  5,000–350,000 pool, in steps of 5,000: smaller jobs first, larger jobs later.
-- A chain containing only **one quest** uses the upper half, 180,000–350,000.
-  With more than 70 chapters, neighboring bands share some available values.
-- Default entry reputation is **14** for every currency chain. Later chapters
-  unlock after completing the previous one, without an extra level gate.
-- Per-chapter manual amount/level overrides remain available. Explicit level
-  thresholds cannot decrease; randomization keeps manual level overrides.
-- A rightmost **Chain #** column shows the chapter position, such as 1 / 10.
-  The level column is wide enough to show After previous.
+- Shows the current reserve, benchmark reference FPS and estimated difference
+  from the 8-slot reference, with full conditions and a detailed table.
+- Two runs per size used 16 stationary piles of 30,000 bills and eight active
+  denominations, at 1280x720 DX11 on an i7-14700KF / RTX 4070 Ti.
+  Measured means: 8 slots 113.1 FPS; 16 slots 95.9; 64 slots 50.3.
+- Intermediate estimates interpolate frame time. Below eight slots there is no
+  direct measurement. Results are a heavy-scene reference, not guaranteed FPS.
 
-## Compatibility and verification
+## Verification and compatibility
 
-- Existing regular frame identities, installed currency artwork, quest IDs and
-  saved quest progress are retained. Rebuild your existing package to include
-  the new runtime and any authored variants; already received money is retained.
-- Focused checks cover the real editor, project/import roundtrips, native bill
-  materials, a 100-bill collectible pack, T3 filtering, shop/frame insertion and
-  rejection, ordinary USD preservation and clean exit. The delivered EXE and a
-  separate source-checkout resource/package build passed verification.
-- The standalone layout is unchanged: one top-level EXE, adjacent DLLs and
-  ordinary support files under CashStudioData; no startup self-extraction.
-- Native Niagara pile palettes remain per denomination; this update does not
-  add rarity-specific rendering inside mixed piles. No new full game suite,
-  cold save/reload or 30,000-bill stress test was run for 1.15. Historical 1.13.1
-  stress results remain documented at that tag. No antivirus or Nexus approval
-  is claimed.
+- Focused source/UI checks cover exact reserves, exclusions, import expansion,
+  ZIP merging, ordinary/collectible sharing, native artwork and the 64-slot limit.
+- The compiled standalone app is checked with external Python blocked and its
+  source resource folders hidden, including builds with 8/12/native-8 slots.
+- Prior focused native validation confirmed 12 slots, 36/24/12 added renderers
+  for loose piles/pack piles/dryer, 96 material bindings and all 12 visual indices.
+- All 13 runtime Lua files remain byte-identical to 1.15. The game's three pile
+  emitters, T3 controls and collectible behavior are unchanged. No external core
+  is required. No full automated game release suite was rerun for this release.
+- Same portable standalone layout: one actual top-level editor EXE, adjacent DLLs,
+  Documents and CashStudioData/App. No startup self-extraction or appended archive.

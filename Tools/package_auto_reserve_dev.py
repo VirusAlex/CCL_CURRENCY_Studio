@@ -1,0 +1,63 @@
+"""Export a verified standalone editor, excluding settings/caches/test data."""
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'Source/AuthorTools/Studio'))
+from studio_version import VERSION
+from studio_folder_layout import overlay_bytes
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);a=p.parse_args()
+output=a.output.resolve();output.mkdir(parents=True,exist_ok=True)
+build=json.loads((ROOT/'Build/latest-standalone.json').read_text())
+proofs=[json.loads((ROOT/'Build'/name).read_text())for name in('latest-auto-reserve-test.json','latest-auto-reserve-native.json','latest-auto-reserve-exe.json')]
+assert all(proof['result']=='PASS'for proof in proofs)
+source=Path(build['exe']).parent
+sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+assert build['version']==VERSION
+assert build['source_sha256']=={p.relative_to(ROOT).as_posix():sha(p)for p in (ROOT/'Source/AuthorTools/Studio').glob('*.py')}
+assert sha(source/'CurrencyStudio.exe')==proofs[2]['exe_sha256']==build['sha256']
+name='CurrencyStudio-'+VERSION
+target=(output/name).resolve();assert target.parent==output
+history=ROOT/'Build/History'/(datetime.now().strftime('%Y%m%d-%H%M%S')+'-dev-export');history.mkdir(parents=True)
+shutil.copy2(__file__,history/Path(__file__).name)
+if target.exists():
+ assert target.is_relative_to(output)and history.resolve().is_relative_to(ROOT.resolve())
+ shutil.move(str(target),str(history/'previous-folder'))
+target.mkdir()
+for file in source.iterdir():
+ if file.is_file()and(file.name=='CurrencyStudio.exe'or file.suffix.lower()=='.dll'):
+  shutil.copy2(file,target/file.name)
+shutil.copytree(source/'CashStudioData/App',target/'CashStudioData/App')
+shutil.copytree(source/'Documents',target/'Documents')
+shutil.copy2(ROOT/'docs/AUTO-RESERVE.md',target/'Documents/AUTO-RESERVE.md')
+shutil.copy2(ROOT/'docs/RESERVE-BENCHMARK-RESULTS.md',target/'Documents/PILE-BENCHMARK.md')
+assert overlay_bytes(target/'CurrencyStudio.exe')==0
+assert {path.name for path in target.iterdir()if path.is_dir()}=={'CashStudioData','Documents'}
+assert not list(target.rglob('*.zip'))
+assert not list(target.rglob('Settings.json'))
+assert len(list(target.rglob('*.exe')))==3
+files={file.relative_to(target).as_posix():sha(file)for file in target.rglob('*')if file.is_file()}
+archive=output/(name+'-Standalone.zip')
+if archive.exists():shutil.copy2(archive,history/'previous.zip')
+pending=history/archive.name
+with zipfile.ZipFile(pending,'w',zipfile.ZIP_DEFLATED,compresslevel=6)as z:
+ for relative in sorted(files):z.write(target/relative,name+'/'+relative)
+with zipfile.ZipFile(pending)as z:
+ assert z.testzip()is None
+ for relative,digest in files.items():assert hashlib.sha256(z.read(name+'/'+relative)).hexdigest()==digest
+shutil.copy2(pending,archive)
+commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+report=dict(result='PASS',development=build['development'],version=VERSION,source_commit=commit,
+ folder=str(target),zip=str(archive),zip_sha256=sha(archive),exe_sha256=sha(target/'CurrencyStudio.exe'),
+ one_main_exe=True,overlay_bytes=0,variant_count=64,checks=['source-and-UI','native-12-slot','compiled-hermetic-build'],
+ files=files)
+(output/(name+'-SHA256SUMS.txt')).write_text(sha(archive)+'  '+archive.name+'\n'+sha(target/'CurrencyStudio.exe')+'  '+name+'/CurrencyStudio.exe\n')
+(ROOT/'Build/latest-auto-reserve-export.json').write_text(json.dumps(report,indent=2))
+print(json.dumps({k:v for k,v in report.items()if k!='files'},indent=2))
