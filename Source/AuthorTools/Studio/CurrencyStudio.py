@@ -13,7 +13,7 @@ from tkinter import ttk,filedialog,messagebox,colorchooser
 from PIL import Image,ImageTk,ImageOps
 from builder import base_info,validate_project,composition_summary,pile_capacity,selected_base,selected_new,build,sha,MOD,FRONT,BACK,RIBBON
 from studio_version import VERSION,CREATOR
-import story_data,zip_import
+import story_data,zip_import,banknotes
 import package_io,game_install
 from build_tools import core_template
 from game_ui import GameStudioMixin
@@ -104,6 +104,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.configure(bg='#eef3f5');self.currencies=[];self.current=None;self.note_index=None;self.base=None;self.base_selection={};self.story_choices={};self.story_widgets={};self.loaded_base_path=None;self.events=queue.Queue();self.photos=[];self.composition_photos=[];self.composition_rows={}
         self.vars={k:tk.StringVar()for k in('id','code','name','symbol','icon_image','usd_rate','value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_donor','tape_color','ribbon_image','credits')}
         self.base_edits={};self.editing_base=None;self.identity_entries={}
+        self.collectible=tk.BooleanVar(value=False)
         self.no_uv=tk.BooleanVar(value=True);self.base_path=tk.StringVar();self.output=tk.StringVar(value=str(workspace()/'StudioBuilds'));self.release=tk.StringVar(value='CurrencyFramework-Custom');self.status=tk.StringVar(value="Choose your ZIP contents. Use the button on the left to add currencies.");self.counts=tk.StringVar(value='')
         self.base_display=tk.StringVar();self.base_path.trace_add('write',self.update_base_display)
         style=ttk.Style(self);style.theme_use('clam')
@@ -222,6 +223,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         denomination=ttk.Frame(settings_inner);denomination.grid(row=0,column=0,sticky='n',padx=(0,16));denomination.rowconfigure((0,1),minsize=34)
         self.denomination_label=ttk.Label(denomination,text="Denomination",style='Muted.TLabel');self.denomination_label.grid(row=0,column=0,sticky='w')
         self.value_entry=ttk.Entry(denomination,textvariable=self.vars['value'],width=10);self.value_entry.grid(row=1,column=0,sticky='nsew',pady=(4,0))
+        self.collectible_toggle=ttk.Checkbutton(denomination,text='Collectible',variable=self.collectible)
+        self.collectible_toggle.grid(row=2,column=0,sticky='w',pady=(8,0))
         tk.Frame(settings_inner,bg='#dce5ea',width=1).grid(row=0,column=1,sticky='ns',padx=(0,16))
         ribbon=ttk.Frame(settings_inner);self.ribbon_controls=ribbon;ribbon.grid(row=0,column=2,sticky='nw');ribbon.rowconfigure((0,1),minsize=34)
         self.ribbon_label=ttk.Label(ribbon,text="Pack ribbon",style='Muted.TLabel');self.ribbon_label.grid(row=0,column=0,sticky='w',padx=(0,10))
@@ -354,16 +357,16 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
                 if original.get('icon'):
                     icon=cache/'CurrencyIcon.png';icon.write_bytes(z.read(MOD+'/CurrencyPacks/'+id+'/'+original['icon']));p['icon_image']=str(icon)
                 for d in original['denominations']:
-                    note={'value':d['value'],'base_tag':d['tag'],'no_uv':False,'keep_native_uv':d.get('keep_native_uv',False)}
+                    note={'value':d['value'],'collectible':d.get('collectible',False),'base_tag':d['tag'],'no_uv':False,'keep_native_uv':d.get('keep_native_uv',False)}
                     for key,image_key in(('atlas','texture'),('uv_atlas','uv')):
                         dest=cache/Path(d[image_key]).name;dest.write_bytes(z.read(MOD+'/CurrencyPacks/'+id+'/'+d[image_key]));note[key]=str(dest)
                         with Image.open(dest)as im:
                             for side,box in(('front',FRONT),('back',BACK)):
-                                crop=cache/(str(d['value'])+'_'+key+'_'+side+'.png');im.crop(box).save(crop);note[('uv_'if key=='uv_atlas'else'')+side]=str(crop)
-                    tape=original.get('pack_tapes',{}).get(d['value'],{})
+                                crop=cache/(banknotes.stem(d['value'],d.get('collectible',False))+'_'+key+'_'+side+'.png');im.crop(box).save(crop);note[('uv_'if key=='uv_atlas'else'')+side]=str(crop)
+                    tape=d.get('tape',{})if d.get('collectible')else original.get('pack_tapes',{}).get(d['value'],{})
                     if d.get('custom_ribbon'):
                         with Image.open(io.BytesIO(z.read(MOD+'/CurrencyPacks/'+original['id']+'/'+d['texture'])))as im:
-                            crop=cache/(str(d['value'])+'_ribbon.png');im.crop(RIBBON).save(crop);note['ribbon_image']=str(crop)
+                            crop=cache/(banknotes.stem(d['value'],d.get('collectible',False))+'_ribbon.png');im.crop(RIBBON).save(crop);note['ribbon_image']=str(crop)
                     note['tape_donor']=tape.get('tag','').split('Denomination.')[-1]
                     note['tape_color']=base_edit.ribbon_hex(tape['color'])if'color'in tape else'';p['notes'].append(note)
             self.base_edits[id]=p
@@ -401,9 +404,9 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         ttk.Button(toolbar,text='Randomize all chapters',command=lambda:self.guarded(lambda:self.randomize_quests(True))).pack(side='right')
         ttk.Button(toolbar,text='Randomize selected',command=lambda:self.guarded(self.randomize_quests)).pack(side='right',padx=8)
         preview_frame=ttk.Frame(f);preview_frame.pack(fill='both',expand=True)
-        self.quest_preview=ttk.Treeview(preview_frame,columns=('currency','task','amount','level','reward','container','delivery'),show='headings',height=4,selectmode='browse')
-        for key,label,width in(('currency','Chapter / title',170),('task','Quest type',120),('amount','Required amount',110),('level','Min. level',65),('reward','Rewards',120),('container','Incoming → return',220),('delivery','Shipment generation',190)):
-            self.quest_preview.heading(key,text=label);self.quest_preview.column(key,width=width,minwidth=65)
+        self.quest_preview=ttk.Treeview(preview_frame,columns=('currency','task','amount','level','reward','container','delivery','chapter'),show='headings',height=4,selectmode='browse')
+        for key,label,width in(('currency','Chapter / title',170),('task','Quest type',120),('amount','Required amount',110),('level','Min. level',110),('reward','Rewards',120),('container','Incoming → return',220),('delivery','Shipment generation',190),('chapter','Chain #',80)):
+            self.quest_preview.heading(key,text=label);self.quest_preview.column(key,width=width,minwidth=width if key in('level','chapter')else 65,stretch=key!='chapter',anchor='center'if key=='chapter'else'w')
         self.quest_preview.pack(side='left',fill='both',expand=True)
         bar=ttk.Scrollbar(preview_frame,orient='vertical',command=self.quest_preview.yview);bar.pack(side='right',fill='y');self.quest_preview.configure(yscrollcommand=bar.set)
         horizontal=ttk.Scrollbar(f,orient='horizontal',command=self.quest_preview.xview);horizontal.pack(fill='x');self.quest_preview.configure(xscrollcommand=horizontal.set)
@@ -411,7 +414,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         editor=ttk.LabelFrame(f,text='Selected chapter',padding=8);editor.pack(fill='x',pady=(10,0))
         self.quest_fields={key:tk.StringVar()for key in('amount','kind','level','denomination','container','delivery_container','marked_percent','fake_percent','plastic_block')};self.quest_controls={}
         percentages=('Automatic',)+tuple(str(n)for n in range(16))+('20','25','50','75','100','150','200')
-        definitions=(('amount','Amount (currency units)',('Automatic amount',)+tuple(format(n,',')for n in story_data.AMOUNTS)),('kind','Quest type',('Random quest type',)+tuple(story_data.TASK_LABELS.values())),('level','Minimum reputation level',tuple(str(n)for n in range(101))),('denomination','Required denomination',('Random requirement','Any included denomination')),('container','Required return container',('Random container',)+tuple(v[0]for v in story_data.CONTAINERS.values())),('plastic_block','Additional packaging',('No extra requirement','Plastic-wrapped blocks')),('marked_percent','Extra marked bills (%)',percentages),('fake_percent','Extra counterfeit bills (%)',percentages),('delivery_container','Incoming delivery container',('Random container',)+tuple(v[0]for v in story_data.CONTAINERS.values())))
+        definitions=(('amount','Amount (currency units)',('Automatic amount',)+tuple(format(n,',')for n in story_data.AMOUNTS)),('kind','Quest type',('Random quest type',)+tuple(story_data.TASK_LABELS.values())),('level','Minimum reputation level',('Automatic',)+tuple(str(n)for n in range(101))),('denomination','Required denomination',('Random requirement','Any included denomination')),('container','Required return container',('Random container',)+tuple(v[0]for v in story_data.CONTAINERS.values())),('plastic_block','Additional packaging',('No extra requirement','Plastic-wrapped blocks')),('marked_percent','Extra marked bills (%)',percentages),('fake_percent','Extra counterfeit bills (%)',percentages),('delivery_container','Incoming delivery container',('Random container',)+tuple(v[0]for v in story_data.CONTAINERS.values())))
         for n,(key,label,values)in enumerate(definitions):
             row,col=divmod(n,3);row*=2
             editor.columnconfigure(col,weight=1);ttk.Label(editor,text=label).grid(row=row,column=col,sticky='w',padx=4,pady=(4,0))
@@ -420,6 +423,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             control.grid(row=row+1,column=col,sticky='ew',padx=4,pady=(4,2));control.bind('<<ComboboxSelected>>',lambda e:self.guarded(self.apply_quest_chapter));self.quest_controls[key]=control
         self.quest_trash=tk.BooleanVar(value=False)
         self.quest_trash_control=ttk.Checkbutton(editor,text='Include trash to remove',variable=self.quest_trash,command=lambda:self.guarded(self.apply_quest_chapter));self.quest_trash_control.grid(row=6,column=0,columnspan=3,sticky='w',padx=4,pady=(6,0))
+        self.quest_range_status=tk.StringVar()
+        ttk.Label(editor,textvariable=self.quest_range_status,style='Muted.TLabel',wraplength=780).grid(row=7,column=0,columnspan=3,sticky='w',padx=4,pady=(4,0))
         self.quest_status=tk.StringVar(value='Choose a base ZIP to configure story quests.')
         ttk.Label(f,textvariable=self.quest_status,style='Muted.TLabel',wraplength=830).pack(anchor='w',pady=(12,6))
         ttk.Label(f,text='Story identity and progress stay authored. The game generates delivery contents at runtime: banknotes, packs, contamination and optional trash. Incoming and required return containers are independent. Genuine money covers the goal plus 5–15%; special bills are extra. Preview quantities are estimates.',style='Muted.TLabel',wraplength=830).pack(anchor='w')
@@ -430,11 +435,14 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.quest_trash_control.configure(state='normal'if item else'disabled')
         if not item:
             for var in self.quest_fields.values():var.set('')
+            self.quest_range_status.set('')
             return
         pack,chapter=item;choice=self.story_choices.get(pack['id'],{});index=chapter['chapter']-1
         overrides=choice.get('chapters',[]);override=overrides[index]if index<len(overrides)else{}
         self.quest_fields['amount'].set(format(override['amount'],',')if 'amount'in override else'Automatic amount')
-        self.quest_fields['kind'].set(story_data.TASK_LABELS[override['kind']]if 'kind'in override else'Random quest type');self.quest_fields['level'].set(str(chapter['reputation_level']))
+        self.quest_fields['kind'].set(story_data.TASK_LABELS[override['kind']]if 'kind'in override else'Random quest type');self.quest_fields['level'].set(str(chapter['reputation_level'])if 'reputation_level'in override else'Automatic')
+        level_hint='Entry level '+str(chapter['reputation_level'])if chapter['chapter']==1 else('Manual level '+str(chapter['reputation_level'])if chapter.get('reputation_level_required',True)else'Unlocks after the previous quest; no extra level requirement')
+        self.quest_range_status.set('Automatic amount range: '+format(chapter['amount_min'],',')+'–'+format(chapter['amount_max'],',')+'. '+level_hint+'. Manual amounts override this range.')
         self.quest_controls['denomination'].configure(values=('Random requirement','Any included denomination')+tuple(format(d['value'],',')for d in pack.get('denominations',pack.get('notes',[]))))
         mode=override.get('denomination','random');self.quest_fields['denomination'].set('Random requirement'if mode=='random'else'Any included denomination'if mode=='any'else format(mode,','))
         container=override.get('container','random');self.quest_fields['container'].set('Random container'if container=='random'else story_data.CONTAINERS[container][0])
@@ -454,7 +462,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         kind=self.quest_fields['kind'].get()
         if kind=='Random quest type':row.pop('kind',None)
         else:row['kind']=next(k for k,v in story_data.TASK_LABELS.items()if v==kind)
-        row['reputation_level']=int(self.quest_fields['level'].get())
+        if self.quest_fields['level'].get()=='Automatic':row.pop('reputation_level',None)
+        else:row['reputation_level']=int(self.quest_fields['level'].get())
         mode=self.quest_fields['denomination'].get();row['denomination']='random'if mode=='Random requirement'else'any'if mode=='Any included denomination'else int(mode.replace(',',''))
         container=self.quest_fields['container'].get();row['container']='random'if container=='Random container'else next(k for k,v in story_data.CONTAINERS.items()if v[0]==container)
         delivery=self.quest_fields['delivery_container'].get();row['delivery_container']='random'if delivery=='Random container'else next(k for k,v in story_data.CONTAINERS.items()if v[0]==delivery);row['trash']=self.quest_trash.get()
@@ -462,6 +471,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         for key in('marked_percent','fake_percent'):
             if self.quest_fields[key].get()=='Automatic':row.pop(key,None)
             else:row[key]=int(self.quest_fields[key].get())
+        choice=story_data.settings(choice)
         story_data.plan(pack,choice) # Reject impossible amounts before storing changes.
         self.story_choices[pack['id']]=choice;self.update_quest_preview()
 
@@ -469,13 +479,18 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         import secrets
         self.store_quests()
         if all_chapters:
-            for choice in self.story_choices.values():choice['seed']=secrets.randbelow(2147483648);choice.pop('chapters',None)
+            for choice in self.story_choices.values():
+                levels=[{k:v for k,v in row.items()if k=='reputation_level'}for row in choice.get('chapters',[])]
+                choice['seed']=secrets.randbelow(2147483648)
+                if any(levels):choice['chapters']=levels
+                else:choice.pop('chapters',None)
         else:
             selected=self.quest_preview.selection()
             if not selected or selected[0]not in self.quest_chapters:return
             pack,chapter=self.quest_chapters[selected[0]];choice=self.story_choices[pack['id']];rows=choice.setdefault('chapters',[])
             while len(rows)<chapter['chapter']:rows.append({})
-            rows[chapter['chapter']-1]={'seed':secrets.randbelow(2147483648)}
+            row=rows[chapter['chapter']-1]
+            rows[chapter['chapter']-1]={'seed':secrets.randbelow(2147483648),**{k:v for k,v in row.items()if k=='reputation_level'}}
         self.update_quest_preview()
 
     def store_quests(self):
@@ -511,9 +526,11 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             packs=selected_base(model,self.base)if self.base else[]
             packs+=selected_new(model);total=0
             for p in packs:
-                for chapter in story_data.plan(p,self.story_choices.get(p['id'])):
+                chapters=story_data.plan(p,self.story_choices.get(p['id']))
+                for chapter in chapters:
                     iid='quest:'+p['id']+':'+str(chapter['chapter']);self.quest_chapters[iid]=(p,chapter)
-                    self.quest_preview.insert('','end',iid=iid,values=(chapter['title'],story_data.TASK_LABELS[chapter['kind']],format(chapter['value'],',')+' '+p['code'],chapter['reputation_level'],str(chapter['crypto'])+' crypto · '+str(chapter['reputation'])+' rep',chapter['delivery_container_label']+' → '+chapter['container_label'],'Game generated + 5–15% genuine'))
+                    level=chapter['reputation_level']if chapter.get('reputation_level_required',True)else'After previous'
+                    self.quest_preview.insert('','end',iid=iid,values=(chapter['title'],story_data.TASK_LABELS[chapter['kind']],format(chapter['value'],',')+' '+p['code'],level,str(chapter['crypto'])+' crypto · '+str(chapter['reputation'])+' rep',chapter['delivery_container_label']+' → '+chapter['container_label'],'Game generated + 5–15% genuine',str(chapter['chapter'])+' / '+str(len(chapters))))
                     total+=1
             supported=self.base and self.base.get('story_support',False)
             self.quest_status.set(str(total)+' story quests in this ZIP. Only included currencies and banknotes are used.'if supported else'Story quests require a 0.3.0+ base. Earlier bases can still build currencies with story quests disabled.')
@@ -522,7 +539,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.select_quest_chapter()
 
     def base_choice(self,p):
-        return self.base_selection.get(p['id'],{'enabled':True,'denominations':[d['tag']for d in p['denominations']]})
+        return self.base_selection.get(p['id'],{'enabled':True,'denominations':[banknotes.key(d)for d in p['denominations']]})
 
     def refresh_composition(self):
         selected=self.composition.selection();focus=selected[0]if selected else None
@@ -530,13 +547,13 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         for source,packs in(('base',self.base_packs()),('new',self.currencies)):
             for i,p in enumerate(packs):
                 notes=p['denominations']if source=='base'else p['notes'];choice=self.base_choice(p)if source=='base'else p
-                flags=[choice.get('enabled',True)and(d['tag']in choice.get('denominations',[n['tag']for n in notes])if source=='base'else d.get('enabled',True))for d in notes]
+                flags=[choice.get('enabled',True)and(banknotes.key(d)in choice.get('denominations',[banknotes.key(n)for n in notes])if source=='base'else d.get('enabled',True))for d in notes]
                 count=sum(flags);mark='☑'if notes and count==len(notes)else'◩'if count else'☐'
                 root=source+':'+str(i);self.composition_rows[root]=(source,i,None)
                 self.composition.insert('','end',iid=root,text=p.get('code','')+' · '+p.get('name',''),open=True,values=(mark,"From base"if source=='base'else"New",str(count)+' / '+str(len(notes))+" notes"))
                 for j,d in enumerate(notes):
                     row=root+':'+str(j);self.composition_rows[row]=(source,i,j)
-                    details="Prepared artwork and UV"if source=='base'else"Images: "+("selected"if d.get('atlas')or(d.get('front')and d.get('back'))else"not selected")
+                    details=("Prepared artwork and UV"if source=='base'else"Images: "+("selected"if d.get('atlas')or(d.get('front')and d.get('back'))else"not selected"))+(' · Collectible'if d.get('collectible')else'')
                     self.composition.insert(root,'end',iid=row,text=str(d.get('value','?'))+' '+p.get('symbol',p.get('code','')),values=('☑'if flags[j]else'☐',"From base"if source=='base'else"New",details))
         if focus in self.composition_rows:self.composition.selection_set(focus);self.composition_preview()
         else:
@@ -550,7 +567,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
 
     def select_all(self,enabled):
         self.store_currency()
-        for p in self.base_packs():self.base_selection[p['id']]={'enabled':enabled,'denominations':[d['tag']for d in p['denominations']]}
+        for p in self.base_packs():self.base_selection[p['id']]={'enabled':enabled,'denominations':[banknotes.key(d)for d in p['denominations']]}
         for p in self.currencies:
             p['enabled']=enabled
             for n in p['notes']:n['enabled']=enabled
@@ -569,7 +586,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
     def toggle_composition(self,row):
         self.store_currency();source,i,j=self.composition_rows[row]
         if source=='base':
-            p=self.base_packs()[i];choice=copy.deepcopy(self.base_choice(p));tags=[d['tag']for d in p['denominations']];included=choice.get('denominations',tags)
+            p=self.base_packs()[i];choice=copy.deepcopy(self.base_choice(p));tags=[banknotes.key(d)for d in p['denominations']];included=choice.get('denominations',tags)
             if j is None:choice={'enabled':not(choice.get('enabled',True)and bool(included)),'denominations':tags}
             else:
                 chosen=set(included)if choice.get('enabled',True)else set();tag=tags[j]
@@ -625,7 +642,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         if j is None:return
         n=(p['denominations']if source=='base'else p['notes'])[j];package=self.loaded_base_path if source=='base'else None
         if source=='base'and p['id']in self.base_edits:
-            n=next(x for x in self.base_edits[p['id']]['notes']if x['value']==n['value']);package=None
+            n=next(x for x in self.base_edits[p['id']]['notes']if banknotes.identity(x)==banknotes.identity(n));package=None
         has_uv=bool(n.get('keep_native_uv')and not n.get('no_uv',False))
         for side,title,row,column,box in ARTWORK_SIDES:
             label=self.composition_previews[side]
@@ -734,6 +751,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.update_native_controls()
     def clear_note(self):
         self.value_entry.state(['!disabled'])
+        self.collectible.set(False);self.collectible_toggle.state(['!disabled'])
         for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color','ribbon_image'):self.vars[key].set('')
         self.vars['tape_donor'].set("Auto");self.no_uv.set(True);self.keep_native_uv.set(False);self.preview()
     def add_note(self):
@@ -746,28 +764,30 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         if p is None or self.note_index is None:return
         note=p['notes'][self.note_index]
         if note.get('base_tag'):
-            pack=next(x for x in self.base_packs()if x['id']==p['id']);choice=copy.deepcopy(self.base_choice(pack));choice['denominations']=[t for t in choice['denominations']if t!=note['base_tag']];self.base_selection[p['id']]=choice
+            pack=next(x for x in self.base_packs()if x['id']==p['id']);choice=copy.deepcopy(self.base_choice(pack));choice['denominations']=[t for t in choice['denominations']if t!=banknotes.key(note)];self.base_selection[p['id']]=choice
             self.status.set('Existing banknote excluded from ZIP contents. Its identity remains in the project.');return
         if self.editing_base and p['id']in self.base_selection:
-            choice=self.base_selection[p['id']];tag='Object.Property.Denomination.'+p['code']+'.'+str(note['value']);choice['denominations']=[t for t in choice.get('denominations',[])if t!=tag]
+            choice=self.base_selection[p['id']];tag=banknotes.key(note,'Object.Property.Denomination.'+p['code']);choice['denominations']=[t for t in choice.get('denominations',[])if t!=tag]
         del p['notes'][self.note_index];self.note_index=None;self.refresh_notes();self.clear_note()
     def store_note(self):
         p=self.editing_currency()
         if p is None or self.note_index is None:return
         n=p['notes'][self.note_index]
-        previous=n['value']
+        previous=banknotes.key(n,'Object.Property.Denomination.'+p['code'])
         for key in('front','back','uv_front','uv_back','atlas','uv_atlas','tape_color','ribbon_image'):n[key]=self.vars[key].get().strip()
         try:n['value']=n['value']if n.get('base_tag')else int(self.vars['value'].get())
         except ValueError:n['value']=0
-        if self.editing_base and not n.get('base_tag')and previous!=n['value']and p['id']in self.base_selection:
-            choice=self.base_selection[p['id']];prefix='Object.Property.Denomination.'+p['code']+'.'
-            choice['denominations']=[prefix+str(n['value'])if t==prefix+str(previous)else t for t in choice.get('denominations',[])]
+        if not n.get('base_tag'):n['collectible']=self.collectible.get()
+        if self.editing_base and not n.get('base_tag')and p['id']in self.base_selection:
+            choice=self.base_selection[p['id']];current=banknotes.key(n,'Object.Property.Denomination.'+p['code'])
+            choice['denominations']=[current if t==previous else t for t in choice.get('denominations',[])]
         n['tape_donor']=''if self.vars['tape_donor'].get()=="Auto"else self.vars['tape_donor'].get();n['no_uv']=self.no_uv.get()
         from native_currencies import CATALOG
         n['keep_native_uv']=bool(p.get('native')and n['value']in CATALOG[p['code']]['values']and self.keep_native_uv.get()and not n['no_uv'])
     def show_note(self,index):
         self.note_index=index;n=self.editing_currency()['notes'][index]
         self.value_entry.state(['disabled']if n.get('base_tag')else['!disabled'])
+        self.collectible.set(n.get('collectible',False));self.collectible_toggle.state(['disabled']if n.get('base_tag')else['!disabled'])
         for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color','ribbon_image'):self.vars[key].set(str(n.get(key,'')))
         self.vars['tape_donor'].set(n.get('tape_donor')or"Auto");self.no_uv.set(n.get('no_uv',True));self.keep_native_uv.set(n.get('keep_native_uv',False));self.refresh_notes();self.table.selection_set(str(index));self.preview()
         self.update_native_controls()
@@ -778,7 +798,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.table.delete(*self.table.get_children())
         p=self.editing_currency()
         if p is None:return
-        for i,n in enumerate(p['notes']):self.table.insert('','end',iid=str(i),values=(n['value'],))
+        for i,n in enumerate(p['notes']):self.table.insert('','end',iid=str(i),values=(str(n['value'])+(' ★'if n.get('collectible')else''),))
         self.refresh_list()
     def apply_note(self):
         self.store_note();self.refresh_notes();self.preview();self.status.set("Banknote updated in the project.")

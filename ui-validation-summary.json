@@ -1,34 +1,35 @@
 {
-  "version": "1.13.0-beta",
-  "validation_date": "2026-12-02",
-  "result": "PASS",
-  "scope": "Historical 1.13.0 source UI checks; UI implementation unchanged except version. Delivered 1.13.1 EXE GUI start/close checked separately.",
-  "checks": [
-    "Nine chapter selectors and trash checkbox",
-    "Independent incoming/return containers",
-    "Ribbon preview and zoom",
-    "Project and ZIP roundtrip"
-  ],
+  "version": "1.15.0-beta",
+  "validation_date": "2026-12-03",
+  "scope": "Focused real Tk checks on exact delivered application sources",
+  "checks": {
+    "same_denomination_tag": true,
+    "distinct_artwork": true,
+    "ui_checkbox": true,
+    "import_edit_roundtrip": true,
+    "independent_selection": true,
+    "conditional_frame": true
+  },
   "source_sha256": {
-    "Source/AuthorTools/Studio/base_edit.py": "d940f3970df15518b4919bc310705a2f7bdafb61526ac1a22a68ad1406809adf",
-    "Source/AuthorTools/Studio/builder.py": "46c3345a065cea7bb99e185ee4d1ca7d30d183ebffca278ed023a654db43d731",
+    "Source/AuthorTools/Studio/banknotes.py": "812f0a7bec49f545440276be158cac040d377a6e5259ebfe758964c318e246ac",
+    "Source/AuthorTools/Studio/base_edit.py": "906e60909fe16df63f19e16cbfeca93047c9efc13205b34be40be5454e54abae",
+    "Source/AuthorTools/Studio/builder.py": "76a0b9abe9ee6115c980798e5a439d7b0e847db9313a63f2fc294638a0063ee5",
     "Source/AuthorTools/Studio/build_tools.py": "8ea7b3e8d0684260f2246d5456f937b884854ab180fc1a3442a3e6500911e551",
-    "Source/AuthorTools/Studio/CurrencyStudio.py": "8ecebcbefffe6d799e3e5c3e2abb39c5b2ccc1d425145280ca4e46270fd27854",
-    "Source/AuthorTools/Studio/currency_data.py": "4251cfa7184780ce0568548b33069f9b2a9fe48f723fe9ff5467cab091198604",
+    "Source/AuthorTools/Studio/CurrencyStudio.py": "1a705af429df46cdbcac46543c1e583a57832a33247e79c82c245fff232d8586",
+    "Source/AuthorTools/Studio/currency_data.py": "e1a9bc5db2a8c4c932bd2a4da8f16151b009f530cb396e7f3633554a48ae05db",
     "Source/AuthorTools/Studio/currency_icons.py": "676829bfa27973357ade0e5f3f5168337e3392df1011ab0e1686b611689da845",
-    "Source/AuthorTools/Studio/frame_assets.py": "8a2d3e9f1c730fc142574406746ef1bb59db8e315a3bd5231b71e6ebc37a1887",
+    "Source/AuthorTools/Studio/frame_assets.py": "d8f63f6c160791c55982545e481f48b511c534a2c86e17603f432a0ecdbef2d4",
     "Source/AuthorTools/Studio/game_install.py": "b0e8c1233c1892009019afd2ca3bcf522220b92d148dbff69378a1fcd31b5b0f",
     "Source/AuthorTools/Studio/game_ui.py": "ff278d54de1f855656f590115e2b5738b6d93090692359014fea8ccd09a88781",
-    "Source/AuthorTools/Studio/native_currencies.py": "065f1c8389ec6363cd179787c1c38f0d1823818edca9085641cc6ab5bb7399f5",
-    "Source/AuthorTools/Studio/native_ui.py": "bf46383193da185df1ed49cad33018e553648354155846da35c05665d6e2938c",
+    "Source/AuthorTools/Studio/native_currencies.py": "56a354ea563f2d1eead7b2b5c102c501c68ab85980fd23fc73a410dd5d674307",
+    "Source/AuthorTools/Studio/native_ui.py": "0cb081fbdd6afe7614028ae22a050e8045e477e96e3774542f9ae049513c7ff1",
     "Source/AuthorTools/Studio/package_io.py": "c2783a8463582553986c1b39be655ae0ca840d72b2e179330c489fd188d1401f",
     "Source/AuthorTools/Studio/project_files.py": "f92bd0efdc56069624c4b2a124063610bc48be11baef98d65c529e4842b8409b",
     "Source/AuthorTools/Studio/story_assets.py": "d14a344931ac6193027b376dfa5be1f0270121741005814dfb92a0910ef60b05",
-    "Source/AuthorTools/Studio/story_data.py": "b732af331101a4488f365ec7c750237449980f02beb1cd8d901f7a6085336c5f",
+    "Source/AuthorTools/Studio/story_data.py": "bd3b0e34e7d9b0f48a4a936d443ebd42d69211a82f504dc6b4a9a6ccdfa0e9e8",
     "Source/AuthorTools/Studio/studio_cli.py": "146b5f54e2937fae939ebee0114212f2d491b7ef94f6ab54187477293ada4cb0",
     "Source/AuthorTools/Studio/studio_paths.py": "2d315165ee99275c08ffb06dc7c76f699a002f115be1525f181aeb50e6730735",
-    "Source/AuthorTools/Studio/studio_version.py": "1db008c910f6dd753d268de30756ba058f6f8aba684736e60af206881d3f666d",
+    "Source/AuthorTools/Studio/studio_version.py": "814541a901f4bf4b089948b7e4f19b72d5f9c075df8bed6634ca6b73535b765e",
     "Source/AuthorTools/Studio/zip_import.py": "0910983c875be0d2c4046819ee664f9557ce780a5d2f68f426e47a2737f2ff41"
-  },
-  "applicable_release": "1.13.1-beta"
+  }
 }

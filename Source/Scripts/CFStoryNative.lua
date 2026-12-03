@@ -5,7 +5,7 @@ local prefix='/Game/Core/Quests/Generation/BP_QuestGenerator.BP_QuestGenerator_C
 local function each(a,fn)for i=1,a:GetArrayNum()do fn(U.unwrap(a[i]),i)end end
 local function rows(p,c)
  local result={};local ceiling=(c.plastic_block and c.value/1000)or(c.kind=='packs'and c.value/100)or math.huge
- for _,d in ipairs(p.counter_denominations or p.denominations)do if d.value<=ceiling then result[#result+1]=d end end
+ for _,d in ipairs(p.counter_denominations or p.denominations)do if not d.collectible and d.value<=ceiling then result[#result+1]=d end end
  return result
 end
 local function fit(map,ctx)

@@ -62,9 +62,17 @@ original atlas ribbon when front/back images are available. It is baked into
 the normal atlas, so no additional runtime image is needed. The native pack mesh
 uses atlas pixels x=627..967, y=891..1004 in the 1024 x 1024 atlas.
 
-In Quests, enable a chain and choose its length. Automatic amounts start at
-5,000 and increase by chapter, up to 350,000 where the included denominations
-can form the amount. Packs require groups of 100 bills; plastic blocks require
+In Quests, enable a chain and choose its length. Automatic amounts use the
+5,000–350,000 pool in steps of 5,000. One quest draws randomly from its upper
+half (180,000–350,000). A longer chain divides the pool into equal bands from
+low to high; each chapter draws from its own band. The rightmost Chain # column
+shows its position, for example 1 / 10. With more than 70 chapters,
+neighboring bands share amounts. Manual amounts override these bands. Only the
+first chapter has a minimum level by default (14 for every currency); later chapters unlock after
+completing the previous one, with no extra level gate. Select Automatic in the
+chapter level field to use this behavior, or choose a manual level for any
+chapter. Explicit level thresholds cannot decrease along the chain. Randomize
+keeps manual level thresholds. Packs require groups of 100 bills; plastic blocks require
 groups of 1,000. If an explicit amount cannot be formed, choose another amount
 or include smaller notes. Randomize selected/all saves new random choices in
 the project. Every chapter also supports manual amount, type, minimum level,
@@ -96,3 +104,20 @@ changing their money generators, objective or progress. Outer content and pack
 contents use native shuffling. Existing already spawned money is not replaced.
 
 Public beta: back up game saves. Created by Crazy Metal with Codex/GPT.
+
+Collectible variants (Studio 1.15): add a banknote, set its denomination and
+enable Collectible. The same value may occur once as regular and once as
+collectible within a currency. Supply each version's own Front, Back and optional
+UV images; ribbon color/artwork is independent too. A star marks collectible
+notes in the editor and Package contents labels them explicitly. Existing
+imported banknote identities are retained; add a new note to create the other
+variant. Rebuild and install your package to apply the changes.
+
+Both versions share the game's currency/denomination tag. Rarity uses the native
+Collectible property, so T3 does not gain a second denomination filter. Regular
+and collectible collection frames are separate shop products. The collectible
+frame is generated only if at least one included banknote has Collectible set;
+it contains only those included collectible values. Each frame accepts one bill
+per value and rejects the opposite rarity. Excluding all collectible notes also
+removes their generated frame from the new package. Ordinary story shipments
+use regular notes; collectible-only notes are excluded from regular quest filler.

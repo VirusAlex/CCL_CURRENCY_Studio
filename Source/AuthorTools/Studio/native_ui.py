@@ -46,7 +46,7 @@ class NativeCurrencyMixin:
   if not p or not p.get('native'):return
   self.store_note();value=int(self.native_value.get())
   for i,note in enumerate(p['notes']):
-   if note['value']==value:self.show_note(i);return
+   if note['value']==value and not note.get('collectible',False):self.show_note(i);return
   p['notes'].append({'value':value,'no_uv':False,'keep_native_uv':True});self.show_note(len(p['notes'])-1)
  def native_uv_changed(self):
   if self.keep_native_uv.get():self.no_uv.set(False)

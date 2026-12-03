@@ -25,6 +25,9 @@ local function extend(world,path,mode)
      visited[address]=true
      local slot=renderer.RendererVisibility-10000
      local d=R.order[slot]
+     -- A rare-only stock reskin must leave the native ordinary pile renderer
+     -- intact. Native pile palettes are per denomination, not per rarity.
+     if d and d.collectible and d.native_existing then d=nil end
      local mesh=renderer:GetClass():GetFName():ToString()=='NiagaraMeshRendererProperties'
      if mesh and slot<=0 and P.replaced[renderer.RendererVisibility]then
       -- A stock reskin shares its native tag/index. Only its decorated renderer
@@ -50,17 +53,19 @@ local function extend(world,path,mode)
    end
   end
  end
- assert(count>0,'No extendable Niagara pile renderers: '..path)
+ assert(count>0 or P.activeCount==0,'No extendable Niagara pile renderers: '..path)
  P.systems[mode]=system;U.log('Extended '..mode..' pile: '..count..' Niagara renderers')
 end
 function P.install(world)
  -- Resolve the game's actual bill palette once. Native CollectTagIndices then
  -- handles an entire pile in C++, instead of marshalling every bill through Lua
  -- again on each removal/top-up. Machine/UI denomination indices stay separate.
- local seen=0;local palette=R.billPalette(world);P.replaced={};P.palette=palette
+ local seen=0;local palette=R.billPalette(world);P.replaced={};P.palette=palette;P.activeCount=0
  for _,d in ipairs(R.order)do
   local index=assert(palette[d.tag],'Custom bill missing from native palette: '..d.tag)
-  d.pileIndex=index;P.replaced[index]=true;seen=seen+1
+  d.pileIndex=index
+  if not(d.collectible and d.native_existing)then P.replaced[index]=true;P.activeCount=P.activeCount+1 end
+  seen=seen+1
  end
  extend(world,'/Game/Art/FX/NS_MoneyPile.NS_MoneyPile','Bill')
  extend(world,'/Game/Art/FX/NS_MoneyPacksPile.NS_MoneyPacksPile','Pack')

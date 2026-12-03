@@ -1,10 +1,11 @@
 {
-  "version": "1.13.1-beta",
-  "validation_date": "2026-12-02",
+  "version": "1.15.0-beta",
+  "validation_date": "2026-12-03",
+  "previous_public_release": "v1.13.1-beta",
   "distribution_mode": "standalone",
-  "release_archive_sha256": "b59ee46305953fcd6e57d760639ff20dca7245301798bc203f41a657eb1942c0",
-  "release_exe_sha256": "9c9856713ea93239f04872dd79d09e562735d94891047995fe4caa09d6e5c231",
-  "source_modules": 19,
+  "release_archive_sha256": "e5b5d25d5c0ad7596f58019673258a7a299d591d907e4b237a8669a82586a0c6",
+  "release_exe_sha256": "deb594ad76715ea4b5b1341c3a2a167d8489f3b6738ed6837a5975203685e221",
+  "source_modules": 20,
   "runtime_files": 13,
   "release_source_hashes_match": true,
   "source_checkout_package_build": "PASS",
@@ -39,72 +40,35 @@
     "legacy_migration": true,
     "single_app_process": true
   },
-  "focused_native_checks": [
-    {
-      "configuration": "with New Banknotes",
-      "result": "PASS",
-      "exit_code": 0,
-      "cases": [
-        {
-          "kind": "vanilla",
-          "bills": 30000,
-          "capacity": 1000,
-          "feed_frames": 600,
-          "forced_gc": true,
-          "initial_overlap_fill": true,
-          "remaining": 28816,
-          "visual_entries": 7250,
-          "retained_asset_count_stable": true,
-          "additional_auto_refilled_bills": 184
-        },
-        {
-          "kind": "custom",
-          "bills": 30000,
-          "capacity": 1000,
-          "feed_frames": 600,
-          "forced_gc": true,
-          "initial_overlap_fill": true,
-          "remaining": 28845,
-          "visual_entries": 7250,
-          "retained_asset_count_stable": true,
-          "additional_auto_refilled_bills": 155
-        }
-      ]
-    },
-    {
-      "configuration": "without New Banknotes",
-      "result": "PASS",
-      "exit_code": 0,
-      "cases": [
-        {
-          "kind": "vanilla",
-          "bills": 30000,
-          "capacity": 1000,
-          "feed_frames": 600,
-          "forced_gc": true,
-          "initial_overlap_fill": true,
-          "remaining": 28818,
-          "visual_entries": 7250,
-          "retained_asset_count_stable": true,
-          "additional_auto_refilled_bills": 182
-        },
-        {
-          "kind": "custom",
-          "bills": 30000,
-          "capacity": 1000,
-          "feed_frames": 600,
-          "forced_gc": true,
-          "initial_overlap_fill": true,
-          "remaining": 28845,
-          "visual_entries": 7250,
-          "retained_asset_count_stable": true,
-          "additional_auto_refilled_bills": 155
-        }
-      ]
-    }
-  ],
+  "source_checks": {
+    "exact_release_sources": true,
+    "empty_core": true,
+    "custom_currency": true,
+    "story_and_frame_build": true,
+    "folder_and_zip": true,
+    "game_modified": false,
+    "native_UV": true,
+    "native_frames": true,
+    "native_validation": true,
+    "collectible_variants": true,
+    "distinct_collectible_pixels": true,
+    "conditional_collectible_frame": true,
+    "independent_variant_selection": true,
+    "ascending_story_bands": true,
+    "default_entry_level_14": true
+  },
+  "native_checks": {
+    "native_rarity_flag": true,
+    "live_materials": true,
+    "native_pack_100": true,
+    "t3_unique_values": true,
+    "frames_separated": true,
+    "empty_collectible_frame_absent": true,
+    "full_release_suite": false
+  },
   "full_automated_game_suite": false,
-  "original_PC_crash_cause_confirmed": false,
+  "cold_save_reload": false,
+  "new_30000_bill_stress": false,
   "antivirus_certification": false,
   "whole_exe_byte_reproducibility_claimed": false
 }

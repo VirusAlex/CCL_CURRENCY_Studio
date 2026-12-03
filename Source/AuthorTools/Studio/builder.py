@@ -11,6 +11,7 @@ from currency_data import DataError,load_lua,validate_pack,dump_pack,quote,safe_
 from studio_version import VERSION,PILE_CAPACITY
 import story_data,story_assets,base_edit,frame_assets,native_currencies
 import package_io
+import banknotes
 from currency_icons import make_icon,validate_icon,FILENAME
 from build_tools import tool,authoring_path
 
@@ -52,7 +53,7 @@ def base_info(archive):
             if p.get('icon'):z.getinfo(MOD+'/CurrencyPacks/'+id+'/'+safe_relative(p['icon']))
     capacity=manifest.get('pile_capacity',32)
     if isinstance(capacity,bool)or not isinstance(capacity,int)or capacity<1:raise DataError('Invalid pile capacity in the base manifest')
-    return {'version':manifest['version'],'packs':packs,'slots':sum(len(p['denominations'])for p in packs),'pile_capacity':capacity,'story_support':manifest.get('story_support',False)and MOD+'/Scripts/CFStory.lua'in entries,'sha256':package_io.fingerprint(archive)}
+    return {'version':manifest['version'],'packs':packs,'slots':sum(banknotes.slot_count(p['denominations'])for p in packs),'pile_capacity':capacity,'story_support':manifest.get('story_support',False)and MOD+'/Scripts/CFStory.lua'in entries,'sha256':package_io.fingerprint(archive)}
 
 def pile_capacity(base):return min(SLOTS,base.get('pile_capacity',32))
 
@@ -76,15 +77,15 @@ def selected_base(project,base):
         pack=base_edit.expanded(original,edits.get(original['id']))
         choice=selections.get(original['id'],{})
         if not isinstance(choice,dict)or not isinstance(choice.get('enabled',True),bool):raise DataError("Invalid base currency selection")
-        tags=[d['tag']for d in pack['denominations']]
+        tags=[banknotes.key(d)for d in pack['denominations']]
         selected=choice.get('denominations',tags)
         if not isinstance(selected,list)or any(not isinstance(t,str)for t in selected)or len(set(selected))!=len(selected)or set(selected)-set(tags):raise DataError("Invalid denomination selection for "+original['code'])
         if not choice.get('enabled',True):continue
-        pack['denominations']=[d for d in pack['denominations']if d['tag']in selected]
+        pack['denominations']=[d for d in pack['denominations']if banknotes.key(d)in selected]
         edit=edits.get(original['id'])
         if edit:
-            enabled={n.get('base_tag')or pack['tag']+'.'+str(n['value'])for n in edit['notes']if n.get('enabled',True)}
-            pack['denominations']=[d for d in pack['denominations']if d['tag']in enabled]
+            enabled={banknotes.key(n,pack['tag'])for n in edit['notes']if n.get('enabled',True)}
+            pack['denominations']=[d for d in pack['denominations']if banknotes.key(d)in enabled]
         if not pack['denominations']:continue
         values={d['value']for d in pack['denominations']}
         pack['pack_tapes']={n:t for n,t in pack.get('pack_tapes',{}).items()if n in values}
@@ -109,7 +110,7 @@ def composition_summary(project,base):
     kept=selected_base(project,base);new=selected_new(project)
     base_notes=sum(len(p['denominations'])for p in kept);new_notes=sum(len(p['notes'])for p in new)
     return {'currencies':len(new),'denominations':new_notes,'base_currencies':len(kept),'base_denominations':base_notes,
-            'total_currencies':len(kept)+len(new),'slots':base_notes+new_notes}
+            'total_currencies':len(kept)+len(new),'slots':sum(banknotes.slot_count(p['denominations'])for p in kept)+sum(banknotes.slot_count(p['notes'])for p in new)}
 
 def validate_art(note):
     if note.get('ribbon_image'):_image(note['ribbon_image'],'ribbon artwork')
@@ -130,9 +131,9 @@ def validate_project(project,base):
     for id,edit in project.get('base_edits',{}).items():
         if id not in included:continue
         validate_icon(edit.get('icon_image'))
-        tags={d['tag']for d in included[id]['denominations']}
+        tags={banknotes.key(d)for d in included[id]['denominations']}
         for note in edit['notes']:
-            if (note.get('base_tag')or included[id]['tag']+'.'+str(note['value']))not in tags:continue
+            if banknotes.key(note,included[id]['tag'])not in tags:continue
             if note.get('keep_native_uv')and(not included[id].get('native')or note['value']not in native_currencies.CATALOG[included[id]['code']]['values']):raise DataError('Native UV can only be kept for existing game banknotes')
             validate_art(note)
     if not summary['slots']:raise DataError("Include at least one currency with one banknote in the ZIP contents.")
@@ -150,11 +151,11 @@ def validate_project(project,base):
         validate_icon(p.get('icon_image'))
         if p.get('id','').casefold()in ids or p.get('code','').casefold()in codes:raise DataError("ID or code already exists in the base/project: "+p.get('code',''))
         ids.add(p.get('id','').casefold());codes.add(p.get('code','').casefold())
-        ds=sorted(p.get('notes',[]),key=lambda n:n.get('value',0));rows=[]
+        ds=sorted(p.get('notes',[]),key=banknotes.identity);rows=[]
         tapes={}
         for n in ds:
             if n.get('keep_native_uv')and(not p.get('native')or n.get('value')not in native_currencies.CATALOG[p['code']]['values']):raise DataError('Provide UV images for new denominations; native UV only exists for game banknotes')
-            value=n.get('value');rows.append({'value':value,'tag':'Object.Property.Denomination.'+p.get('code','')+'.'+str(value),'texture':'Textures/B.png','uv':'Textures/U.png'})
+            value=n.get('value');rows.append({'value':value,'tag':'Object.Property.Denomination.'+p.get('code','')+'.'+str(value),'collectible':n.get('collectible',False),'texture':'Textures/B.png','uv':'Textures/U.png'})
             validate_art(n)
             donor=n.get('tape_donor')or DONORS.get(value,'USD.10')
             entry={'tag':'Object.Property.Denomination.'+donor}
@@ -237,9 +238,9 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
                 shutil.rmtree(dest);continue
             edit=project.get('base_edits',{}).get(original['id'])
             if edit:
-                rows={d['tag']:d for d in kept['denominations']}
+                rows={banknotes.key(d):d for d in kept['denominations']}
                 for note in edit['notes']:
-                    row=rows.get(note.get('base_tag')or kept['tag']+'.'+str(note['value']))
+                    row=rows.get(banknotes.key(note,kept['tag']))
                     if row:
                         bc=dest/row['texture'];uv=dest/row['uv'];bc.parent.mkdir(parents=True,exist_ok=True);uv.parent.mkdir(parents=True,exist_ok=True)
                         make_atlases(note,bc,uv)
@@ -256,16 +257,18 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
             progress("Preparing banknotes: "+p['code']);dest=root/p['id'];textures=dest/'Textures';textures.mkdir(parents=True)
             pack={'schema_version':1,**{k:p[k]for k in('id','code','name','symbol','usd_rate')},'tag':'Object.Property.Denomination.'+p['code'],'denominations':[],'pack_tapes':{},'fake_uv':'Textures/Fake_NoUV.png'}
             if p.get('native'):pack['native']=True
-            for note in sorted(p['notes'],key=lambda n:n['value']):
-                n=note['value'];name=p['code']+'_'+str(n);bc=textures/(name+'_BC.png');uv=textures/(name+'_UV.png')
+            for note in sorted(p['notes'],key=banknotes.identity):
+                n=note['value'];name=p['code']+'_'+banknotes.stem(n,note.get('collectible',False));bc=textures/(name+'_BC.png');uv=textures/(name+'_UV.png')
                 make_atlases(note,bc,uv)
                 row={'value':n,'tag':pack['tag']+'.'+str(n),'texture':'Textures/'+bc.name,'uv':'Textures/'+uv.name}
+                if note.get('collectible'):row['collectible']=True
                 if note.get('ribbon_image')or note.get('custom_ribbon'):row['custom_ribbon']=True
                 if pack.get('native')and note.get('keep_native_uv'):row['keep_native_uv']=True
                 pack['denominations'].append(row)
                 tape={'tag':'Object.Property.Denomination.'+(note.get('tape_donor')or DONORS.get(n,'USD.10'))}
                 if note.get('tape_color'):tape['color']=linear_color(note['tape_color'])
-                if not pack.get('native')or note.get('tape_donor')or note.get('tape_color'):pack['pack_tapes'][n]=tape
+                if note.get('collectible'):row['tape']=tape
+                elif not pack.get('native')or note.get('tape_donor')or note.get('tape_color'):pack['pack_tapes'][n]=tape
             Image.new('RGB',(1024,1024),'black').save(textures/'Fake_NoUV.png')
             (dest/'currency.lua').write_text(dump_pack(pack),encoding='utf-8')
             (dest/'SOURCES.txt').write_text(p.get('credits',"Image sources are provided by the pack author."),encoding='utf-8')

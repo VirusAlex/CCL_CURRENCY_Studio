@@ -46,7 +46,7 @@ local function configure(p,chapter)
  local preset=A.retain(loader:LoadAsset_Blocking(loader:Conv_SoftObjPathToSoftObjRef(loader:MakeSoftObjectPath(chapter.asset))));local q=preset.questTemplate
  assert(U.valid(q)and q.Objectives:GetArrayNum()==1,'Invalid native story preset')
  local text=A.load('/Script/Engine.Default__KismetTextLibrary');local k=H.GetKismetSystemLibrary()
- q.Info.Difficulty=chapter.difficulty;q.Info.bReputationLevelRequirementSet=true;q.Info.ReputationLevelRequirement=chapter.reputation_level
+ q.Info.Difficulty=chapter.difficulty;q.Info.bReputationLevelRequirementSet=chapter.reputation_level_required~=false;q.Info.ReputationLevelRequirement=chapter.reputation_level
  q.Info.bLimitedAvailability=false;q.Info.bLimitedTime=false;q.Info.StartingObjectsDeliveryDuration=0;q.Info.bCustomRewardsDescriptionSet=false
  q.StartActions:Empty();q.FinishActions:Empty();q.Info.FinishDialogues:Empty()
  q.Info.StartingObjects:Empty();local outer=chapter.delivery_container or'BP_MoneyBag'
@@ -124,6 +124,8 @@ function S.reconcile(world)
    states[tag]='existing';S.repairShipment(q)
    -- Repair old saved pack contracts without replacing the quest or progress.
    for _,chain in ipairs(S.chains)do for _,chapter in ipairs(chain.chapters)do if chapter.tag==tag then
+    q.Info.bReputationLevelRequirementSet=chapter.reputation_level_required~=false
+    q.Info.ReputationLevelRequirement=chapter.reputation_level
     local objective=q.Objectives[1];local rules=objective.ValidationRules
     local kept={};local obsolete=false
     for i=1,rules:GetArrayNum()do
@@ -137,7 +139,7 @@ function S.reconcile(world)
   end end end)end
   for _,chain in ipairs(S.chains)do for _,chapter in ipairs(chain.chapters)do
    local state=states[chapter.tag]or'missing'
-   if state~='finished'then if state=='missing'and player.PlayerState.ReputationLevel>=chapter.reputation_level then S.create(world,quests,chain.pack,chapter)end;break end
+   if state~='finished'then if state=='missing'and(chapter.reputation_level_required==false or player.PlayerState.ReputationLevel>=chapter.reputation_level)then S.create(world,quests,chain.pack,chapter)end;break end
   end end
  end,debug.traceback);busy=false;if not ok then error(err)end
 end

@@ -1,5 +1,10 @@
 local U=require('CFUtil');local A=require('CFAssets')
-local R={packs={},customPacks={},nativeByCode={},denominations={},stateDenominations={},currencies={},order={},nativeSnapshot={}};local prefix='/Game/Core/Objects/System/FL_InteractiveObject.FL_InteractiveObject_C:'
+local R={packs={},customPacks={},nativeByCode={},denominations={},collectibles={},stateDenominations={},currencies={},order={},nativeSnapshot={}};local prefix='/Game/Core/Objects/System/FL_InteractiveObject.FL_InteractiveObject_C:'
+function R.variant(tag,rare)
+ local d=R.denominations[tag]
+ if rare then return R.collectibles[tag]or(d and not d.native_existing and d or nil)end
+ return d and not d.collectible and d or nil
+end
 local stateQuery,billPaletteCapture
 function R.billPalette(world)
  -- TMap iteration uses the same sparse-array order as native Map_Keys. Capture
@@ -31,12 +36,13 @@ function R.load(root)
    assert(p.code~='USD'and p.code~='EUR'and p.code~='JPY'and p.code~='GBP','Native code requires game-currency mode')
    R.customPacks[#R.customPacks+1]=p
   end
-  local previous=-1
+  local previous=-1;local variantSeen={};p.regular_denominations={};p.collectible_denominations={}
   for i,d in ipairs(p.denominations)do
-   assert(d.tag:sub(1,#p.tag+1)==p.tag..'.'and not seen[d.tag],'Invalid/duplicate denomination tag')
-   assert(math.type(d.value)=='integer'and d.value>previous and d.value<=2147483647,'Denominations must increase')
-   previous=d.value;seen[d.tag]=true;d.pack=p;d.index=i-1
-   local tape=p.pack_tapes and p.pack_tapes[d.value]
+   local identity=d.tag..'/'..tostring(d.collectible==true)
+   assert(d.tag:sub(1,#p.tag+1)==p.tag..'.'and not variantSeen[identity],'Invalid/duplicate banknote identity')
+   assert(math.type(d.value)=='integer'and d.value>=previous and d.value>0 and d.value<=2147483647,'Denominations must increase')
+   previous=d.value;variantSeen[identity]=true;d.pack=p;d.index=i-1
+   local tape=d.tape or(p.pack_tapes and p.pack_tapes[d.value])
    if tape then
     assert(type(tape.tag)=='string'and(p.native or not tape.tag:find('^'..p.tag:gsub('%.','%%.')..'%.')),'Tape donor must be a native denomination')
     d.pack_tape_tag=tape.tag;d.pack_tape_color=tape.color
@@ -46,7 +52,10 @@ function R.load(root)
     assert(not path:find('..',1,true)and not path:match('^[/\\]')and not path:find(':',1,true),'Unsafe texture path')
     local f=assert(io.open(p.root..'/'..path,'rb'));f:close()
    end
-   R.denominations[d.tag]=d;R.order[#R.order+1]=d
+   if not R.denominations[d.tag]then R.order[#R.order+1]=d end
+   if not R.denominations[d.tag]or not d.collectible then R.denominations[d.tag]=d end
+   if d.collectible then R.collectibles[d.tag]=d;p.collectible_denominations[#p.collectible_denominations+1]=d
+   else p.regular_denominations[#p.regular_denominations+1]=d end
   end
  end
  assert(#R.order>0,'No currency denominations enabled')
@@ -94,14 +103,18 @@ function R.install(world)
     d.native_existing=R.nativeSnapshot[d.tag]~=nil
     if d.native_existing then assert(R.nativeSnapshot[d.tag].value==d.value,'Native denomination value changed')
     else d.index=nextIndex;nextIndex=nextIndex+1 end
-    values[d.value]=d
+    if not d.collectible or not values[d.value]then values[d.value]=d end
    end
    p.counter_denominations={};for _,d in pairs(values)do p.counter_denominations[#p.counter_denominations+1]=d end
    table.sort(p.counter_denominations,function(a,b)return a.value<b.value end)
    p.frame_denominations={}
    for _,value in ipairs(p.native_denominations or{})do local d=values[value];assert(d,'Frame denomination absent');p.frame_denominations[#p.frame_denominations+1]=d end
-  else p.counter_denominations=p.denominations;p.frame_denominations=p.denominations end
+  else
+   p.counter_denominations={};for _,d in ipairs(p.denominations)do if not p.counter_denominations[#p.counter_denominations]or p.counter_denominations[#p.counter_denominations].value~=d.value then p.counter_denominations[#p.counter_denominations+1]=d end end
+   p.frame_denominations=p.regular_denominations
+  end
  end
+ for tag,d in pairs(R.collectibles)do local regular=R.denominations[tag];d.index=regular.index;d.native_existing=R.nativeSnapshot[tag]~=nil end
  active=true
  local tags=StaticFindObject('/Script/GameplayTags.Default__BlueprintGameplayTagLibrary')
  for _,d in ipairs(R.order)do assert(tags:MatchesTag(U.tag(d.tag),U.tag(d.pack.tag),false),'Startup tag absent: '..d.tag..'; run Setup and restart')end
@@ -110,6 +123,12 @@ function R.install(world)
  end)
  A.hook(prefix..'GetCurrencySymbol',function(_,currency,w,out)
   local p=R.currencies[U.tagName(currency)];if p and not p.native then out:set(p.symbol)end
+ end)
+ -- Rarity does not add a denomination. A collectible-only authoring row must
+ -- not become ordinary quest filler through the native denomination map.
+ A.hook(prefix..'GetBillDenominationsByCurrency',function(_,currency,w,out)
+  local p=R.currencies[U.tagName(currency)];if not p then return end
+  for _,d in ipairs(p.collectible_denominations)do if not R.variant(d.tag,false)and not R.nativeSnapshot[d.tag]then U.unwrap(out):Remove(U.tag(d.tag))end end
  end)
  -- Read FName while its native out-struct is live. This UE4SS build does not
  -- copy TagName into the plain Lua table returned by a reflected struct call.

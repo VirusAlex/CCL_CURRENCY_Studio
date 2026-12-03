@@ -1,45 +1,39 @@
-# Release validation — 2 December 2026
+# Validation — Currency Studio 1.15.0 Beta, 3 December 2026
 
-Currency Studio **1.13.1-beta**, Framework **0.7.1-alpha**.
-All 19 Python modules and 13 Lua modules match release-provenance.json.
-The delivered EXE was compiled and tested before publication. This separate
-source-review checkout rebuilt the core resources, verified native visual chunk
-bytes and built custom/native currency test packages. Its IoStore metadata differs;
-the native chunk content matches. An independent EXE rebuild here was not repeated.
+The delivered standalone EXE was compiled and checked. This separate source
+checkout regenerated the empty core from checked-in Lua and Unreal inputs,
+verified their hashes and rebuilt ordinary/custom/native/collectible test packages.
+All 20 application modules and 13 Lua files match the delivered build's source.
+Native visual chunk contents match; freshly packed container byte hashes differ.
+The original pinned repak/retoc binaries were supplied locally; Rust tools were
+not independently rebuilt. An independent EXE compilation was not repeated here.
 
-## Focused large-pile checks
+Passed in the delivered EXE: same-value collectible/regular variants, distinct
+atlas pixels, one slot per value, story bands and level overrides, fresh/imported
+package builds, stock-currency mode, frame/ribbon resources, GUI start/close,
+blocked external Python discovery, folder/ZIP output, deployment/cleanup in a
+test folder and unrelated-mod preservation. ZIP CRC/hashes, zero EXE overlay,
+one actual main EXE and no startup extraction/nested ZIP were checked.
 
-Two isolated game configurations were tested: with and without New Banknotes.
-Each used a random 30,000-bill native USD control and a seven-denomination
-30,000-bill UAH pile. The T3 stayed frozen; its position was asserted every frame.
-The pile filled the 1,000-bill input by physical contact before the full-input
-timing sample. During the following 600 gameplay frames per pile, no direct
-HandleIncoming calls were made: refilling used the game's normal overlap path.
-Remaining bill counts proved continued automatic refilling. About 7,250 visual
-entries after initial loading had valid native denomination indices. Lua/Unreal
-GC was forced midway; retained asset counts stabilized; both game processes
-exited with code 0. The final run added no profiling hooks. The without-New-Banknotes
-run used diagnostic counters. Real player saves were not touched.
+The source checkout checks normal/UV images, four stock currency modifications,
+invalid native projects, duplicate rarity rejection, independent variant
+selection, conditional frame creation, ascending bands and default entry level 14.
+Real Tk checks covered the checkbox/star, project/image copies, import/edit/build
+roundtrip, independent ribbon settings and omission of an excluded rare frame.
 
-The custom pile refresh operation measured approximately 0–1 ms, compared with
-71 ms in an earlier probe. This is not a standardized FPS or whole-game benchmark.
-Failed exploratory runs and crash dumps remain in local ignored diagnostics;
-the original reported PC crash cause has not been established. Passing these
-focused runs does not establish that every game/hardware crash is resolved.
+Focused native checks used an isolated game/profile: UAH seven values/nine
+variants, CFT without collectibles and a rare-only USD 10 override. Five frame
+classes/shop products, real insertion/rejection/duplicates, retained composition,
+live bill materials, a native 100-bill collectible pack, real T3 filter cycling
+without duplicate values, ordinary USD bill/pile preservation and exit code 0
+passed. No player saves were used. Story arithmetic/mixed/pinned regressions passed.
 
-## Delivered EXE and package checks
+No full game release suite, new cold save/reload or 30,000-bill stress check was
+run for 1.15. Mixed Niagara piles still select by denomination rather than rarity.
+Historical stress checks belong to v1.13.1-beta. Existing received money and saved
+quest objectives/progress are retained. Unknown EUR 200 rejection and dryer/full
+XXL appearance reports are not newly certified resolved. No antivirus certification,
+Nexus approval or byte-identical whole-EXE rebuild is claimed. Build logs and failed
+checks remain in ignored local diagnostics, outside the public source/release ZIP.
 
-Passed: GUI start/close, one main EXE, local temporary files, no external Python
-discovery, fresh/imported package builds, exact embedded runtime, native currencies,
-story/ribbon/frame resources, folder/ZIP output, fake-game install/clean, unrelated
-mod preservation, ZIP CRC/hashes, no nested ZIP and zero EXE overlay. The installed
-user mod/editor were separately updated with backups, preserving four currency
-packs, artwork and quest identities. The compiled GUI implementation is unchanged
-from 1.13.0 except its version; historical source UI checks are labelled as such.
-
-No full automated in-game release suite or new cold save/reload check was run.
-Previous feature-specific checks belong to their original release; no new claims
-are made for the unknown EUR 200 rejection or dryer/full XXL visual appearance.
-See validation-summary.json and README.md. Whole-EXE byte equality across build
-paths/compilers is not promised; no antivirus certification or Nexus approval
-is claimed. Build/test logs and failed checks stay under ignored Build/Diagnostics.
+See release-provenance.json, validation-summary.json and ui-validation-summary.json.

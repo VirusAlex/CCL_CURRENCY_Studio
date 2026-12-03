@@ -70,19 +70,21 @@ def validate_pack(pack):
     if pack.get('native')and pack.get('tag')!='Object.Property.Denomination.'+pack['code']:raise DataError('Game currency tags must remain unchanged')
     rows=pack.get('denominations')
     if not isinstance(rows,list)or not rows:raise DataError("Add at least one denomination")
-    previous=0;seen=set()
+    previous=(0,False);seen=set()
     for d in rows:
         n=d.get('value');tag=d.get('tag','')
-        if isinstance(n,bool)or not isinstance(n,int)or n<=previous or n>2147483647:raise DataError("Denominations must be unique integers in ascending order, from 1 to 2147483647")
-        if not tag.startswith(root+'.')or tag in seen:raise DataError("Invalid or duplicate denomination tag "+tag)
-        previous=n;seen.add(tag)
+        rare=d.get('collectible',False)
+        if type(rare)is not bool:raise DataError('Collectible must be true or false')
+        if isinstance(n,bool)or not isinstance(n,int)or n<1 or n>2147483647 or(n,rare)<=previous:raise DataError('Use one regular and one collectible version per value, sorted by denomination and rarity')
+        if not tag.startswith(root+'.')or(tag,rare)in seen:raise DataError("Invalid or duplicate banknote identity "+tag)
+        previous=(n,rare);seen.add((tag,rare))
         if pack.get('native')and tag!=root+'.'+str(n):raise DataError('Keep the native denomination tag and value unchanged')
         if d.get('keep_native_uv')and not pack.get('native'):raise DataError('Only game currencies can keep native UV artwork')
         for key in('texture','uv'):safe_relative(d.get(key,''))
     safe_relative(pack.get('fake_uv',''))
     if pack.get('icon'):safe_relative(pack['icon'])
     tapes=pack.get('pack_tapes',{})
-    for entry in tapes.values():
+    for entry in list(tapes.values())+[d['tape']for d in rows if 'tape'in d]:
         tag=entry.get('tag','')
         if not re.fullmatch(r'Object\.Property\.Denomination\.(USD|EUR|JPY|GBP)\.[0-9]+',tag):raise DataError("Choose a native game denomination as the ribbon donor")
         if 'color'in entry:
@@ -106,7 +108,11 @@ def dump_pack(p):
     if p.get('icon'):rows.append(' icon = '+quote(p['icon'])+',')
     rows+=[' usd_rate = '+repr(p['usd_rate'])+',',' denominations = {']
     for d in p['denominations']:
-        rows.append('  {tag='+quote(d['tag'])+',value='+str(d['value'])+',texture='+quote(d['texture'])+',uv='+quote(d['uv'])+(',keep_native_uv=true'if d.get('keep_native_uv')else'')+(',custom_ribbon=true'if d.get('custom_ribbon')else'')+'},')
+        tape=''
+        if d.get('tape'):
+            from story_data import lua
+            tape=',tape='+lua(d['tape'])
+        rows.append('  {tag='+quote(d['tag'])+',value='+str(d['value'])+',texture='+quote(d['texture'])+',uv='+quote(d['uv'])+(',collectible=true'if d.get('collectible')else'')+tape+(',keep_native_uv=true'if d.get('keep_native_uv')else'')+(',custom_ribbon=true'if d.get('custom_ribbon')else'')+'},')
     rows+=[' },',' pack_tapes = {']
     for n,t in p.get('pack_tapes',{}).items():
         color=',color={'+','.join(c+'='+repr(t['color'][c])for c in('R','G','B','A'))+'}'if 'color'in t else''

@@ -1,10 +1,10 @@
 local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry')
 local V={cache={}};local lib,packClass,stackClass;local resolving=0
-local function native(world,tag,mode,fake)
+local function native(world,tag,mode,fake,rare)
  resolving=resolving+1
  local ok,result=pcall(function()
-  if mode=='Bill'then return lib['Get Desired Bill Material'](lib,false,fake,false,U.tag(tag),world)end
-  return lib['Get Desired Pack Material'](lib,false,fake,U.tag(tag),world)
+  if mode=='Bill'then return lib['Get Desired Bill Material'](lib,rare==true,fake,false,U.tag(tag),world)end
+  return lib['Get Desired Pack Material'](lib,rare==true,fake,U.tag(tag),world)
  end)
  resolving=resolving-1;if not ok then error(result)end;return result
 end
@@ -12,11 +12,11 @@ local function packParent(world,d,fake)
  return native(world,d.pack_tape_tag or(d.native_existing and d.tag)or'Object.Property.Denomination.USD.10','Pack',fake)
 end
 function V.material(world,d,mode,fake)
- local key=d.tag..'/'..mode..'/'..tostring(fake)
+ local key=d.tag..'/'..mode..'/'..tostring(fake)..'/'..tostring(d.collectible==true)
  if U.valid(V.cache[key])then return V.cache[key]end
  local donor
  local donorTag=(mode=='Pack'and d.pack_tape_tag)or(d.native_existing and d.tag)or'Object.Property.Denomination.USD.10'
- donor=native(world,donorTag,mode,fake)
+ donor=native(world,donorTag,mode,fake,d.collectible and d.native_existing)
  assert(U.valid(donor),'Missing currency material donor')
  local m=StaticFindObject('/Script/Engine.Default__KismetMaterialLibrary'):CreateDynamicMaterialInstance(world,donor,FName('CF_'..d.pack.code..'_'..d.index..'_'..mode..'_'..tostring(fake)),0)
  A.retain(m)
@@ -38,7 +38,7 @@ function V.updatePack(a)
  -- Return a native immutable parent to BP_MoneyPack, then decorate its OWN MIDs.
  -- Otherwise native Mixed handling overwrites the shared palette cache.
  for _,side in ipairs({'Top','Bottom'})do
-  local d=R.denominations[U.tagName(a[side..'Denomination'])];local m=a[side..'Material']
+  local d=R.variant(U.tagName(a[side..'Denomination']),a[side..'Rare']);local m=a[side..'Material']
   if d and U.valid(m)then
    m:SetTextureParameterValue(FName('Money BaseColor'),A.texture(a,d.pack.root..'/'..d.texture))
    local uv
@@ -57,12 +57,12 @@ function V.install()
  stackClass=A.load('/Game/Core/Objects/BP_MoneyStack.BP_MoneyStack_C')
  A.hook('/Game/Core/Objects/System/FL_Visual.FL_Visual_C:Get Desired Bill Material',function(_,rare,fake,mark,denom,w)
   if resolving>0 then return end
-  local d=R.denominations[U.tagName(denom)]
+  local d=R.variant(U.tagName(denom),U.unwrap(rare))
   if d then return V.material(U.unwrap(w),d,'Bill',U.unwrap(fake))end
  end)
  A.hook('/Game/Core/Objects/System/FL_Visual.FL_Visual_C:Get Desired Pack Material',function(_,rare,fake,denom,w)
   if resolving>0 then return end
-  local d=R.denominations[U.tagName(denom)]
+  local d=R.variant(U.tagName(denom),U.unwrap(rare))
   if d then
    local context=U.unwrap(w)
    if U.valid(context)and(context:IsA(packClass)or context:IsA(stackClass))then return packParent(context,d,U.unwrap(fake))end
@@ -76,7 +76,7 @@ function V.install()
   local a=U.unwrap(ctx)
   for _,side in ipairs({'Top','Bottom'})do
    local bill=side=='Top'and not U.unwrap(separate)
-   local d=R.denominations[U.tagName(a[bill and'BillDenomination'or side..'Denomination'])]
+   local d=R.variant(U.tagName(a[bill and'BillDenomination'or side..'Denomination']),a[bill and'BillRare'or side..'Rare'])
    local m=a[side..'Material']
    if d and U.valid(m)then
     local reference=V.material(a,d,'Bill',a[bill and'BillFake'or side..'Fake'])

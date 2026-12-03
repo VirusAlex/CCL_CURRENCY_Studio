@@ -10,6 +10,8 @@ function S.bill(world,d,position,fake)
  assert(U.valid(a),'Bill spawn failed')
  a.GameplayTags:RemoveTag(U.tag('Object.Property.Denomination'),false,true)
  a.GameplayTags:SetTag(U.tag(d.tag),true,true,true)
+ a.GameplayTags:RemoveTag(U.tag('Object.Property.Collectible'),false,true)
+ if d.collectible then a.GameplayTags:SetTag(U.tag('Object.Property.Collectible'),true,true,true)end
  a.GameplayTags:RemoveTag(U.tag('Object.Property.Mark.Fake'),false,true)
  if fake then a.GameplayTags:SetTag(U.tag('Object.Property.Mark.Fake'),true,true,true)end
  a.GameplayTags:NotifyTagsChange();return a

@@ -1,4 +1,4 @@
 """Public editor identity and maximum supported shared pile reserve."""
-VERSION='1.13.1-beta'
+VERSION='1.15.0-beta'
 CREATOR='Crazy Metal with Codex/GPT'
 PILE_CAPACITY=64

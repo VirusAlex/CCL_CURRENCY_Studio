@@ -40,5 +40,7 @@ def main():
   else:raise AssertionError('Invalid native project accepted: '+invalid)
  report={'result':'PASS','run':str(run),'project':str(project_path),'exact_release_sources':True,'empty_core':True,'custom_currency':True,'story_and_frame_build':True,'folder_and_zip':True,'game_modified':False}
  report.update(native_project=str(native_path),native_currencies=4,native_changes=8,native_UV=True,native_frames=True,native_validation=True)
+ import test_review_collectibles
+ report.update(test_review_collectibles.verify(core,run))
  (run/'result.json').write_text(json.dumps(report,indent=2));(ROOT/'Build/latest-source-test.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

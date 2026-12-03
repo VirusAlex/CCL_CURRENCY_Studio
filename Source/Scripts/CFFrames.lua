@@ -1,12 +1,13 @@
 -- One wall-mounted collection frame per enabled currency; native composition/save.
 local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry');local H=require('UEHelpers')
-local F={classes={},states={},products={}};local marketAddress
+local F={classes={},states={},products={},frames={}};local marketAddress
 local function notes(p)return p.frame_denominations or p.denominations end
 local function vec(x,y,z)return{X=x,Y=y,Z=z}end
 local function transform()return{Translation=vec(0,0,0),Rotation={X=0,Y=0,Z=0,W=1},Scale3D=vec(1,1,1)}end
-function F.path(p)local name='BP_CFFrame_'..p.code..string.rep('_',16-#p.code);return'/Game/CurrencyFramework/Frames/'..name..'.'..name..'_C'end
 local function hash(text)local n=2166136261;for i=1,#text do n=((n~text:byte(i))*16777619)&0xffffffff end;return n end
-function F.product(p)return{A=0x43464652,B=hash(p.id),C=hash(p.code),D=1}end
+function F.path(p)local code=p.frame_collectible and string.format('R%08X',hash('collectible:'..p.code))or p.code;local name='BP_CFFrame_'..code..string.rep('_',16-#code);return'/Game/CurrencyFramework/Frames/'..name..'.'..name..'_C'end
+function F.product(p)return{A=0x43464652,B=hash(p.id),C=hash(p.code),D=p.frame_collectible and 2 or 1}end
+local function heading(p)return p.code..(p.frame_collectible and' COLLECTIBLE COLLECTION'or' BANKNOTE COLLECTION')end
 local function guid(value)return string.format('%08X%08X%08X%08X',value.A&0xffffffff,value.B&0xffffffff,value.C&0xffffffff,value.D&0xffffffff)end
 function F.pack(a)return U.valid(a)and F.classes[a:GetClass():GetAddress()]or nil end
 local function title(a,p)
@@ -14,7 +15,7 @@ local function title(a,p)
  local panel=A.load('/Script/UMG.PanelWidget');local text=A.load('/Script/UMG.TextBlock')
  local function walk(node)
   if not U.valid(node)then return end
-  if node:IsA(text)then node:SetText(FText(p.code..' BANKNOTE COLLECTION'))end
+  if node:IsA(text)then node:SetText(FText(heading(p)))end
   if node:IsA(panel)then for i=0,node:GetChildrenCount()-1 do walk(node:GetChildAt(i))end end
  end
  walk(widget.WidgetTree.RootWidget);a.Widget_Title:RequestRenderUpdate()
@@ -42,8 +43,8 @@ function F.state(a)
  local material=board:CreateDynamicMaterialInstance(0,A.load('/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial'),FName('CFFrameBacking'))
  material:SetVectorParameterValue(FName('Color'),{R=.18,G=.20,B=.22,A=1});board:SetMaterial(0,material)
  a.Widget_Title:SetVisibility(false,false)
- local heading=add('TextRenderComponent');heading:SetText(FText(p.code..' BANKNOTE COLLECTION'));heading:SetHorizontalAlignment(1)
- heading:SetWorldSize(4);heading:SetTextRenderColor({R=25,G=25,B=25,A=255});heading:K2_SetRelativeLocation(vec(4.97,0,36),false,{},true)
+ local text=add('TextRenderComponent');text:SetText(FText(heading(p)));text:SetHorizontalAlignment(1)
+ text:SetWorldSize(p.frame_collectible and 3 or 4);text:SetTextRenderColor({R=25,G=25,B=25,A=255});text:K2_SetRelativeLocation(vec(4.97,0,36),false,{},true)
  for i,d in ipairs(notes(p))do
   local c=add('StaticMeshComponent');c:SetStaticMesh(a.USD10.StaticMesh);c:SetCollisionEnabled(0);c:SetVisibility(false,false)
   local column=(i-1)%columns;local row=math.floor((i-1)/columns);local inRow=math.min(columns,count-row*columns)
@@ -59,7 +60,7 @@ end
 function F.allowed(a,subject)
  local p=F.pack(a)
  if not p or not U.valid(subject)or not subject:IsA(A.load('/Game/Core/Objects/BP_MoneyBill.BP_MoneyBill_C'))then return false end
- if subject.GameplayTags:HasTag(U.tag('Object.Property.Collectible'),false)then return false end
+ if subject.GameplayTags:HasTag(U.tag('Object.Property.Collectible'),false)~=(p.frame_collectible==true)then return false end
  local d
  for _,entry in ipairs(notes(p))do if subject.GameplayTags:HasTag(U.tag(entry.tag),true)then d=entry;break end end
  if not d then return false end
@@ -76,8 +77,8 @@ function F.market(ms)
   if k:Conv_SoftClassReferenceToString(row.objectClass):ToString():match('%.BP_AllMoneyCompendium_C$')then donor=row;break end
  end
  assert(donor,'Native collection frame shop product missing')
- for _,p in ipairs(R.packs)do
-  local class=F.byCode[p.code]
+ for _,p in ipairs(F.frames)do
+  local class=F.byVariant[p.code..'/'..tostring(p.frame_collectible==true)]
   if class then
    local id=F.product(p);local key=guid(id);local found
    for i=1,data.Products:GetArrayNum()do if guid(data.Products[i].ProductId)==key then found=i;break end end
@@ -90,7 +91,14 @@ function F.market(ms)
  marketAddress=ms:GetAddress();ms:OnStockChanged();U.log('Collection frame shop products ready: '..#R.packs)
 end
 function F.install()
- F.byCode={}
+ F.byCode={};F.byVariant={};F.frames={}
+ for _,p in ipairs(R.packs)do
+  if #notes(p)>0 then F.frames[#F.frames+1]=p end
+  if #p.collectible_denominations>0 then
+   local rare={id=p.id,code=p.code,name=p.name,frame_collectible=true,frame_denominations=p.collectible_denominations}
+   F.frames[#F.frames+1]=rare
+  end
+ end
  -- The stock multi-currency frame has fixed slots. Added project denominations
  -- belong in the generated currency frame, not an absent native attachment slot.
  A.load('/Game/Core/Objects/BP_AllMoneyCompendium.BP_AllMoneyCompendium_C')
@@ -101,12 +109,13 @@ function F.install()
   end
  end)
  local k=H.GetKismetSystemLibrary()
- for _,p in ipairs(R.packs)do
+ for _,p in ipairs(F.frames)do
   local path=F.path(p);local ok,class=pcall(A.load,path)
   if ok then
-   F.classes[class:GetAddress()]=p;F.byCode[p.code]=class
-   k:SetTextPropertyByName(class:GetCDO(),FName('ObjectName'),FText(p.code..' Banknote Collection'))
-   k:SetTextPropertyByName(class:GetCDO(),FName('ObjectDescription'),FText('Wall collection frame for '..p.name..'. Insert one banknote of each denomination.'))
+   F.classes[class:GetAddress()]=p;F.byVariant[p.code..'/'..tostring(p.frame_collectible==true)]=class
+   if not p.frame_collectible then F.byCode[p.code]=class end
+   k:SetTextPropertyByName(class:GetCDO(),FName('ObjectName'),FText(p.code..(p.frame_collectible and' Collectible Collection'or' Banknote Collection')))
+   k:SetTextPropertyByName(class:GetCDO(),FName('ObjectDescription'),FText('Wall collection frame for '..p.name..'. Insert one '..(p.frame_collectible and'collectible'or'regular')..' banknote of each included denomination.'))
    A.hook(path..':CanHandleCombination',function(ctx,subject,parameters)return F.allowed(U.unwrap(ctx),U.unwrap(subject))end)
    A.hook(path..':Find Component By Denomination',function(ctx,denom,side,component)
     local s=F.state(U.unwrap(ctx));local tag=U.tagName(denom)

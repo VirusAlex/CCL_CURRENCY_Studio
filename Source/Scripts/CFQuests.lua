@@ -50,8 +50,8 @@ function Q.install()
  end)
  for _,p in ipairs(R.packs)do
   for kind in pairs(kinds)do
-   for i=0,#p.denominations do
-    local d=i>0 and p.denominations[i]or nil;local name=Q.ruleName(p,kind,d)
+    for i=0,#p.counter_denominations do
+     local d=i>0 and p.counter_denominations[i]or nil;local name=Q.ruleName(p,kind,d)
     local label=(kind=='bills'and'In 'or kind=='packs'and'Bound in packs of 'or'Wrapped in blocks of ')..'<terms>'..p.code..(d and' '..d.value or' bills')..'</>'
     -- Initialize FText through native map-value construction. On this UE4SS/UE5.4
     -- build, assigning Description through a borrowed ForEach struct corrupts
@@ -75,8 +75,8 @@ function Q.install()
  -- repacking, destruction) use PickMoneyCurrency when no currency is prescribed.
  local activity=A.load('/Game/Core/Quests/Generation/Activities/BP_QuestActivity_SortMoney.BP_QuestActivity_SortMoney_C'):GetCDO()
  for _,p in ipairs(R.packs)do
-  activity.DefaultRulePool[activity.DefaultRulePool:GetArrayNum()+1]={Rule=FName(Q.ruleName(p,'bills')),Weight=1,RequiredReputationLevel=1}
-  for _,d in ipairs(p.denominations)do
+  if p.native or #p.regular_denominations>0 then activity.DefaultRulePool[activity.DefaultRulePool:GetArrayNum()+1]={Rule=FName(Q.ruleName(p,'bills')),Weight=1,RequiredReputationLevel=1}end
+  for _,d in ipairs(p.regular_denominations)do
    for _,kind in ipairs({'bills','packs','blocks'})do
     local names={FName(Q.ruleName(p,kind,d))}
     -- The denomination rule already requires the actual pack/block object.
@@ -145,8 +145,9 @@ function Q.install()
   -- The native picker also sees our expanded bill denomination map, so simply
   -- leaving its result unchanged is insufficient for a generic coins activity.
   if coinsOnly then return coinCurrency(U.unwrap(context))end
-  local n=math.random(1,4+#R.customPacks)
-  return U.tag(n<=4 and'Object.Property.Denomination.'..({'USD','EUR','JPY','GBP'})[n]or R.customPacks[n-4].tag)
+  local choices={};for _,code in ipairs({'USD','EUR','JPY','GBP'})do choices[#choices+1]='Object.Property.Denomination.'..code end
+  for _,p in ipairs(R.customPacks)do if #p.regular_denominations>0 then choices[#choices+1]=p.tag end end
+  return U.tag(choices[math.random(#choices)])
  end)
  Q.ready=true;U.log('Quest generator: '..#R.packs..' custom currencies; native rules and activities extended')
  require('CFStory').install()

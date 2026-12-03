@@ -8,5 +8,7 @@ CATALOG={
 def draft(code):
  info=CATALOG[code]
  return {'id':'Native'+code,'code':code,'native':True,'name':info['name'],'symbol':info['symbol'],'usd_rate':info['usd_rate'],'notes':[],'credits':''}
-def frame_values(pack):
- return sorted(set(CATALOG[pack['code']]['values'])|{d['value']for d in pack['denominations']})if pack.get('native')else[d['value']for d in pack['denominations']]
+def frame_values(pack,collectible=False):
+ values={d['value']for d in pack['denominations']if bool(d.get('collectible',False))==collectible}
+ if pack.get('native')and not collectible:values.update(CATALOG[pack['code']]['values'])
+ return sorted(values)

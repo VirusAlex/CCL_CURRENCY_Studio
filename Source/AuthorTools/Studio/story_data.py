@@ -3,6 +3,7 @@ import hashlib,heapq,math,random
 from functools import lru_cache
 from currency_data import DataError,quote
 MAX_STORY_QUESTS=100
+DEFAULT_ENTRY_LEVEL=14
 AMOUNTS=tuple(range(5000,350001,5000))
 TASK_LABELS={'sort':'Denomination sorting','clean':'Clean and dry','packs':'Bound packs','no_fake':'No counterfeit bills','no_marked':'No marked bills','no_goo':'No goo','no_ink':'No ink'}
 CLIENT_NAMES={'DA_Client_BillWhisperer':'Bill Whisperer','DA_Client_KermitGreen':'Kermit Green','DA_Client_SIR9000':'SIR 9000'}
@@ -26,8 +27,8 @@ def settings(value=None):
  if type(count)is not int or not 1<=count<=MAX_STORY_QUESTS:raise DataError('Story quest count must be between 1 and '+str(MAX_STORY_QUESTS))
  chapters=value.get('chapters',[])
  if not isinstance(chapters,list)or len(chapters)>MAX_STORY_QUESTS:raise DataError('Invalid story chapter settings')
- normalized=[]
- for chapter in chapters:
+ normalized=[];level_floor=DEFAULT_ENTRY_LEVEL
+ for index,chapter in enumerate(chapters):
   if not isinstance(chapter,dict)or set(chapter)-{'amount','kind','reputation_level','denomination','container','delivery_container','trash','marked_percent','fake_percent','seed','plastic_block'}:raise DataError('Invalid story chapter settings')
   row=dict(chapter)
   if 'seed'in row and(type(row['seed'])is not int or not 0<=row['seed']<=2147483647):raise DataError('Invalid chapter random seed')
@@ -35,6 +36,9 @@ def settings(value=None):
   if 'amount'in row and(type(row['amount'])is not int or row['amount']not in AMOUNTS):raise DataError('Story amount must be 5,000 to 350,000 in steps of 5,000')
   if 'kind'in row and row['kind']not in TASK_LABELS:raise DataError('Unknown story quest type')
   if 'reputation_level'in row and(type(row['reputation_level'])is not int or not 0<=row['reputation_level']<=100):raise DataError('Minimum reputation level must be between 0 and 100')
+  if 'reputation_level'in row:
+   level_floor=row['reputation_level']if index==0 else max(level_floor,row['reputation_level'])
+   row['reputation_level']=level_floor
   if 'denomination'in row and not(row['denomination']in('random','any')or type(row['denomination'])is int and row['denomination']>0):raise DataError('Invalid required denomination')
   if row.get('container','random')not in ('random',*CONTAINERS):raise DataError('Unknown story container')
   if row.get('delivery_container','random')not in ('random',*CONTAINERS):raise DataError('Unknown delivery container')
@@ -148,39 +152,74 @@ def _bonus(value,rows,rng,balanced=False):
   if entries:return amount,entries
  return None
 
+def automatic_amounts(count,index):
+ """Ascending bands of the existing 5k-step pool; a lone quest uses its top half."""
+ if not 1<=count<=MAX_STORY_QUESTS or not 0<=index<count:raise DataError('Invalid story chapter index')
+ parts=max(2,count);size=len(AMOUNTS)
+ start=size//2 if count==1 else index*size//parts
+ stop=size if count==1 else(index+1)*size//parts
+ # More chapters than discrete amount steps necessarily share boundary values.
+ return AMOUNTS[start:max(start+1,stop)]
+
+@lru_cache(maxsize=4096)
+def _bonus_possible(amount,values):
+ low=math.ceil(amount*.05);high=math.floor(amount*.15)
+ values=tuple(n for n in values if n<=high)
+ if not values:return False
+ step=math.gcd(*values)
+ return any(_solution(n,values)is not None for n in range(math.ceil(low/step)*step,high+1,step))
+
+def _amount_choices(amounts,rows,mode,single,unit,index,seed):
+ target=next((d for d in rows if d['value']==mode),None)if type(mode)is int else None
+ values=tuple(d['value']for d in rows);choices=[]
+ for amount in amounts:
+  available=[d for d in rows if amount%(unit*d['value'])==0]
+  d=target or(available[(index+seed)%len(available)]if single and available else None)
+  if single and d is None:continue
+  scaled=tuple(r['value']*unit for r in([d]if single else rows))
+  if _solution(amount,scaled)is not None and _bonus_possible(amount,values):choices.append((amount,d,single))
+ return choices
+
 def plan(pack,choice=None):
  config=settings(choice if choice is not None else pack.get('story_quests'))
  if not config['enabled']:return []
- rows=[dict(d)for d in sorted(pack.get('denominations',pack.get('notes',[])),key=lambda d:d['value'])]
+ rows=[dict(d)for d in sorted(pack.get('denominations',pack.get('notes',[])),key=lambda d:d['value'])if not d.get('collectible',False)]
  if not rows:raise DataError('Story quests need at least one included banknote')
  for d in rows:d.setdefault('tag','Object.Property.Denomination.'+pack['code']+'.'+str(d['value']))
  seed=config.get('seed',int(hashlib.sha256(pack['id'].casefold().encode()).hexdigest()[:8],16)&2147483647)
- pack_values=tuple(d['value']*100 for d in rows)
- automatic_cap=next((n for n in reversed(AMOUNTS)if _solution(n,pack_values)is not None),350000)
- result=[];previous_auto=0
+ result=[];level_floor=DEFAULT_ENTRY_LEVEL
  for i in range(config['count']):
   override=config.get('chapters',[])[i]if i<len(config.get('chapters',[]))else{};chapter_seed=override.get('seed',seed);rng=random.Random(str(chapter_seed)+':'+str(i))
   pattern=next((p for p in PATTERNS if p[0]==override.get('kind')),PATTERNS[(i+chapter_seed)%len(PATTERNS)])
-  kind,title,_,_,crypto,rep,level,client=pattern;cycle=i//len(PATTERNS)
+  cycle=i//len(PATTERNS)
   mode=override.get('denomination','random')
   single=type(mode)is int or(mode=='random'and(i+chapter_seed//3)%3==0)or len(rows)==1
   target=next((d for d in rows if d['value']==mode),None)if type(mode)is int else None
   if type(mode)is int and target is None:raise DataError('Required denomination is not included: '+str(mode))
-  plastic=override.get('plastic_block',False);unit=1000 if plastic else 100 if kind=='packs'else 1
-  value=override.get('amount',min(automatic_cap,max(5000*(i+1),previous_auto+5000)))
-  while True:
-   available=[d for d in rows if value%(unit*d['value'])==0]
-   d=target or(available[(i+chapter_seed)%len(available)]if single and available else None)
-   primary_rows=[d]if single and d else rows
-   scaled=[{**r,'value':r['value']*unit}for r in primary_rows]
-   primary=_allocate(value,scaled,rng,not single,balanced=not single)if not(single and d is None)else None
-   if primary:
-    for entry in primary:entry['value']//=unit;entry['count']*=unit
-   bonus=_bonus(value,rows,rng,balanced=not single)if primary else None
-   if primary and bonus:break
-   if 'amount'in override or value>=automatic_cap:raise DataError(pack['code']+' chapter '+str(i+1)+': the amount/denomination cannot provide an exact valid shipment plus 5–15% extra. Packs need 100 bills and plastic blocks need 1,000. Choose another amount or include smaller banknotes.')
-   value+=5000
-  previous_auto=value
+  plastic=override.get('plastic_block',False);band=automatic_amounts(config['count'],i)
+  amounts=(override['amount'],)if 'amount'in override else band
+  unit=1000 if plastic else 100 if pattern[0]=='packs'else 1
+  choices=_amount_choices(amounts,rows,mode,single,unit,i,chapter_seed)
+  if not choices and mode=='random'and len(rows)>1:
+   choices=_amount_choices(amounts,rows,mode,False,unit,i,chapter_seed)
+  if not choices and 'kind'not in override and not plastic:
+   alternatives=[p for p in PATTERNS if p[0]!='packs'];rng.shuffle(alternatives)
+   for candidate in alternatives:
+    choices=_amount_choices(amounts,rows,mode,single,1,i,chapter_seed)
+    if not choices and mode=='random'and len(rows)>1:choices=_amount_choices(amounts,rows,mode,False,1,i,chapter_seed)
+    if choices:pattern=candidate;unit=1;break
+  if not choices:
+   interval=str(amounts[0])+'–'+str(amounts[-1])
+   raise DataError(pack['code']+' chapter '+str(i+1)+': no valid amount in '+interval+' for these banknotes and packaging plus 5–15% extra. Choose a manual amount, another task/denomination, or include smaller banknotes.')
+  value,d,single=choices[0]if len(choices)==1 else rng.choice(choices)
+  kind,title,_,_,crypto,rep,_,client=pattern
+  primary_rows=[d]if single else rows
+  primary=_allocate(value,[{**r,'value':r['value']*unit}for r in primary_rows],rng,not single,balanced=not single)
+  for entry in primary:entry['value']//=unit;entry['count']*=unit
+  bonus=_bonus(value,rows,rng,balanced=not single)
+  assert bonus is not None,'Validated story buffer is unavailable'
+  if i==0:level_floor=override.get('reputation_level',DEFAULT_ENTRY_LEVEL)
+  elif 'reputation_level'in override:level_floor=max(level_floor,override['reputation_level'])
   extra_value,extra=bonus;bill_count=sum(e['count']for e in primary)
   noise=[];percentages={};mark_tag=rng.choice(('Object.Property.Mark.Police','Object.Property.Mark.BanditCorpA','Object.Property.Mark.BanditCorpB','Object.Property.Mark.Bandits'))
   for noise_kind in('marked','fake'):
@@ -212,7 +251,7 @@ def plan(pack,choice=None):
   if delivery=='random':delivery='barrel_l'if kind=='no_goo'else tuple(CONTAINERS)[(i+chapter_seed//7)%len(CONTAINERS)]
   result.append({'tag':'Quest.Specific.Side.CurrencyFramework.P'+asset_key+'.Chapter'+number,'reference':reference,'asset_key':asset_key,'asset':'/Game/Core/Quests/Presets/Story/CurrencyFramework/'+asset_name+'.'+asset_name,'chapter':i+1,'kind':kind,'title':title,'description':'',
    'denomination':denomination,'value':value,'bill_count':bill_count,'wet':kind=='clean','rule':rule,'primary':primary,'extra':extra,'noise':noise,'extra_value':extra_value,'container':container,'container_rule':container_rule,'container_label':container_label,'marked_percent':percentages['marked'],'fake_percent':percentages['fake'],'plastic_block':plastic,'shipment':shipment,'delivery_container':CONTAINERS[delivery][2],'delivery_container_key':delivery,'delivery_container_label':CONTAINERS[delivery][0],'generation':'native','trash':override.get('trash',False),'contaminant':'Object.Modifier.Goo'if kind=='no_goo'else'Object.Modifier.Splatted'if kind=='no_ink'else'',
-   'difficulty':min(8,2+i%3+cycle),'reputation_level':override.get('reputation_level',min(12,level+cycle)),'crypto':min(600,crypto+cycle*50),'reputation':min(60,rep+cycle*5),'client':'/Game/Core/Clients/'+client+'.'+client})
+   'amount_min':band[0],'amount_max':band[-1],'difficulty':min(8,2+i%3+cycle),'reputation_level':level_floor,'reputation_level_required':i==0 or'reputation_level'in override,'crypto':min(600,crypto+cycle*50),'reputation':min(60,rep+cycle*5),'client':'/Game/Core/Clients/'+client+'.'+client})
  return result
 
 def lua(value):
