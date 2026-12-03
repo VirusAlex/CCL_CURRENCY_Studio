@@ -1,6 +1,6 @@
 # Currency Studio
 
-## Development build 1.16 — automatic pile reserve
+## 1.16 Beta — automatic pile reserve
 
 The build uses exactly the enabled denomination count for its native pile reserve,
 up to 64. Ordinary and collectible artwork of the same currency/value share one

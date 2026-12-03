@@ -1,56 +1,44 @@
-# Nexus Mods source review — 1.15.0-beta
-
-> This dev branch now contains unreleased 1.16 authoring changes. The hashes below
-> certify the original v1.15.0-beta tag, not a development executable. Development
-> builds record their own source snapshot without rewriting released provenance.
-> See [automatic reserve development notes](docs/AUTO-RESERVE.md).
+# Nexus Mods source review — 1.16.0-beta
 
 Creator: **Crazy Metal with Codex/GPT**.
 
-- Exact release source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.15.0-beta
-- Build instructions: [README.md](README.md), including pinned Python packages,
-  repak/retoc source revisions, resource preparation and the standalone build.
-- Changes since the previous public release: [RELEASE_NOTES.md](RELEASE_NOTES.md).
-- Archive: `CurrencyStudio-1.15.0-beta-Standalone.zip` (24,666,558 bytes).
-- ZIP SHA-256: `e5b5d25d5c0ad7596f58019673258a7a299d591d907e4b237a8669a82586a0c6`.
-- EXE SHA-256: `deb594ad76715ea4b5b1341c3a2a167d8489f3b6738ed6837a5975203685e221`.
-- Application: 20 readable Python modules, compiled with Nuitka.
-- Game runtime: 13 readable Lua modules, Framework 0.9.0-alpha.
+- Exact source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.16.0-beta
+- Build instructions: [README.md](README.md).
+- Changes since 1.15: [RELEASE_NOTES.md](RELEASE_NOTES.md).
+- Archive: `CurrencyStudio-1.16.0-beta-Standalone.zip` (27,885,745 bytes).
+- ZIP SHA-256: `a922dada9eefcbe7f8be08efe3826ea0358f1c481663bc7d15de26b0fd8ea163`.
+- EXE SHA-256: `cc9f3f1b78ba344aaa7467bd2aa57cbe634b71af5aae3ab7c7a52be5611bd46c`.
+- Application: 22 readable Python modules, compiled with Nuitka.
+- Runtime: 13 Lua files, Framework 0.9.0-alpha; unchanged from 1.15.
 
 ## Changes for this review
 
-This release adds collectible banknote variants and conditional separate frames,
-and revises automatic story amount/level progression. Banknote identity is
-currency + denomination + native collectible property; rarity is not another
-denomination. Native material selection respects the flag. No per-bill Lua pass
-was added to bulk pile processing. See CHANGELOG.md for behavior and limits.
+Build-time native reserve selection (1-64) and a Build-page benchmark reference.
+The 64 variants are ordinary non-executable Unreal resource files, hash-bound in
+release-provenance.json. No additional runtime Lua processing or external mod
+dependency is introduced. Original pile emitter structure is retained.
 
 ## Distribution and build
 
-One real main CurrencyStudio.exe, native DLLs beside it, Documents and ordinary
-support files inside CashStudioData/App. No launcher, second editor EXE, startup
-self-extraction, nested core ZIP or appended EXE payload. The outer ZIP is only
-the transport archive. Keep the complete extracted folder together.
-
-The source repository contains no application/helper executables, DLLs or packaged
-game containers. The non-executable Unreal templates are necessary build inputs.
-Build/provide the separately documented repak/retoc tools, then follow README.md:
+One actual top-level CurrencyStudio.exe, adjacent DLLs, Documents and support
+files in CashStudioData/App. No launcher, startup extraction, appended EXE payload
+or nested core ZIP. The outer ZIP is a transport archive.
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+# Build/provide repak and retoc in ThirdParty/bin as described in README.md.
 .\.venv\Scripts\python.exe -B Tools/prepare_resources.py --tools-dir ThirdParty/bin
 .\.venv\Scripts\python.exe -B Tools/test_review_source.py
+.\.venv\Scripts\python.exe -B Tools/test_auto_reserve.py --ui
 .\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode standalone
-.\.venv\Scripts\python.exe -B Tools/test_review_exe.py --mode standalone
+.\.venv\Scripts\python.exe -B Tools/test_auto_reserve_exe.py
 ```
 
-Output: `Build/standalone/CurrencyStudio/CurrencyStudio.exe` plus its complete folder.
-The readable, version-pinned Nuitka path patch modifies the active build virtual
-environment only and keeps modules/resources under App. Compiler backups and
-logs remain in ignored Build. Native DLLs use normal Windows loading.
-release-provenance.json binds every application/runtime/resource input to the
-submitted release. Whole-EXE byte equality across compilers/paths is not promised.
+Output: Build/standalone/CurrencyStudio/CurrencyStudio.exe and its complete folder.
+The readable Nuitka layout patch changes only the build virtual environment;
+logs/backups remain in ignored Build. Whole-EXE byte equality across independent
+compiler environments is not promised.
 
 ## Application behavior
 
@@ -75,7 +63,7 @@ not download tools at runtime.
 | --- | --- |
 | GUI and explicit actions | CurrencyStudio.py, native_ui.py, game_ui.py |
 | Variant identity and parsing | banknotes.py, currency_data.py, base_edit.py |
-| Images, ZIPs and native assets | builder.py, frame_assets.py, story_assets.py, zip_import.py |
+| Images, ZIPs and native assets | builder.py, pile_assets.py, pile_budget.py, frame_assets.py, story_assets.py, zip_import.py |
 | Paths and deployment | studio_paths.py, build_tools.py, package_io.py, game_install.py |
 | Story ranges and reputation | story_data.py, Source/Scripts/CFStory.lua |
 | Native rarity, materials, frames | Source/Scripts/CFRegistry.lua, CFVisuals.lua, CFFrames.lua |

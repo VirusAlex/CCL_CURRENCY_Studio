@@ -1,4 +1,4 @@
-# Automatic build-time pile reserve — 1.16.0-dev
+# Automatic build-time pile reserve — 1.16.0-beta
 
 The builder regenerates the three native pile/dryer resource containers using
 exactly the number of enabled denomination identities in the final package,
@@ -37,11 +37,12 @@ existing CCS_MODDING project/retained Asset-tool extraction. Provided inputs are
 sufficient for users to rebuild Currency Studio with the normal README dependencies.
 
 ```powershell
-python -B Tools/build.py --development --mode standalone --tools-dir '<repak-retoc-folder>'
+python -B Tools/build.py --mode standalone --tools-dir '<repak-retoc-folder>'
 ```
 
-The --development flag creates a separate actual source snapshot in Build/Logs.
-It does not relabel the old1.15 release hashes as a new certified executable.
+The released source hashes are recorded in release-provenance.json. Build/Logs
+retains the actual source snapshot for each compilation. The optional --development
+flag is only for modified, unreleased sources; old release tags remain unchanged.
 Use standalone mode: one top-level CurrencyStudio.exe, DLLs beside it, supporting
 files under CashStudioData/App, documents under Documents, and no self-extraction.
 
@@ -63,7 +64,7 @@ reserve overhead, not an additional-currency penalty or guaranteed player FPS.
 ```powershell
 python -B Tools/prepare_resources.py --tools-dir '<repak-retoc-folder>'
 python -B Tools/test_auto_reserve.py --ui
-python -B Tools/audit_repository.py --development
+python -B Tools/audit_repository.py
 ```
 
 The source check exercises exact8, imported expansion12, exclusion3, re-expansion7,

@@ -1,4 +1,4 @@
-"""Export the verified standalone dev editor, excluding settings/caches/test data."""
+"""Export a verified standalone editor, excluding settings/caches/test data."""
 import argparse
 import hashlib
 import json
@@ -20,7 +20,8 @@ proofs=[json.loads((ROOT/'Build'/name).read_text())for name in('latest-auto-rese
 assert all(proof['result']=='PASS'for proof in proofs)
 source=Path(build['exe']).parent
 sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
-assert build['development']and build['version']==VERSION
+assert build['version']==VERSION
+assert build['source_sha256']=={p.relative_to(ROOT).as_posix():sha(p)for p in (ROOT/'Source/AuthorTools/Studio').glob('*.py')}
 assert sha(source/'CurrencyStudio.exe')==proofs[2]['exe_sha256']==build['sha256']
 name='CurrencyStudio-'+VERSION
 target=(output/name).resolve();assert target.parent==output
@@ -53,7 +54,7 @@ with zipfile.ZipFile(pending)as z:
  for relative,digest in files.items():assert hashlib.sha256(z.read(name+'/'+relative)).hexdigest()==digest
 shutil.copy2(pending,archive)
 commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-report=dict(result='PASS',development=True,version=VERSION,source_commit=commit,
+report=dict(result='PASS',development=build['development'],version=VERSION,source_commit=commit,
  folder=str(target),zip=str(archive),zip_sha256=sha(archive),exe_sha256=sha(target/'CurrencyStudio.exe'),
  one_main_exe=True,overlay_bytes=0,variant_count=64,checks=['source-and-UI','native-12-slot','compiled-hermetic-build'],
  files=files)

@@ -1,39 +1,28 @@
-# Validation — Currency Studio 1.15.0 Beta, 3 December 2026
+# Validation — Currency Studio 1.16.0 Beta
 
-The delivered standalone EXE was compiled and checked. This separate source
-checkout regenerated the empty core from checked-in Lua and Unreal inputs,
-verified their hashes and rebuilt ordinary/custom/native/collectible test packages.
-All 20 application modules and 13 Lua files match the delivered build's source.
-Native visual chunk contents match; freshly packed container byte hashes differ.
-The original pinned repak/retoc binaries were supplied locally; Rust tools were
-not independently rebuilt. An independent EXE compilation was not repeated here.
+The published EXE was compiled from this checkout and checked directly. Source
+and input hashes are recorded in release-provenance.json. The exact input files
+for all 64 reserves were verified before compiling and inside the distribution.
 
-Passed in the delivered EXE: same-value collectible/regular variants, distinct
-atlas pixels, one slot per value, story bands and level overrides, fresh/imported
-package builds, stock-currency mode, frame/ribbon resources, GUI start/close,
-blocked external Python discovery, folder/ZIP output, deployment/cleanup in a
-test folder and unrelated-mod preservation. ZIP CRC/hashes, zero EXE overlay,
-one actual main EXE and no startup extraction/nested ZIP were checked.
+Focused source/UI checks passed: exact 8, expansion 12, exclusion 3, expansion 7,
+merged ZIPs, normal/collectible shared slots, native art, boundaries 1/64 and
+rejection 65, damaged inputs preserving a prior build, 1.15 collectible/story
+regressions, live reserve/FPS updates and small-window scrolling.
 
-The source checkout checks normal/UV images, four stock currency modifications,
-invalid native projects, duplicate rarity rejection, independent variant
-selection, conditional frame creation, ascending bands and default entry level 14.
-Real Tk checks covered the checkbox/star, project/image copies, import/edit/build
-roundtrip, independent ribbon settings and omission of an excluded rare frame.
+The actual standalone EXE built 8/12/native-8 packages with external Python
+blocked and source Template/PileTemplate folders hidden, restored in finally.
+All 64 bundled variants, portable temporary files, one GUI process, clean GUI
+exit and zero EXE overlay bytes passed. ZIP CRC and all included hashes passed.
 
-Focused native checks used an isolated game/profile: UAH seven values/nine
-variants, CFT without collectibles and a rare-only USD 10 override. Five frame
-classes/shop products, real insertion/rejection/duplicates, retained composition,
-live bill materials, a native 100-bill collectible pack, real T3 filter cycling
-without duplicate values, ordinary USD bill/pile preservation and exit code 0
-passed. No player saves were used. Story arithmetic/mixed/pinned regressions passed.
+Earlier focused native evidence for these unchanged runtime and native inputs
+confirmed 12 denominations, 36/24/12 added bill/pack/dryer renderers, 96 material
+bindings, 1,536 bill states and all twelve visual indices across 120 frames,
+with exit code 0. It is reused evidence, not a newly run complete game suite.
+The 12-run benchmark used 16 stationary 30k piles and eight active denominations;
+see docs/RESERVE-BENCHMARK-RESULTS.md for its conditions and limitations.
 
-No full game release suite, new cold save/reload or 30,000-bill stress check was
-run for 1.15. Mixed Niagara piles still select by denomination rather than rarity.
-Historical stress checks belong to v1.13.1-beta. Existing received money and saved
-quest objectives/progress are retained. Unknown EUR 200 rejection and dryer/full
-XXL appearance reports are not newly certified resolved. No antivirus certification,
-Nexus approval or byte-identical whole-EXE rebuild is claimed. Build logs and failed
-checks remain in ignored local diagnostics, outside the public source/release ZIP.
-
-See release-provenance.json, validation-summary.json and ui-validation-summary.json.
+No full automated game release suite was run. Existing unknown EUR 200 rejection,
+dryer and XXL appearance reports are not newly certified resolved. Mixed-pile
+artwork still selects by denomination, not rarity. No antivirus/Nexus approval
+or whole-EXE byte reproducibility is claimed. Local diagnostics, failed attempts,
+private paths, save files and build outputs are excluded from public sources.
