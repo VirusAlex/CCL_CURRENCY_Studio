@@ -1,5 +1,10 @@
 # Nexus Mods source review — 1.15.0-beta
 
+> This dev branch now contains unreleased 1.16 authoring changes. The hashes below
+> certify the original v1.15.0-beta tag, not a development executable. Development
+> builds record their own source snapshot without rewriting released provenance.
+> See [automatic reserve development notes](docs/AUTO-RESERVE.md).
+
 Creator: **Crazy Metal with Codex/GPT**.
 
 - Exact release source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.15.0-beta

@@ -13,7 +13,7 @@ from tkinter import ttk,filedialog,messagebox,colorchooser
 from PIL import Image,ImageTk,ImageOps
 from builder import base_info,validate_project,composition_summary,pile_capacity,selected_base,selected_new,build,sha,MOD,FRONT,BACK,RIBBON
 from studio_version import VERSION,CREATOR
-import story_data,zip_import,banknotes
+import story_data,zip_import,banknotes,pile_budget
 import package_io,game_install
 from build_tools import core_template
 from game_ui import GameStudioMixin
@@ -212,6 +212,10 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             widget=self.winfo_containing(event.x_root,event.y_root)
             if widget is not None and str(widget).startswith(str(content)):
                 canvas.yview_scroll(-int(event.delta/120),'units');return 'break'
+            build_content=getattr(self,'build_content',None)
+            if widget is not None and build_content is not None and str(widget).startswith(str(build_content)):
+                if widget is self.log:return
+                self.build_canvas.yview_scroll(-int(event.delta/120),'units');return 'break'
         self.bind_all('<MouseWheel>',wheel,add='+')
         detail_header=ttk.Frame(content);self.note_header=detail_header;detail_header.pack(fill='x',pady=(0,8))
         self.note_details=tk.StringVar();self.note_details_label=ttk.Label(detail_header,textvariable=self.note_details,style='Muted.TLabel',wraplength=600);self.note_details_label.pack(side='left',fill='x',expand=True)
@@ -266,18 +270,55 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         ttk.Label(editor,text='1024 × 1024 px · 1:1',style='Muted.TLabel').grid(row=10,column=3,sticky='w',padx=8)
 
     def _build_layout(self):
-        f=self.build_tab;f.columnconfigure(1,weight=1)
-        ttk.Label(f,text="Build your mod",style='Heading.TLabel').grid(row=0,column=0,columnspan=3,sticky='w',pady=(0,16))
-        ttk.Label(f,text="Output folder").grid(row=1,column=0,sticky='w',padx=(0,12));ttk.Entry(f,textvariable=self.output).grid(row=1,column=1,sticky='ew')
-        ttk.Button(f,text="Choose…",command=self.choose_output).grid(row=1,column=2,padx=8)
-        ttk.Label(f,text="Package name").grid(row=2,column=0,sticky='w',pady=12);ttk.Entry(f,textvariable=self.release).grid(row=2,column=1,sticky='ew')
-        ttk.Label(f,text="Build a complete package folder from the enabled currencies and banknotes.\nZIP export is optional. Choose the game folder in Settings for deployment.\nEnable automatic installation below to deploy after a successful build.\nInstallation requires the game to be closed.",style='Muted.TLabel',wraplength=720).grid(row=3,column=0,columnspan=3,sticky='w',pady=16)
-        buttons=ttk.Frame(f);buttons.grid(row=4,column=0,columnspan=3,sticky='w')
+        root=self.build_tab;root.rowconfigure(0,weight=1);root.columnconfigure(0,weight=1)
+        self.build_canvas=tk.Canvas(root,bg='#eef3f5',highlightthickness=0)
+        self.build_canvas.grid(row=0,column=0,sticky='nsew')
+        scroll=ttk.Scrollbar(root,orient='vertical',command=self.build_canvas.yview);scroll.grid(row=0,column=1,sticky='ns')
+        self.build_canvas.configure(yscrollcommand=scroll.set)
+        f=ttk.Frame(self.build_canvas,padding=(0,0,12,12));self.build_content=f
+        window=self.build_canvas.create_window((0,0),window=f,anchor='nw')
+        f.bind('<Configure>',lambda event:self.build_canvas.configure(scrollregion=self.build_canvas.bbox('all')))
+        self.build_canvas.bind('<Configure>',lambda event:self.build_canvas.itemconfigure(window,width=event.width))
+        f.columnconfigure(0,weight=1);f.columnconfigure(1,weight=1)
+        ttk.Label(f,text="Build your mod",style='Heading.TLabel').grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,14))
+        form=ttk.Frame(f,padding=(0,0,18,0));form.grid(row=1,column=0,sticky='new');form.columnconfigure(0,weight=1)
+        ttk.Label(form,text="Output folder").grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,5))
+        ttk.Entry(form,textvariable=self.output).grid(row=1,column=0,sticky='ew')
+        ttk.Button(form,text="Choose…",command=self.choose_output).grid(row=1,column=1,padx=(8,0))
+        ttk.Label(form,text="Package name").grid(row=2,column=0,columnspan=2,sticky='w',pady=(12,5))
+        ttk.Entry(form,textvariable=self.release).grid(row=3,column=0,columnspan=2,sticky='ew')
+        description=ttk.Label(form,text="Builds only enabled currencies and banknotes. ZIP export is optional.\nChoose the game folder in Settings for deployment; close the game before installation.",style='Muted.TLabel',wraplength=400)
+        description.grid(row=4,column=0,columnspan=2,sticky='w',pady=12)
+        buttons=ttk.Frame(form);buttons.grid(row=5,column=0,columnspan=2,sticky='w',pady=(0,8))
         ttk.Button(buttons,text="Validate data",command=self.check).pack(side='left')
         self.build_button=ttk.Button(buttons,text="Build folder",command=self.build_zip,style='Accent.TButton');self.build_button.pack(side='left',padx=10)
-        self.progress=ttk.Progressbar(f,mode='indeterminate');self.progress.grid(row=5,column=0,columnspan=3,sticky='ew',pady=18)
-        self.log=tk.Text(f,height=11,wrap='word',font=('Segoe UI',10),bg='white',fg='#294452',borderwidth=0,padx=14,pady=12);self.log.grid(row=6,column=0,columnspan=3,sticky='nsew');f.rowconfigure(6,weight=1)
-        ttk.Label(f,text="Build checks cover data, images, tags and ZIP integrity.\nCheck new artwork and game balance after launching the game.",style='Muted.TLabel').grid(row=7,column=0,columnspan=3,sticky='w',pady=(12,0))
+        self.reserve_card=ttk.LabelFrame(f,text='Pile rendering',padding=14);self.reserve_card.grid(row=1,column=1,sticky='new')
+        self.reserve_title=tk.StringVar();self.reserve_reference=tk.StringVar()
+        title=ttk.Label(self.reserve_card,textvariable=self.reserve_title,font=('Segoe UI Semibold',11),wraplength=400);title.pack(anchor='w',fill='x')
+        reference=ttk.Label(self.reserve_card,textvariable=self.reserve_reference,wraplength=400);reference.pack(anchor='w',fill='x',pady=(7,8))
+        guide=ttk.Label(self.reserve_card,text='Measured: 8 slots → 113 FPS · 16 → 96 · 64 → 50.\n16 piles × 30,000 bills, 8 active denominations.\nStress-test guide only; actual gameplay FPS varies.',style='Muted.TLabel',wraplength=400);guide.pack(anchor='w',fill='x')
+        ttk.Button(self.reserve_card,text='Benchmark details',command=self.show_pile_benchmark,style='Compact.TButton').pack(anchor='w',pady=(10,0))
+        def resize_budget(event):
+            for label in(title,reference,guide):label.configure(wraplength=max(200,event.width-32))
+        self.reserve_card.bind('<Configure>',resize_budget)
+        form.bind('<Configure>',lambda event:description.configure(wraplength=max(200,event.width-18)))
+        self.update_build_budget(0)
+        self.progress=ttk.Progressbar(f,mode='indeterminate');self.progress.grid(row=2,column=0,columnspan=2,sticky='ew',pady=(16,12))
+        self.log=tk.Text(f,height=7,wrap='word',font=('Segoe UI',10),bg='white',fg='#294452',borderwidth=0,padx=14,pady=12);self.log.grid(row=3,column=0,columnspan=2,sticky='nsew');f.rowconfigure(3,weight=1)
+        ttk.Label(f,text="Checks cover data, images, tags and ZIP integrity. Check new artwork and balance in game.",style='Muted.TLabel',wraplength=750).grid(row=4,column=0,columnspan=2,sticky='w',pady=(10,0))
+
+    def update_build_budget(self,slots):
+        title,reference=pile_budget.preview(slots)
+        self.reserve_title.set(title);self.reserve_reference.set(reference)
+
+    def show_pile_benchmark(self):
+        dialog=tk.Toplevel(self);dialog.title('Pile rendering benchmark');dialog.transient(self)
+        body=ttk.Frame(dialog,padding=22);body.pack(fill='both',expand=True)
+        ttk.Label(body,text='Renderer reserve: measured reference',style='Heading.TLabel').pack(anchor='w',pady=(0,12))
+        ttk.Label(body,text=pile_budget.BENCHMARK_TABLE,wraplength=650).pack(anchor='w',pady=(0,12))
+        ttk.Label(body,text=pile_budget.BENCHMARK_CONTEXT,wraplength=650,style='Muted.TLabel').pack(anchor='w')
+        ttk.Label(body,text='The reserve is matched to enabled denominations once during the build, up to 64.\nOrdinary and collectible versions of the same denomination share a slot.\nAuthored artwork for existing game denominations also uses this reserve.\nThe game uses its normal pile processing; no per-pile Lua selection is added.',wraplength=650).pack(anchor='w',pady=14)
+        ttk.Button(body,text='Close',command=dialog.destroy).pack(anchor='e')
 
     def _composition_layout(self):
         f=self.composition_tab
@@ -389,6 +430,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
     def tab_changed(self,event=None):
         if self.tabs.select()==str(self.composition_tab):self.store_currency();self.refresh_composition()
         if self.tabs.select()==str(self.quests_tab):self.store_currency();self.refresh_quests()
+        if self.tabs.select()==str(self.build_tab):self.store_currency();self.refresh_composition()
 
     def _quests_layout(self):
         f=self.quests_tab
@@ -563,6 +605,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             try:
                 s=composition_summary({'currencies':self.currencies,'base_selection':self.base_selection,'base_edits':self.base_edits},self.base)
                 self.counts.set('In ZIP: '+str(s['total_currencies'])+' currencies · '+str(s['slots'])+'/'+str(pile_capacity(self.base))+' denominations  |  Base '+self.base['version'])
+                self.update_build_budget(s['slots'])
             except Exception as e:self.counts.set(str(e))
 
     def select_all(self,enabled):
@@ -661,7 +704,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         except Exception as e:messagebox.showerror('Currency Studio',str(e),parent=self);self.status.set(str(e));return None
 
     def about_text(self):
-        return 'Currency Studio\nVersion '+VERSION+'\n\nCreated by '+CREATOR+'\n\nCurrency authoring and ZIP builder for Cash Cleaner Simulator.\nShared pile reserve: up to 64 custom denominations.\nThe selected base ZIP determines the available capacity.'
+        return 'Currency Studio\nVersion '+VERSION+'\n\nCreated by '+CREATOR+'\n\nCurrency authoring and ZIP builder for Cash Cleaner Simulator.\nAutomatic pile reserve: exactly the enabled denomination count, up to 64.\nOrdinary and collectible artwork share the same denomination slot.'
 
     def about(self):messagebox.showinfo('About Currency Studio',self.about_text(),parent=self)
 

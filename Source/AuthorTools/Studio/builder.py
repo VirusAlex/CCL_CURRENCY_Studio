@@ -11,7 +11,7 @@ from currency_data import DataError,load_lua,validate_pack,dump_pack,quote,safe_
 from studio_version import VERSION,PILE_CAPACITY
 import story_data,story_assets,base_edit,frame_assets,native_currencies
 import package_io
-import banknotes
+import banknotes,pile_assets
 from currency_icons import make_icon,validate_icon,FILENAME
 from build_tools import tool,authoring_path
 
@@ -53,9 +53,12 @@ def base_info(archive):
             if p.get('icon'):z.getinfo(MOD+'/CurrencyPacks/'+id+'/'+safe_relative(p['icon']))
     capacity=manifest.get('pile_capacity',32)
     if isinstance(capacity,bool)or not isinstance(capacity,int)or capacity<1:raise DataError('Invalid pile capacity in the base manifest')
-    return {'version':manifest['version'],'packs':packs,'slots':sum(banknotes.slot_count(p['denominations'])for p in packs),'pile_capacity':capacity,'story_support':manifest.get('story_support',False)and MOD+'/Scripts/CFStory.lua'in entries,'sha256':package_io.fingerprint(archive)}
+    return {'version':manifest['version'],'packs':packs,'slots':sum(banknotes.slot_count(p['denominations'])for p in packs),'pile_capacity':capacity,'pile_capacity_limit':manifest.get('pile_capacity_limit',capacity),'pile_reserve_mode':manifest.get('pile_reserve_mode','fixed'),'story_support':manifest.get('story_support',False)and MOD+'/Scripts/CFStory.lua'in entries,'sha256':package_io.fingerprint(archive)}
 
-def pile_capacity(base):return min(SLOTS,base.get('pile_capacity',32))
+def pile_capacity(base):
+    # Every build receives current native visuals. An imported small reserve
+    # must not prevent adding notes: it is regenerated to the final selection.
+    return SLOTS
 
 def _image(path,label):
     p=Path(path or'')
@@ -164,7 +167,8 @@ def validate_project(project,base):
         pack={'schema_version':1,'id':p.get('id',''),'code':p.get('code',''),'native':p.get('native',False),'name':p.get('name',''),'symbol':p.get('symbol',''),'usd_rate':p.get('usd_rate',0),'tag':'Object.Property.Denomination.'+p.get('code',''),'denominations':rows,'pack_tapes':tapes,'fake_uv':'Textures/Fake.png'}
         validate_pack(pack)
     limit=pile_capacity(base)
-    if summary['slots']>limit:raise DataError('The base supports '+str(limit)+' pile denominations; selected '+str(summary['slots'])+'. Choose a base with a larger reserve or exclude banknotes.')
+    if summary['slots']>limit:raise DataError('A package supports at most '+str(limit)+' enabled denomination slots; selected '+str(summary['slots'])+'. Exclude currencies or banknotes.')
+    summary.update(pile_capacity=summary['slots'],pile_capacity_limit=limit,pile_reserve_mode='automatic')
     return summary
 
 def linear_color(color):
@@ -221,11 +225,13 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
             for name in('CFUtil.lua','CFAssets.lua','CFRegistry.lua','CFVisuals.lua','CFPiles.lua','CFUI.lua','CFMachines.lua','CFSpawn.lua','CFQuests.lua','CFStory.lua','CFStoryNative.lua','CFFrames.lua','main.lua'):
                 relative=MOD+'/Scripts/'+name
                 (stage/relative).write_bytes(current.read(relative))
-            # Runtime adapters and their reserved renderer assets are one unit.
-            # Updating scripts alone leaves imported ZIPs with missing effects.
-            for entry in current.infolist():
-                if entry.filename.startswith('Content/Paks/~mods/CurrencyFrameworkVisuals_'):
-                    (stage/entry.filename).write_bytes(current.read(entry.filename))
+        # Only the final enabled denomination identities consume a renderer slot.
+        # The same tag's ordinary/collectible artwork shares that slot. Bake once
+        # here; runtime CF code and native composition processing stay unchanged.
+        for old in (stage/'Content/Paks/~mods').glob('CurrencyFrameworkVisuals_*'):
+            if old.is_file()and old.suffix in('.pak','.utoc','.ucas'):old.unlink()
+        for asset in pile_assets.build(summary['pile_capacity'],work/'PileAssets',tool('retoc.exe'),progress):
+            shutil.copy2(asset,stage/'Content/Paks/~mods'/asset.name)
         root=stage/MOD/'CurrencyPacks';all_packs=selected_base(project,base);ids=[p['id']for p in all_packs]
         selected_by_id={p['id']:p for p in all_packs}
         for original in base['packs']:
@@ -330,7 +336,7 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
         for p in files:
             if authoring_path(p.relative_to(stage)):raise DataError('Authoring tools must not be included in a mod ZIP')
             if any(x in p.relative_to(stage).parts for x in('Diagnostics','TestScripts','History','__pycache__')):raise DataError("Diagnostic files were included in the build")
-        report={'version':base['version']+'-custom','built_with':'Currency Studio '+VERSION,'pile_capacity':base['pile_capacity'],'story_support':base.get('story_support',False),'collection_frames':True,'story_quests':summary['story_quests'],'composition':[{'id':p['id'],'code':p['code'],'denominations':[d['value']for d in p['denominations']],'story_quests':len(story_data.plan(p))}for p in all_packs],
+        report={'version':base['version']+'-custom','built_with':'Currency Studio '+VERSION,'pile_capacity':summary['pile_capacity'],'pile_capacity_limit':summary['pile_capacity_limit'],'pile_reserve_mode':'automatic','story_support':base.get('story_support',False),'collection_frames':True,'story_quests':summary['story_quests'],'composition':[{'id':p['id'],'code':p['code'],'denominations':[d['value']for d in p['denominations']],'story_quests':len(story_data.plan(p))}for p in all_packs],
                 'validation':'Data, image layout, tags and ZIP integrity; not an in-game test','files':[{'path':p.relative_to(stage).as_posix(),'sha256':sha(p),'bytes':p.stat().st_size}for p in sorted(files)]}
         manifest.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         folder=(output/release_name).resolve()

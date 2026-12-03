@@ -1,8 +1,10 @@
 # Currency Studio
 
-> Development branch based on main 1.15. The standalone renderer-reserve
-> experiment is documented in [RESERVE-BENCHMARK](docs/RESERVE-BENCHMARK.md).
-> The published release information below remains unchanged.
+> **Development branch: 1.16.0-dev, based on main 1.15.**
+> [Automatic build-time pile reserves](docs/AUTO-RESERVE.md) use exactly the
+> enabled denomination count, up to 64. The editor includes the
+> [measured performance guide](docs/RESERVE-BENCHMARK-RESULTS.md).
+> The published release information below still describes 1.15.
 
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
 Created by **Crazy Metal with Codex/GPT**.

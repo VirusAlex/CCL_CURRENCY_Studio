@@ -25,10 +25,10 @@ class GameStudioMixin:
    self.installed_tree.heading(name,text=title);self.installed_tree.column(name,width=width,stretch=True)
   self.installed_tree.pack(fill='both',expand=True,pady=10)
   ttk.Label(self.game_tab,text='Deployment replaces Currency Framework as a complete set, including obsolete native containers.\nClean mod removes only this framework from the game. Backups are kept beside the editor.\nOther mods, game saves, projects and image sets are preserved.',style='Muted.TLabel',wraplength=770).pack(anchor='w')
-  options=ttk.Frame(self.build_tab);options.grid(row=7,column=0,columnspan=3,sticky='w',pady=6)
+  options=ttk.Frame(self.build_content);options.grid(row=5,column=0,columnspan=2,sticky='w',pady=6)
   ttk.Checkbutton(options,text='Export ZIP with build',variable=self.export_zip,command=self.save_game_settings).pack(side='left')
   ttk.Checkbutton(options,text='Install automatically after build',variable=self.auto_install,command=self.save_game_settings).pack(side='left',padx=16)
-  actions=ttk.Frame(self.build_tab);actions.grid(row=8,column=0,columnspan=3,sticky='w')
+  actions=ttk.Frame(self.build_content);actions.grid(row=6,column=0,columnspan=2,sticky='w')
   for label,command in(('Install latest build',self.install_latest),('Export latest folder as ZIP...',self.export_latest)):
    b=ttk.Button(actions,text=label,command=lambda c=command:self.guarded(c));b.pack(side='left',padx=(0,8));self.game_buttons.append(b)
   self.refresh_installed()
