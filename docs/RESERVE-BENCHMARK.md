@@ -29,19 +29,24 @@ lights and an owned plain camera rotator are used. Real wall time from the nativ
 GetRealTimeSeconds is sampled once per game frame. Warmup, state generation,
 validation, garbage collection and screenshots are outside the sample intervals.
 
-Per run: 10 s empty-scene warmup + 8 s baseline; construct sixteen piles;
+Per run: 10 s warmup + 8 s baseline before adding the test piles; construct sixteen piles;
 15 s warmup + 20 s visible; hide Niagara components, 3 s settle + 8 s hidden;
 restore visibility, capture, return to menu and exit normally. Hidden component
 visibility is a control, not proof that every simulation task stops. Native CSV
 profiler outputs are supplemental when available; wall-frame intervals do not
-establish separate CPU/GPU timings.
+establish separate CPU/GPU timings. The baseline keeps the same loaded private
+Slot3 profile; it means no added RBT piles, not an otherwise empty Unreal world.
 
 There are two repetitions per reserve: ascending sizes in round one, descending
 in round two. Each run starts a separate process using the established private
 installation and copied Slot3 test profile. No actual player saves are used.
 The adapted runner removes CF/NewCurrency/NewBanknotes namespaces only from the
 private fixture and restores them in finally. ModsFolderPath loads only the probe
-and shared helpers. The runner retains its memory watchdog and time limit.
+and shared helpers. The runner retains a time limit and a 24GiB per-process memory
+watchdog on the 64GB test host. The original 8GiB limit stopped the first reserve128
+construction attempt; it is retained and excluded. The limit was then increased
+to 16GiB and 24GiB for larger reserves. Completed runs below those limits do not
+change their probe, settings or timing workload when the threshold is raised.
 
 ## Reproduce on the local modding workspace
 

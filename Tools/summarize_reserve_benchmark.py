@@ -40,7 +40,9 @@ for row in rows:
     groups.setdefault(row['capacity'], []).append(row)
 if not a.partial:
     assert set(groups) == {8, 16, 64, 128, 256, 512}
-    assert all({row['repetition'] for row in group} == {1, 2} for group in groups.values())
+    assert all(len(group) == 2 and {row['repetition'] for row in group} == {1, 2} for group in groups.values())
+    assert len({json.dumps(row['runtime_sha256'], sort_keys=True) for row in rows}) == 1, 'Runtime differs between runs'
+    assert len({json.dumps(row['probe_sha256'], sort_keys=True) for row in rows}) == 1, 'Probe differs between runs'
 summary = []
 for capacity, group in sorted(groups.items()):
     pooled = {}
@@ -58,13 +60,16 @@ for capacity, group in sorted(groups.items()):
         visible_p95_runs=[row['measurements']['visible']['p95_ms'] for row in group],
         max_private_gib=max(row['max_private_bytes'] for row in group)/1024**3,
         renderer_counts=plan['variants'][str(capacity)]['renderer_counts']))
-report = dict(complete=not a.partial, baseline_asset_match=matched, summary=summary,
+hardware_path = root / 'Executions/hardware.json'
+hardware = json.loads(hardware_path.read_text(encoding='utf-8-sig')) if hardware_path.exists() else {}
+report = dict(complete=not a.partial, baseline_asset_match=matched, summary=summary, hardware=hardware,
+              excluded_attempts=[row for row in executions if row.get('exit_code') != 0],
               method=dict(denominations=8, piles=16, bills_per_pile=30000, total_bills=480000,
               visible_seconds=20, baseline_seconds=8, hidden_seconds=8,
               visible_warmup_seconds=15, resolution='1280x720', rhi='d3d11',
               cap_and_vsync=False, order='ascending first round, descending second round',
               timing='native GetRealTimeSeconds sampled each game frame; no GPU breakdown assumed',
-              pilot_included=False), runs=rows)
+              pilot_included=False, native_visual_indices_per_pile=7500), runs=rows)
 (root / 'summary.json').write_text(json.dumps(report, indent=2))
 lines = ['# Standalone renderer reserve benchmark', '',
     '16 native piles × 30,000 bills; eight generated denominations, 3,750 of each per pile.',
@@ -77,11 +82,33 @@ for row in summary:
     fpsruns = ', '.join(f'{v:.1f}' for v in row['visible_fps_runs'])
     lines.append(f'| {row["capacity"]} | {row["runs"]} | {v["fps"]:.1f} | {fpsruns} | {v["mean_ms"]:.3f} | {v["p95_ms"]:.3f} | {v["p99_ms"]:.3f} | {row["phases"]["baseline"]["fps"]:.1f} | {row["phases"]["hidden"]["fps"]:.1f} | {row["max_private_gib"]:.2f} |')
 lines += ['', 'Warmup and generation are excluded from the sample. Hidden means Niagara component visibility is off; it does not establish that all simulation work stops.',
-    'Frame times are end-to-end game-frame wall intervals, not isolated GPU or renderer timings. Two repetitions expose run-to-run variation but are not a broad hardware study.',
+    'Frame times are end-to-end game-frame wall intervals, not isolated GPU or renderer timings. Two repetitions expose run-to-run variation but are not a broad hardware study. Baseline means before adding the test piles; the same private Slot3 world remains loaded.',
     'This tests stationary rendered piles, not T3 feeding or all possible money mixtures. All 480,000 states and all eight rendered denomination indices are validated before and after visible sampling.',
     'Initial pilots are excluded. Native CSV profiler outputs, when available, are supplemental; their absence does not turn wall-frame timing into GPU timing.', '',
     '## Retained runs', '']
 for row in rows:
     lines.append(f'- Reserve {row["capacity"]}, round {row["repetition"]}: `{Path(row["run"]).name}`; clean exit 0.')
-(root / 'RESULTS.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+lines += ['', '## Hardware and excluded attempts', '',
+    'Host: Intel Core i7-14700KF, NVIDIA GeForce RTX 4070 Ti, 64GB installed RAM; see retained hardware.json for the captured system data.',
+    'Construction attempts stopped by a memory watchdog are retained and excluded. The final large-reserve runner uses a 24 GiB process limit on the 64 GB host. A guard threshold changes cancellation only; completed runs below the threshold retain the same probe and sample workload.',
+    'The normal native 7,500-index visual representation is retained for each 30,000-state pile. This is not a claim that 480,000 separate physical bill actors or meshes were spawned.', '']
+if not a.partial:
+    by_capacity = {row['capacity']: row for row in summary}
+    gain = by_capacity[8]['phases']['visible']['fps'] / by_capacity[64]['phases']['visible']['fps']
+    reduction = 100 * (1 - by_capacity[8]['phases']['visible']['mean_ms'] / by_capacity[64]['phases']['visible']['mean_ms'])
+    lines += ['## Conclusion', '',
+        f'For this eight-denomination / sixteen-pile workload, reserve 8 produced {gain:.2f}× the measured FPS of reserve 64, with {reduction:.1f}% lower mean frame time.',
+        'The repeated differences are much larger than run-to-run variation. The earlier expectation that unused reserve slots would have little cost is not supported for this heavy scene.',
+        'This supports evaluating package-time reserve sizing for the denominations actually included. It does not require per-pile Lua selection, and does not justify choosing 8 for a package containing more than 8 slots.',
+        'This is a stationary-pile result on one host at one resolution, not a promise of the same gain in normal play or T3 feeding. No production capacity/runtime was changed.', '']
+document = '\n'.join(lines).rstrip() + '\n'
+(root / 'RESULTS.md').write_text(document, encoding='utf-8')
+if not a.partial:
+    (DEV / 'docs/RESERVE-BENCHMARK-RESULTS.md').write_text(document, encoding='utf-8')
+with (root / 'summary.csv').open('w', newline='', encoding='utf-8') as file:
+    writer = csv.writer(file)
+    writer.writerow(['capacity', 'runs', 'visible_fps', 'visible_mean_ms', 'visible_p95_ms', 'visible_p99_ms', 'baseline_fps', 'hidden_fps', 'peak_private_gib'])
+    for row in summary:
+        v = row['phases']['visible']
+        writer.writerow([row['capacity'], row['runs'], v['fps'], v['mean_ms'], v['p95_ms'], v['p99_ms'], row['phases']['baseline']['fps'], row['phases']['hidden']['fps'], row['max_private_gib']])
 print('\n'.join(lines[:15]))

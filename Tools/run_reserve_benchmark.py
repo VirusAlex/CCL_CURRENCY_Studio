@@ -91,6 +91,10 @@ stage = r'''
 '''
 code = code.replace(anchor, stage + '\n' + anchor, 1)
 code = code.replace("if($Probe -eq 'currency-t3-feed-probe.lua'){", "if($Probe -eq 'pile-reserve-probe.lua'){")
+# Sixteen 30k piles exceed the older single-pile probe's 8GiB guard transiently.
+# Large reserves also increase committed renderer memory. The host has 64GB RAM;
+# retain a bounded 24GiB process limit for the 512-slot case, not an unlimited run.
+code = code.replace('-gt 8GB', '-gt 24GB').replace('8 GB private memory', '24 GB private memory')
 runner = tools / 'Test-ReserveBenchmark.ps1'
 if runner.exists():
     shutil.copy2(runner, history / runner.name)
