@@ -1,5 +1,9 @@
 # Currency Studio
 
+> Development branch based on main 1.15. The standalone renderer-reserve
+> experiment is documented in [RESERVE-BENCHMARK](docs/RESERVE-BENCHMARK.md).
+> The published release information below remains unchanged.
+
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
 Created by **Crazy Metal with Codex/GPT**.
 
