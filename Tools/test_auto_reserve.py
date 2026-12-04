@@ -116,7 +116,7 @@ assert all(pile_budget.estimate(n)['fps'] >= pile_budget.estimate(n+1)['fps'] fo
 assert 'maximum 64' in pile_budget.preview(65)[0]
 provenance = json.loads((ROOT / 'release-provenance.json').read_text())
 for name, digest in provenance['runtime_sha256'].items():
-    assert sha(ROOT / name) == digest, 'Game Lua runtime must stay unchanged'
+    assert sha(ROOT / name) == digest, 'Game Lua runtime must match the release provenance'
 
 ui = {}
 if a.ui:
@@ -164,7 +164,7 @@ for name, data, source in (('Eight', eight, core), ('Expanded-Twelve', expanded,
     file.write_text(json.dumps(data, indent=2))
     records[name]['project'] = str(file)
 report = dict(result='PASS', run=str(run), cases=records, ui=ui, exact_reserve=True,
-              small_base_expands=True, merged_imports=True, maximum=64, Lua_unchanged=True,
+              small_base_expands=True, merged_imports=True, maximum=64, runtime_matches_provenance=True,
               preserved_115=preserved)
 (run / 'result.json').write_text(json.dumps(report, indent=2))
 (ROOT / 'Build/latest-auto-reserve-test.json').write_text(json.dumps(report, indent=2))

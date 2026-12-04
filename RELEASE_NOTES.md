@@ -1,38 +1,30 @@
-# Currency Studio 1.16.0 Beta
+# Currency Studio 1.16.1 Beta
 
-Changes since **1.15.0 Beta**. Includes the unchanged Framework **0.9.0-alpha** Lua runtime.
+Changes since **1.16.0 Beta**. Includes Framework **0.9.1-alpha**.
 
-## Automatic pile reserve
+- Fixed empty incoming containers when accepting Studio-generated story quests
+  that were already waiting on the phone before saving and restarting the game.
+- Restores missing shipment generators from the saved currency, amount,
+  denomination and incoming-container type before accepting the offer, including
+  immediate acceptance after loading. Quest IDs, goals and progress are retained.
+- Keeps the native money-generation pipeline and the 5–15% genuine-money buffer.
+  A broken saved offer can receive a newly randomized bill mix when restored.
+- Active/completed quests are not issued money again. An empty container already
+  delivered before this update is not retroactively filled.
 
-- Builds now use exactly the enabled denomination count, from 1 to 64, instead
-  of always reserving 64. Counts include selected base/new content and authored
-  native-currency artwork; regular/collectible variants of one value share a slot.
-- Imported packages can grow or shrink when rebuilt. Excluded banknotes do not
-  consume slots. The maximum remains 64; no runtime pile scanning is added.
-- Matching native resources for loose piles, pack piles and the dryer are
-  selected once at build time. Rebuild and reinstall your complete package to
-  apply the new reserve to an existing currency pack.
+## Upgrade
 
-## Build-page performance guide
+Extract the complete updated Studio folder. Open your existing project or
+installed package, rebuild it, and install the rebuilt package through Studio
+with the game closed. This updates the shared runtime for your enabled currencies.
+No manual Lua editing or recreating your currencies/artwork is required.
 
-- Shows the current reserve, benchmark reference FPS and estimated difference
-  from the 8-slot reference, with full conditions and a detailed table.
-- Two runs per size used 16 stationary piles of 30,000 bills and eight active
-  denominations, at 1280x720 DX11 on an i7-14700KF / RTX 4070 Ti.
-  Measured means: 8 slots 113.1 FPS; 16 slots 95.9; 64 slots 50.3.
-- Intermediate estimates interpolate frame time. Below eight slots there is no
-  direct measurement. Results are a heavy-scene reference, not guaranteed FPS.
+## Verification
 
-## Verification and compatibility
-
-- Focused source/UI checks cover exact reserves, exclusions, import expansion,
-  ZIP merging, ordinary/collectible sharing, native artwork and the 64-slot limit.
-- The compiled standalone app is checked with external Python blocked and its
-  source resource folders hidden, including builds with 8/12/native-8 slots.
-- Prior focused native validation confirmed 12 slots, 36/24/12 added renderers
-  for loose piles/pack piles/dryer, 96 material bindings and all 12 visual indices.
-- All 13 runtime Lua files remain byte-identical to 1.15. The game's three pile
-  emitters, T3 controls and collectible behavior are unchanged. No external core
-  is required. No full automated game release suite was rerun for this release.
-- Same portable standalone layout: one actual top-level editor EXE, adjacent DLLs,
-  Documents and CashStudioData/App. No startup self-extraction or appended archive.
+The bug was reproduced in an isolated copy of an authorized saved game: a saved
+UAH offer produced an empty container while a fresh offer produced money.
+Focused checks passed after saving, closing the process, reloading and accepting
+immediately via native StartQuest. A 120,000 UAH goal received 128,688 genuine UAH
+after restart and 126,367 on immediate acceptance. The original save was unchanged.
+No full automated game suite was run. Pile reserves, T3 controls and native assets
+are unchanged; only CFStory.lua changes among the 13 runtime Lua files.

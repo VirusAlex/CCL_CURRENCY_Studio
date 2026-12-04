@@ -2,9 +2,9 @@
 
 The builder regenerates the three native pile/dryer resource containers using
 exactly the number of enabled denomination identities in the final package,
-with a hard maximum of64. This is a one-time authoring operation. The13 game Lua
-files remain byte-identical to main1.15: no per-pile scanning, backend selection,
-counter control changes or external currency-mod dependency is introduced.
+with a hard maximum of64. This is a one-time authoring operation. Reserve selection adds no per-pile scanning, backend selection, counter-control
+changes or external currency-mod dependency. Version 1.16.1 separately fixes
+saved story shipments in CFStory.lua; the pile runtime is unchanged.
 
 ## Counting and imports
 
