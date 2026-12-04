@@ -113,6 +113,47 @@ function S.repairShipment(q)
   end
  end)
 end
+local function brokenShipment(q)
+ if q.Info.StartingObjects:GetArrayNum()==0 then return true end
+ local broken=false
+ local function inspect(g)
+  if not U.valid(g)then broken=true;return end
+  if g:IsA(A.load('/Script/CashCleanerSim.CompositionGenerator_Universal'))then each(g.CompositionGenerators,inspect)end
+ end
+ each(q.Info.StartingObjects,function(request)
+  if request.CompositionGenerators:GetArrayNum()==0 then broken=true end
+  each(request.CompositionGenerators,inspect)
+ end)
+ return broken
+end
+function S.restoreShipment(world,q)
+ -- Only unaccepted offers can be repaired automatically. Never reissue money
+ -- for active/completed quests whose delivery has already happened.
+ if not U.valid(q)or q:GetState()~=0 or not brokenShipment(q)then return false end
+ local tag=savedTag(q.Info);if not tag then return false end
+ for _,chain in ipairs(S.chains)do for _,chapter in ipairs(chain.chapters)do if chapter.tag==tag then
+  if chapter.generation~='native'then return false end
+  local c={};for key,value in pairs(chapter)do c[key]=value end
+  local objective=q.Objectives[1]
+  assert(U.tagName(objective.DesiredMoneyCurrency)==chain.pack.tag,'Saved story currency changed')
+  c.value=objective.DesiredMoneyValueV2.Value;c.denomination=''
+  each(objective.ValidationRules,function(name)
+   local rule=require('CFQuests').rules[U.name(name):lower()]
+   if rule and rule.p==chain.pack then
+    c.rule=U.name(name);c.denomination=rule.d and rule.d.tag or''
+    if rule.kind=='packs'then c.kind='packs'elseif rule.kind=='blocks'then c.plastic_block=true end
+   end
+  end)
+  if q.Info.StartingObjects:GetArrayNum()>0 then
+   local path=H.GetKismetSystemLibrary():Conv_SoftClassReferenceToString(q.Info.StartingObjects[1].objectClass):ToString()
+   c.delivery_container=path:match('/(BP_[%w_]+)%.')or c.delivery_container
+  end
+  require('CFStoryNative').generate(world,q,chain.pack,c)
+  U.log('Restored saved story shipment without changing quest/progress: '..chapter.reference)
+  return true
+ end end end
+ return false
+end
 function S.reconcile(world)
  if busy or #S.chains==0 then return end
  local subs=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary');local quests=subs:GetWorldSubsystem(world,A.load('/Script/CashCleanerSim.QuestSubsystem'))
@@ -121,7 +162,7 @@ function S.reconcile(world)
  busy=true;local ok,err=xpcall(function()
   local states={};quests.FinishedQuests:ForEach(function(_,v)local tag=savedTag(U.unwrap(v).QuestInfo);if tag then states[tag]='finished'end end)
   for _,array in ipairs({quests.ActiveQuests,quests.AvailableQuests})do each(array,function(q)if U.valid(q)then local tag=savedTag(q.Info);if tag then
-   states[tag]='existing';S.repairShipment(q)
+   states[tag]='existing';S.repairShipment(q);S.restoreShipment(world,q)
    -- Repair old saved pack contracts without replacing the quest or progress.
    for _,chain in ipairs(S.chains)do for _,chapter in ipairs(chain.chapters)do if chapter.tag==tag then
     q.Info.bReputationLevelRequirementSet=chapter.reputation_level_required~=false
@@ -153,6 +194,12 @@ function S.install()
  end end
  S.ready=true
  if #S.chains>0 then
+  -- StartQuest is a native function: repair before it consumes a saved offer.
+  -- This also covers immediate acceptance before the periodic reconcile/UI.
+  A.hook('/Script/CashCleanerSim.QuestSubsystem:StartQuest',function(context,id)
+   local subsystem=U.unwrap(context);local q=subsystem:FindQuestById(U.unwrap(id))
+   if U.valid(q)and S.owned(q)then S.restoreShipment(subsystem:GetWorld(),q)end
+  end)
   local pin='/Game/Core/UI/Smartphone/Applications/DarkNET/W_DarkNET_LocationPin.W_DarkNET_LocationPin_C'
   A.load(pin)
   A.hook(pin..':UpdateState',function(context)
@@ -179,7 +226,10 @@ function S.install()
    local subsystem=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary'):GetWorldSubsystem(widget,A.load('/Script/CashCleanerSim.QuestSubsystem'))
    if not U.valid(subsystem)then return end
    local q=subsystem:FindQuestById(U.unwrap(id))
-   if U.valid(q)then local title=S.title(q.Info);if title and U.valid(widget.OrderName)then widget.OrderName:SetText(title)end end
+   if U.valid(q)then
+    S.restoreShipment(widget:GetWorld(),q)
+    local title=S.title(q.Info);if title and U.valid(widget.OrderName)then widget.OrderName:SetText(title)end
+   end
   end)
   RegisterLoadMapPostHook(function(_,world)
    world=U.unwrap(world);if U.valid(world)then local subs=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary'):GetWorldSubsystem(world,A.load('/Script/CashCleanerSim.QuestSubsystem'));if U.valid(subs)then S.prepare(subs)end end

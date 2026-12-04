@@ -13,7 +13,11 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'Source/AuthorTools/Studio'))
 from studio_version import VERSION
 from studio_folder_layout import overlay_bytes
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);a=p.parse_args()
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--story-reload-proof',type=Path);a=p.parse_args()
+if a.story_reload_proof:
+ proof=json.loads(a.story_reload_proof.read_text())
+ assert proof['result']=='PASS'and proof['original_unchanged']
+ assert proof['fixed_runtime_sha256']=={f.name:hashlib.sha256(f.read_bytes()).hexdigest()for f in(ROOT/'Source/Scripts').glob('*.lua')}
 output=a.output.resolve();output.mkdir(parents=True,exist_ok=True)
 build=json.loads((ROOT/'Build/latest-standalone.json').read_text())
 proofs=[json.loads((ROOT/'Build'/name).read_text())for name in('latest-auto-reserve-test.json','latest-auto-reserve-native.json','latest-auto-reserve-exe.json')]
@@ -36,6 +40,7 @@ for file in source.iterdir():
   shutil.copy2(file,target/file.name)
 shutil.copytree(source/'CashStudioData/App',target/'CashStudioData/App')
 shutil.copytree(source/'Documents',target/'Documents')
+shutil.copy2(ROOT/'RELEASE_NOTES.md',target/'Documents/RELEASE_NOTES.md')
 shutil.copy2(ROOT/'docs/AUTO-RESERVE.md',target/'Documents/AUTO-RESERVE.md')
 shutil.copy2(ROOT/'docs/RESERVE-BENCHMARK-RESULTS.md',target/'Documents/PILE-BENCHMARK.md')
 assert overlay_bytes(target/'CurrencyStudio.exe')==0
@@ -58,6 +63,9 @@ report=dict(result='PASS',development=build['development'],version=VERSION,sourc
  folder=str(target),zip=str(archive),zip_sha256=sha(archive),exe_sha256=sha(target/'CurrencyStudio.exe'),
  one_main_exe=True,overlay_bytes=0,variant_count=64,checks=['source-and-UI','native-12-slot','compiled-hermetic-build'],
  files=files)
+if a.story_reload_proof:
+ report['checks']=['source-and-UI','historical-native-reserve-assets','saved-story-cold-reload-and-accept','compiled-runtime-payload-hashes']
+ report['story_reload_native']=True
 (output/(name+'-SHA256SUMS.txt')).write_text(sha(archive)+'  '+archive.name+'\n'+sha(target/'CurrencyStudio.exe')+'  '+name+'/CurrencyStudio.exe\n')
 (ROOT/'Build/latest-auto-reserve-export.json').write_text(json.dumps(report,indent=2))
 print(json.dumps({k:v for k,v in report.items()if k!='files'},indent=2))

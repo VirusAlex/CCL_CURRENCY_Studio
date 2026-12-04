@@ -1,22 +1,24 @@
-# Nexus Mods source review — 1.16.0-beta
+# Nexus Mods source review — 1.16.1-beta
 
 Creator: **Crazy Metal with Codex/GPT**.
 
-- Exact source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.16.0-beta
+- Source tag intended for this release: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.16.1-beta
 - Build instructions: [README.md](README.md).
-- Changes since 1.15: [RELEASE_NOTES.md](RELEASE_NOTES.md).
-- Archive: `CurrencyStudio-1.16.0-beta-Standalone.zip` (27,885,745 bytes).
-- ZIP SHA-256: `a922dada9eefcbe7f8be08efe3826ea0358f1c481663bc7d15de26b0fd8ea163`.
-- EXE SHA-256: `cc9f3f1b78ba344aaa7467bd2aa57cbe634b71af5aae3ab7c7a52be5611bd46c`.
+- Changes since 1.16.0: [RELEASE_NOTES.md](RELEASE_NOTES.md).
+- Archive: `CurrencyStudio-1.16.1-beta-Standalone.zip` (27,887,587 bytes).
+- ZIP SHA-256: `e1f8759afe1a8b78bd98f203d3903f5accc4c45d25ea35c1a308efe0473aa1c9`.
+- EXE SHA-256: `8eee990e4e79ede4039dfe4741df300962565f3b71f42164d08a9f7e2f574cc0`.
 - Application: 22 readable Python modules, compiled with Nuitka.
-- Runtime: 13 Lua files, Framework 0.9.0-alpha; unchanged from 1.15.
+- Runtime: 13 Lua files, Framework 0.9.1-alpha; only CFStory.lua changes from 1.16.0.
 
 ## Changes for this review
 
-Build-time native reserve selection (1-64) and a Build-page benchmark reference.
-The 64 variants are ordinary non-executable Unreal resource files, hash-bound in
-release-provenance.json. No additional runtime Lua processing or external mod
-dependency is introduced. Original pile emitter structure is retained.
+Repairs missing generation objects on saved, unaccepted story offers. The native
+random-quest generator still prepares the money; no per-bill processing loop or
+new network behavior is added. Repairs run on reconciliation, details display
+and before native StartQuest. Active/completed deliveries are not reissued.
+The editor embeds the updated, hash-verified empty core. No player saves are
+included in the source or distribution. Native visual inputs remain unchanged.
 
 ## Distribution and build
 

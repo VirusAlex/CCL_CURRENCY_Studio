@@ -1,5 +1,12 @@
 # Currency Studio
 
+## 1.16.1 Beta — saved story deliveries
+
+After updating Studio, open your existing project/installed package, rebuild it
+and install it through Studio with the game closed. Saved story offers waiting
+on your phone can then restore their money after restarting. Their IDs, goals
+and progress are retained. Already delivered empty containers are not refilled.
+
 ## 1.16 Beta — automatic pile reserve
 
 The build uses exactly the enabled denomination count for its native pile reserve,
