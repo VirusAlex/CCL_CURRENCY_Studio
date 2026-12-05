@@ -55,11 +55,10 @@ See [RELEASE_NOTES.md](RELEASE_NOTES.md) for upgrade steps and
   with backups and rollback. Game installation is explicitly selected in Settings.
 
 The embedded Currency Framework core is **0.9.1-alpha**, with an automatic reserve of 1-64 distinct authored denomination values, selected once during each package build. Collectible variants share their denomination slot.
-Unchanged native notes do not consume those slots. **New Banknotes is a separate,
-optional mod**, not bundled here. Its denominations are discovered at game startup
-and remain in the same T3 currency. A project reskin takes priority for the same
-value. Generated frames include the stock set plus denominations authored in the
-project; unrelated third-party additions are not automatically added to that frame.
+Unchanged native notes do not consume those slots. Additional denominations of
+stock currencies remain in their existing T3 currency. Project artwork takes
+priority for the same value. Generated frames include the stock set plus
+denominations authored in the project.
 
 ## Quick use
 
