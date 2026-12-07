@@ -1,5 +1,18 @@
 # Currency Studio
 
+## 1.16.2 Beta — collectible preview
+
+Rebuild/install your package with the updated Studio, load a game and press
+Ctrl+F7 to spawn one genuine note of each enabled collectible variant. This is
+a manual test shortcut that creates real money. Ctrl+F8/Ctrl+F9 are unchanged.
+
+## 1.16.1 Beta — saved story deliveries
+
+After updating Studio, open your existing project/installed package, rebuild it
+and install it through Studio with the game closed. Saved story offers waiting
+on your phone can then restore their money after restarting. Their IDs, goals
+and progress are retained. Already delivered empty containers are not refilled.
+
 ## 1.16 Beta — automatic pile reserve
 
 The build uses exactly the enabled denomination count for its native pile reserve,

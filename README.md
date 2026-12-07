@@ -3,10 +3,10 @@
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
 Created by **Crazy Metal with Codex/GPT**.
 
-**Current version: 1.16.0 Beta — Windows x64 standalone folder.**
+**Current version: 1.16.2 Beta — Windows x64 standalone folder.**
 
-[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.16.0-beta)
-and choose **CurrencyStudio-1.16.0-beta-Standalone.zip** under Assets.
+[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.16.2-beta)
+and choose **CurrencyStudio-1.16.2-beta-Standalone.zip** under Assets.
 The automatically generated **Source code** archives are for building the program,
 not for running it. Python is not required for the ready-to-use release.
 
@@ -32,16 +32,15 @@ Use a fresh folder for the new release rather than mixing different distribution
 
 Public beta: bugs may occur. Back up your game saves.
 
-## Changes in 1.16.0 Beta
+## Changes in 1.16.2 Beta
 
-- Native pile reserves now match the enabled denomination count, up to 64.
-- Existing packages can expand or shrink when rebuilt; excluded notes use no slots.
-- Build folder shows a measured performance reference and the full benchmark table.
-- The game Lua runtime and three native pile emitters remain unchanged.
+- Ctrl+F7 manually spawns genuine collectible preview notes from enabled currencies.
+- Ordinary and collectible versions of the same value keep their own artwork.
+- Retains the saved-story delivery fix and existing Ctrl+F8 / Ctrl+F9 previews.
+- Rebuild/install your currency package through the updated Studio to get the shortcut.
 
-See [CHANGELOG.md](CHANGELOG.md), [automatic reserves](docs/AUTO-RESERVE.md),
-[benchmark results](docs/RESERVE-BENCHMARK-RESULTS.md) and
-[NEXUS_REVIEW.md](NEXUS_REVIEW.md) for artifact hashes and build instructions.
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for upgrade instructions and
+[NEXUS_REVIEW.md](NEXUS_REVIEW.md) for source review and submitted hashes.
 
 ## What it does
 
@@ -55,12 +54,11 @@ See [CHANGELOG.md](CHANGELOG.md), [automatic reserves](docs/AUTO-RESERVE.md),
 - Shows installed currencies, deploys complete packages and cleans the framework,
   with backups and rollback. Game installation is explicitly selected in Settings.
 
-The embedded Currency Framework core is **0.9.0-alpha**, with an automatic reserve of 1-64 distinct authored denomination values, selected once during each package build. Collectible variants share their denomination slot.
-Unchanged native notes do not consume those slots. **New Banknotes is a separate,
-optional mod**, not bundled here. Its denominations are discovered at game startup
-and remain in the same T3 currency. A project reskin takes priority for the same
-value. Generated frames include the stock set plus denominations authored in the
-project; unrelated third-party additions are not automatically added to that frame.
+The embedded Currency Framework core is **0.9.2-alpha**, with an automatic reserve of 1-64 distinct authored denomination values, selected once during each package build. Collectible variants share their denomination slot.
+Unchanged native notes do not consume those slots. Additional denominations of
+stock currencies remain in their existing T3 currency. Project artwork takes
+priority for the same value. Generated frames include the stock set plus
+denominations authored in the project.
 
 ## Quick use
 
@@ -87,7 +85,7 @@ caches are not part of this repository.
 [NEXUS_REVIEW.md](NEXUS_REVIEW.md) documents the submitted artifact, its hashes
 and file/process behavior. [VALIDATION.md](VALIDATION.md) and
 [validation-summary.json](validation-summary.json) record the checks performed.
-Tag `v1.16.0-beta` identifies the release source snapshot.
+Tag `v1.16.2-beta` identifies the release source snapshot.
 [release-provenance.json](release-provenance.json) binds source and resource inputs
 to that release by SHA-256. Earlier releases retain their original tags.
 
@@ -154,11 +152,11 @@ modified by resource preparation or application compilation.
 ```
 
 Output: `Build/standalone/CurrencyStudio/CurrencyStudio.exe`. Keep the entire
-`CurrencyStudio` folder together. This is the mode used for release 1.16.0. All libraries
+`CurrencyStudio` folder together. This is the mode used for release 1.16.2. All libraries
 and data remain inspectable. CashStudioData stays inside the distribution,
 beside CurrencyStudio.exe. The core is a directory, not an embedded/nested ZIP.
 
-### Optional onefile build (not the 1.16.0 distribution)
+### Optional onefile build (not the 1.16.2 distribution)
 
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode onefile
@@ -185,7 +183,7 @@ After preparing the resources:
 .\.venv\Scripts\python.exe -B Tools/test_review_source.py
 .\.venv\Scripts\python.exe -B Tools/test_auto_reserve.py --ui
 .\.venv\Scripts\python.exe -B Tools/test_auto_reserve_exe.py
-# Onefile is optional and is not the published 1.16.0 format.
+# Onefile is optional and is not the published 1.16.2 format.
 .\.venv\Scripts\python.exe -B Tools/audit_repository.py
 ```
 

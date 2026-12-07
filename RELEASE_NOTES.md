@@ -1,38 +1,33 @@
-# Currency Studio 1.16.0 Beta
+# Currency Studio 1.16.2 Beta
 
-Changes since **1.15.0 Beta**. Includes the unchanged Framework **0.9.0-alpha** Lua runtime.
+Changes since **1.16.1 Beta**. Includes Framework **0.9.2-alpha**.
 
-## Automatic pile reserve
+- Added **Ctrl+F7**: spawn one genuine collectible banknote for every authored
+  collectible variant across enabled currencies. Useful for checking rare artwork
+  and collection-frame compatibility. Regular notes of the same value are skipped.
+- Spawning is manual and requires a loaded game. Nothing is spawned at startup.
+  With no collectible variants enabled, the shortcut only reports that fact.
+- Existing Ctrl+F8 genuine / Ctrl+F9 counterfeit preview shortcuts are unchanged.
+- Retains the 1.16.1 fix for empty saved story-quest deliveries. No changes to
+  money-processing machinery, quests, pile reserves or currency-provider dependencies.
+- Merged [PR #2](https://github.com/ekibanu4/CCL_CURRENCY_Studio/pull/2)
+  by **chri1852**. Corrected stale release metadata from the contribution rather
+  than reverting the current release/version/hash records.
 
-- Builds now use exactly the enabled denomination count, from 1 to 64, instead
-  of always reserving 64. Counts include selected base/new content and authored
-  native-currency artwork; regular/collectible variants of one value share a slot.
-- Imported packages can grow or shrink when rebuilt. Excluded banknotes do not
-  consume slots. The maximum remains 64; no runtime pile scanning is added.
-- Matching native resources for loose piles, pack piles and the dryer are
-  selected once at build time. Rebuild and reinstall your complete package to
-  apply the new reserve to an existing currency pack.
+## Upgrade
 
-## Build-page performance guide
+Extract the complete updated Studio folder. Open your existing project or installed
+package, rebuild it, and install it through Studio with the game closed. Then load
+your game and press Ctrl+F7 only when you want collectible preview notes. This
+shortcut creates real banknotes; use a test save if you do not want preview money
+in your normal game. Currencies and artwork do not need to be recreated.
 
-- Shows the current reserve, benchmark reference FPS and estimated difference
-  from the 8-slot reference, with full conditions and a detailed table.
-- Two runs per size used 16 stationary piles of 30,000 bills and eight active
-  denominations, at 1280x720 DX11 on an i7-14700KF / RTX 4070 Ti.
-  Measured means: 8 slots 113.1 FPS; 16 slots 95.9; 64 slots 50.3.
-- Intermediate estimates interpolate frame time. Below eight slots there is no
-  direct measurement. Results are a heavy-scene reference, not guaranteed FPS.
+## Verification
 
-## Verification and compatibility
-
-- Focused source/UI checks cover exact reserves, exclusions, import expansion,
-  ZIP merging, ordinary/collectible sharing, native artwork and the 64-slot limit.
-- The compiled standalone app is checked with external Python blocked and its
-  source resource folders hidden, including builds with 8/12/native-8 slots.
-- Prior focused native validation confirmed 12 slots, 36/24/12 added renderers
-  for loose piles/pack piles/dryer, 96 material bindings and all 12 visual indices.
-- All 13 runtime Lua files remain byte-identical to 1.15. The game's three pile
-  emitters, T3 controls and collectible behavior are unchanged. No external core
-  is required. No full automated game release suite was rerun for this release.
-- Same portable standalone layout: one actual top-level editor EXE, adjacent DLLs,
-  Documents and CashStudioData/App. No startup self-extraction or appended archive.
+Focused Lua contracts cover empty/multiple currencies, ordinary and rare variants
+sharing a value, genuine-only output, placement, manual key binding, unloaded game
+and unready registry, plus unchanged F8/F9 behavior. The private native check
+verifies real collectible tags, exact variant identity, genuine status and rare
+texture for two same-value collectible variants from two copied currency packs.
+The actual EXE and source/package checks are recorded in VALIDATION.md. The story
+fix remains byte-identical to 1.16.1; no new full game suite was run.

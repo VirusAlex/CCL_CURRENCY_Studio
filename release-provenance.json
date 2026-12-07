@@ -1,18 +1,18 @@
 {
-  "version": "1.16.0-beta",
+  "version": "1.16.2-beta",
   "distribution_mode": "standalone",
   "layout": "single-main-exe",
-  "runtime_version": "0.9.0-alpha",
-  "release_archive": "CurrencyStudio-1.16.0-beta-Standalone.zip",
+  "runtime_version": "0.9.2-alpha",
+  "release_archive": "CurrencyStudio-1.16.2-beta-Standalone.zip",
   "original_core_sha256": "b1b74273698dfaadf81905b1fa043008642752aea03bbe63ff01844ecae6e6fb",
   "source_sha256": {
     "Source/AuthorTools/Studio/banknotes.py": "812f0a7bec49f545440276be158cac040d377a6e5259ebfe758964c318e246ac",
     "Source/AuthorTools/Studio/base_edit.py": "906e60909fe16df63f19e16cbfeca93047c9efc13205b34be40be5454e54abae",
-    "Source/AuthorTools/Studio/build_tools.py": "8ea7b3e8d0684260f2246d5456f937b884854ab180fc1a3442a3e6500911e551",
     "Source/AuthorTools/Studio/builder.py": "1385ec32218e7fd1f1cae28dc8169b7bb30c19d89d405dab3b100c6d0ac1ba0c",
+    "Source/AuthorTools/Studio/build_tools.py": "8ea7b3e8d0684260f2246d5456f937b884854ab180fc1a3442a3e6500911e551",
+    "Source/AuthorTools/Studio/CurrencyStudio.py": "055b4c9a30a7597a80011291450ed7076d722ea566920b87557364ef497ad7ec",
     "Source/AuthorTools/Studio/currency_data.py": "e1a9bc5db2a8c4c932bd2a4da8f16151b009f530cb396e7f3633554a48ae05db",
     "Source/AuthorTools/Studio/currency_icons.py": "676829bfa27973357ade0e5f3f5168337e3392df1011ab0e1686b611689da845",
-    "Source/AuthorTools/Studio/CurrencyStudio.py": "055b4c9a30a7597a80011291450ed7076d722ea566920b87557364ef497ad7ec",
     "Source/AuthorTools/Studio/frame_assets.py": "d8f63f6c160791c55982545e481f48b511c534a2c86e17603f432a0ecdbef2d4",
     "Source/AuthorTools/Studio/game_install.py": "b0e8c1233c1892009019afd2ca3bcf522220b92d148dbff69378a1fcd31b5b0f",
     "Source/AuthorTools/Studio/game_ui.py": "e0f56f2035bdc6e1cf62c1e83406515dc6dd2e341d755a62f7d9a3676134416e",
@@ -26,7 +26,7 @@
     "Source/AuthorTools/Studio/story_data.py": "bd3b0e34e7d9b0f48a4a936d443ebd42d69211a82f504dc6b4a9a6ccdfa0e9e8",
     "Source/AuthorTools/Studio/studio_cli.py": "146b5f54e2937fae939ebee0114212f2d491b7ef94f6ab54187477293ada4cb0",
     "Source/AuthorTools/Studio/studio_paths.py": "2d315165ee99275c08ffb06dc7c76f699a002f115be1525f181aeb50e6730735",
-    "Source/AuthorTools/Studio/studio_version.py": "e655cdce3b9ed82f22bcd98255b237d65267e1297739def2aabff70fc8700e12",
+    "Source/AuthorTools/Studio/studio_version.py": "b7bb707a7399637976ae69c17c129ae34993c8de1e26ffd7f1084290336878ff",
     "Source/AuthorTools/Studio/zip_import.py": "0910983c875be0d2c4046819ee664f9557ce780a5d2f68f426e47a2737f2ff41"
   },
   "runtime_sha256": {
@@ -37,7 +37,7 @@
     "Source/Scripts/CFQuests.lua": "e310ed8e8a178372fa30b0e3d4acc5591f322541860c6015d43de282eb80c748",
     "Source/Scripts/CFRegistry.lua": "d09f333fb315799702a38b0f494c7c11ecca672b0103e7f5b76c4b41833b4da6",
     "Source/Scripts/CFSpawn.lua": "f9506188e447519440c435601def843dbfd3cfad0da9403676f3c1e28fcb7419",
-    "Source/Scripts/CFStory.lua": "55fb997738c840cee847a90388fb590ff3dec65bfa1656942153b99709620945",
+    "Source/Scripts/CFStory.lua": "17db40f6a339d0421114016386093a22f6e91cd458d0e636fd100e7d24670b43",
     "Source/Scripts/CFStoryNative.lua": "cd7f1bb0c342eb0d98a9c254c4373c235790e093d046db87bea869bf982b7b35",
     "Source/Scripts/CFUI.lua": "35a363fb4674f6835cf274ea0e464e5013438e12f302ef4c66dc6ae5cd99f2c2",
     "Source/Scripts/CFUtil.lua": "9c569c4a85a8a4050126f358b173de864ff5904b1a7ee43892e334a8614fd9b2",
@@ -468,12 +468,13 @@
     "chunks/936003bf686b446200000006": "cfcbc454dccc137672a98468213b9d81a4b97834b37534331051d23c38c52c89",
     "chunks/e5536b75110a7b1200000001": "58fe6134217321d6a93d045ae00c6fbe8e21d2dc8d3d7cf3616434df27493201"
   },
-  "previous_public_release": "v1.15.0-beta",
+  "previous_public_release": "v1.16.1-beta",
   "pile_capacity_limit": 64,
   "pile_reserve_mode": "automatic",
-  "release_archive_bytes": 27885745,
+  "release_archive_bytes": 27889157,
   "release_exe_bytes": 13174272,
-  "release_archive_sha256": "a922dada9eefcbe7f8be08efe3826ea0358f1c481663bc7d15de26b0fd8ea163",
-  "release_exe_sha256": "cc9f3f1b78ba344aaa7467bd2aa57cbe634b71af5aae3ab7c7a52be5611bd46c",
-  "app_exe_sha256": "cc9f3f1b78ba344aaa7467bd2aa57cbe634b71af5aae3ab7c7a52be5611bd46c"
+  "release_archive_sha256": "d22002570889c04724061f800a0ba8b7d9513c40bd36f5ebd583fcc5380e04c3",
+  "release_exe_sha256": "c5dad609dbc39737d13b00981760115af4ead4e7efd3ab3d37c97083e2e60cd5",
+  "app_exe_sha256": "c5dad609dbc39737d13b00981760115af4ead4e7efd3ab3d37c97083e2e60cd5",
+  "release_core_sha256": "8c6fe53cdc3d38e550a27a99cdbe0c97bb512b8e56f675ed37f1880b17670b5e"
 }

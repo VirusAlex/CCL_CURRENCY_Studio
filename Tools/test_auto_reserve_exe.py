@@ -61,6 +61,9 @@ try:
   assert r.returncode==0 and result.get('result')=='PASS',result
   assert result['compiled']and result['pile_capacity']==expected and result['zip']is None
   manifest=json.loads((Path(result['folder'])/'CurrencyFramework-manifest.json').read_text())
+  for script in (ROOT/'Source/Scripts').glob('*.lua'):
+   emitted=Path(result['folder'])/'Binaries/Win64/ue4ss/Mods/CurrencyFramework/Scripts'/script.name
+   assert sha(emitted)==sha(script),'Compiled build contains stale runtime: '+script.name
   assert manifest['pile_capacity']==expected and manifest['pile_capacity_limit']==64
   assert manifest['pile_reserve_mode']=='automatic'
   assert Path(result['temporary_directory'])==exe.parent/'CashStudioData/Temp'

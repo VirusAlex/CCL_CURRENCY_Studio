@@ -1,38 +1,37 @@
 {
-  "version": "1.16.0-beta",
-  "validation_date": "2026-12-03",
-  "previous_public_release": "v1.15.0-beta",
+  "version": "1.16.2-beta",
+  "validation_date": "2026-12-07",
   "distribution_mode": "standalone",
-  "release_archive_sha256": "a922dada9eefcbe7f8be08efe3826ea0358f1c481663bc7d15de26b0fd8ea163",
-  "release_exe_sha256": "cc9f3f1b78ba344aaa7467bd2aa57cbe634b71af5aae3ab7c7a52be5611bd46c",
+  "release_archive_sha256": "d22002570889c04724061f800a0ba8b7d9513c40bd36f5ebd583fcc5380e04c3",
+  "release_exe_sha256": "c5dad609dbc39737d13b00981760115af4ead4e7efd3ab3d37c97083e2e60cd5",
   "source_modules": 22,
   "runtime_files": 13,
-  "release_source_hashes_match": true,
-  "exact_reserves": true,
-  "import_expansion": true,
-  "maximum": 64,
+  "changed_runtime_files": [
+    "CFSpawn.lua"
+  ],
+  "pr_number": 2,
+  "pr_head": "6ec84065314fe23af537045e57aa1556960d20ea",
+  "collectible_spawn_unit": true,
+  "collectible_native": {
+    "result": "PASS",
+    "notes": 2,
+    "currencies": 2,
+    "native_tags": true,
+    "rare_textures": true,
+    "genuine_only": true
+  },
+  "story_fix_byte_identical_to_1161": true,
+  "compiled_runtime_hashes": true,
   "compiled_external_python_blocked": true,
   "source_resources_hidden": true,
-  "bundled_variants": 64,
   "compiled_reserves": [
     8,
     12,
     8
   ],
-  "native_validation_reused_from_same_runtime": true,
-  "native_reserve": 12,
-  "native_bills": 1536,
-  "native_added_renderers": [
-    36,
-    24,
-    12
-  ],
-  "native_exit_code": 0,
-  "game_Lua_unchanged_from_115": true,
-  "full_automated_game_suite": false,
-  "benchmark_piles": 16,
-  "benchmark_bills_per_pile": 30000,
-  "benchmark_runs": 12,
+  "overlay_bytes": 0,
+  "full_game_suite": false,
+  "installed": false,
   "antivirus_certification": false,
   "whole_exe_byte_reproducibility_claimed": false
 }
