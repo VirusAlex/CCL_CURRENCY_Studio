@@ -1,22 +1,27 @@
 {
-  "version": "1.16.1-beta",
-  "validation_date": "2026-12-05",
+  "version": "1.16.2-beta",
+  "validation_date": "2026-12-07",
   "distribution_mode": "standalone",
-  "release_archive_sha256": "e1f8759afe1a8b78bd98f203d3903f5accc4c45d25ea35c1a308efe0473aa1c9",
-  "release_exe_sha256": "8eee990e4e79ede4039dfe4741df300962565f3b71f42164d08a9f7e2f574cc0",
+  "release_archive_sha256": "d22002570889c04724061f800a0ba8b7d9513c40bd36f5ebd583fcc5380e04c3",
+  "release_exe_sha256": "c5dad609dbc39737d13b00981760115af4ead4e7efd3ab3d37c97083e2e60cd5",
   "source_modules": 22,
   "runtime_files": 13,
   "changed_runtime_files": [
-    "CFStory.lua"
+    "CFSpawn.lua"
   ],
-  "saved_story_reproduced": true,
-  "cold_saved_offer_delivery": true,
-  "immediate_native_StartQuest": true,
-  "quest_identity_goal_progress_preserved": true,
-  "original_save_unchanged": true,
-  "required_value": 120000,
-  "reload_genuine_value": 128688,
-  "accept_genuine_value": 126367,
+  "pr_number": 2,
+  "pr_head": "6ec84065314fe23af537045e57aa1556960d20ea",
+  "collectible_spawn_unit": true,
+  "collectible_native": {
+    "result": "PASS",
+    "notes": 2,
+    "currencies": 2,
+    "native_tags": true,
+    "rare_textures": true,
+    "genuine_only": true
+  },
+  "story_fix_byte_identical_to_1161": true,
+  "compiled_runtime_hashes": true,
   "compiled_external_python_blocked": true,
   "source_resources_hidden": true,
   "compiled_reserves": [
@@ -24,7 +29,6 @@
     12,
     8
   ],
-  "runtime_payload_hashes_checked": true,
   "overlay_bytes": 0,
   "full_game_suite": false,
   "installed": false,

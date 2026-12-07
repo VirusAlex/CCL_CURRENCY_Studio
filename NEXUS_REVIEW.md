@@ -1,24 +1,25 @@
-# Nexus Mods source review — 1.16.1-beta
+# Nexus Mods source review — 1.16.2-beta
 
 Creator: **Crazy Metal with Codex/GPT**.
 
-- Source tag intended for this release: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.16.1-beta
+- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.16.2-beta
 - Build instructions: [README.md](README.md).
-- Changes since 1.16.0: [RELEASE_NOTES.md](RELEASE_NOTES.md).
-- Archive: `CurrencyStudio-1.16.1-beta-Standalone.zip` (27,887,587 bytes).
-- ZIP SHA-256: `e1f8759afe1a8b78bd98f203d3903f5accc4c45d25ea35c1a308efe0473aa1c9`.
-- EXE SHA-256: `8eee990e4e79ede4039dfe4741df300962565f3b71f42164d08a9f7e2f574cc0`.
-- Application: 22 readable Python modules, compiled with Nuitka.
-- Runtime: 13 Lua files, Framework 0.9.1-alpha; only CFStory.lua changes from 1.16.0.
+- Changes since 1.16.1: [RELEASE_NOTES.md](RELEASE_NOTES.md).
+- Archive: `CurrencyStudio-1.16.2-beta-Standalone.zip` (27,889,157 bytes).
+- ZIP SHA-256: `d22002570889c04724061f800a0ba8b7d9513c40bd36f5ebd583fcc5380e04c3`.
+- EXE SHA-256: `c5dad609dbc39737d13b00981760115af4ead4e7efd3ab3d37c97083e2e60cd5`.
+- Application: 22 readable Python modules; compiled with Nuitka.
+- Runtime: 13 readable Lua files; Framework 0.9.2-alpha.
 
 ## Changes for this review
 
-Repairs missing generation objects on saved, unaccepted story offers. The native
-random-quest generator still prepares the money; no per-bill processing loop or
-new network behavior is added. Repairs run on reconciliation, details display
-and before native StartQuest. Active/completed deliveries are not reissued.
-The editor embeds the updated, hash-verified empty core. No player saves are
-included in the source or distribution. Native visual inputs remain unchanged.
+Only CFSpawn.lua changes among runtime files from 1.16.1. Ctrl+F7 is an explicit
+in-game preview shortcut that reuses the existing native banknote spawn path for
+authored collectible variants. It creates no startup spawns, new network behavior,
+machine hooks or per-pile processing. The previously tested saved-story fix and
+native visual inputs are retained. Contribution metadata was corrected to identify
+this actual build. No player saves, personal currency artwork or diagnostics are
+included in the review archive. No antivirus/Nexus approval is claimed.
 
 ## Distribution and build
 

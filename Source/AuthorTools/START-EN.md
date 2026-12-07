@@ -1,5 +1,11 @@
 # Currency Studio
 
+## 1.16.2 Beta — collectible preview
+
+Rebuild/install your package with the updated Studio, load a game and press
+Ctrl+F7 to spawn one genuine note of each enabled collectible variant. This is
+a manual test shortcut that creates real money. Ctrl+F8/Ctrl+F9 are unchanged.
+
 ## 1.16.1 Beta — saved story deliveries
 
 After updating Studio, open your existing project/installed package, rebuild it
