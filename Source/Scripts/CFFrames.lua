@@ -25,6 +25,7 @@ function F.state(a)
  local p=F.pack(a);if not p then return end
  local key=a:GetAddress();local s=F.states[key];if s then return s end
  s={pack=p,slots={},components={}};F.states[key]=s
+ s.doubleSided=customFrames and customFrames.isDoubleSided(p) or false
  -- Keep the native physical border, pickup/collision and wall-mount component.
  -- Hide its stock banknote placeholders before attaching custom native bill actors.
  for _,name in ipairs({'USD10','USD10b','USD20','USD20b','USD50','USD50b','USD100','USD100b','EUR20','EUR20b','EUR50','EUR 50b','EUR100','EUR100b','YEN 1000','YEN 1000b','YEN 5000','YEN 5000 b','YEN10000','YEN10000b','GBP5','GBP5b','GBP10','GBP10b','GBP20','GBP20b','GBP50','GBP_50b'})do
@@ -53,6 +54,10 @@ function F.state(a)
   text:SetWorldSize(p.frame_collectible and 3 or 4);text:SetTextRenderColor({R=25,G=25,B=25,A=255});text:K2_SetRelativeLocation(vec(4.97,0,36),false,{},true)
   title(a,p)
  end
+ if s.doubleSided or (p.frame_collectible and s.resetArtwork) then
+  s.slots,s.backSlots=customFrames.billSlots(a,p,notes(p),add)
+  return s
+ end
  for i,d in ipairs(notes(p))do
   local c=add('StaticMeshComponent');c:SetStaticMesh(a.USD10.StaticMesh);c:SetCollisionEnabled(0);c:SetVisibility(false,false)
   local column=(i-1)%columns;local row=math.floor((i-1)/columns);local inRow=math.min(columns,count-row*columns)
@@ -73,7 +78,10 @@ function F.allowed(a,subject)
  local d
  for _,entry in ipairs(notes(p))do if subject.GameplayTags:HasTag(U.tag(entry.tag),true)then d=entry;break end end
  if not d then return false end
- local already=false;a.CollectedBills:ForEach(function(tag,n)if U.tagName(tag)==d.tag and U.unwrap(n)>0 then already=true end end)
+ local state=F.states[a:GetAddress()]
+ local doubleSided=state and state.doubleSided or (not state and customFrames and customFrames.isDoubleSided(p))
+ local limit=doubleSided and 2 or 1
+ local already=false;a.CollectedBills:ForEach(function(tag,n)if U.tagName(tag)==d.tag and U.unwrap(n)>=limit then already=true end end)
  return not already
 end
 function F.market(ms)
@@ -130,7 +138,9 @@ function F.install()
    A.hook(path..':CanHandleCombination',function(ctx,subject,parameters)return F.allowed(U.unwrap(ctx),U.unwrap(subject))end)
    A.hook(path..':Find Component By Denomination',function(ctx,denom,side,component)
     local s=F.state(U.unwrap(ctx));local tag=U.tagName(denom)
-    component:set(s and s.slots[tag]or nil)
+    local slots=s and s.slots
+    if s and s.doubleSided and U.unwrap(side)==2 then slots=s.backSlots end
+    component:set(slots and slots[tag]or nil)
    end)
    A.hook(path..':Initialize',function(ctx)
     local a=U.unwrap(ctx);local s=F.state(a)

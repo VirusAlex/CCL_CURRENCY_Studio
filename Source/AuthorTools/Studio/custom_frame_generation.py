@@ -6,6 +6,8 @@ from pathlib import Path
 from PIL import Image
 
 from currency_data import DataError
+from native_currencies import frame_values
+import custom_frame_layout
 
 ARTWORK = {
     'regular': 'Regular banknote frame',
@@ -37,6 +39,10 @@ def editor(parent, mode):
     ttk.Label(fields, text='PNG recommended size for both frames: 2048 × 2048 px.',
               style='Muted.TLabel').grid(row=len(ARTWORK), column=0, columnspan=3, sticky='w')
 
+    layout = custom_frame_layout.LayoutEditor(fields, images)
+    # The artwork fields use grid, so the layout editor needs a separate row.
+    layout.panel.grid(row=len(ARTWORK) + 1, column=0, columnspan=3, sticky='w')
+
     def show_fields(*_):
         if mode.get() == 'custom':
             fields.pack(fill='x', pady=(12, 0))
@@ -45,7 +51,7 @@ def editor(parent, mode):
 
     mode.trace_add('write', show_fields)
     show_fields()
-    return images
+    return images, layout
 
 
 def read_settings(project):
@@ -65,7 +71,7 @@ def restore(project, mode, images):
 
 
 def store(currency, mode, images):
-    currency['collection_frame'] = {'mode': mode.get(), **{k: v.get() for k, v in images.items()}}
+    currency.setdefault('collection_frame', {}).update(mode=mode.get(), **{k: v.get() for k, v in images.items()})
 
 
 def currencies(project):
@@ -159,6 +165,14 @@ def stage_artwork(mod, project, packs, base_packs):
                 if source.is_file() and not target.is_file():
                     directory.mkdir(exist_ok=True)
                     shutil.copy2(source, target)
+        for kind, filename in custom_frame_layout.LAYOUT_FILES.items():
+            layout_path = directory / filename
+            if not (directory / f'{kind}.png').is_file():
+                layout_path.unlink(missing_ok=True)
+            elif 'collection_frame' in draft or legacy:
+                settings = read_settings(draft) if 'collection_frame' in draft else legacy
+                custom_frame_layout.stage(layout_path, draft, settings, frame_values(pack, kind == 'collectible'),
+                                          pack['code'], kind)
         has_artwork |= any((directory / f'{kind}.png').is_file() for kind in ARTWORK)
 
     for kind in ARTWORK:

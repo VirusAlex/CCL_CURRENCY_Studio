@@ -12,6 +12,7 @@ import tkinter as tk
 from tkinter import ttk,filedialog,messagebox,colorchooser
 from PIL import Image,ImageTk,ImageOps
 import custom_frame_generation
+import custom_frame_layout
 from builder import base_info,validate_project,composition_summary,pile_capacity,selected_base,selected_new,build,sha,MOD,FRONT,BACK,RIBBON
 from studio_version import VERSION,CREATOR
 import story_data,zip_import,banknotes,pile_budget
@@ -170,7 +171,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
                         variable=self.collection_frame_generation, value='existing').pack(anchor='w')
         ttk.Radiobutton(self.collection_frame_tab, text='Custom generation',
                         variable=self.collection_frame_generation, value='custom').pack(anchor='w', pady=(6, 0))
-        self.collection_frame_images = custom_frame_generation.editor(self.collection_frame_tab, self.collection_frame_generation)
+        self.collection_frame_images, self.frame_layout = custom_frame_generation.editor(self.collection_frame_tab, self.collection_frame_generation)
         self.currency_tab.columnconfigure(1,weight=1)
         ttk.Label(self.currency_tab,text="Currency details",style='Heading.TLabel').grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,18))
         fields=[('id',"Pack ID","For example, PLN2026. Keep this ID stable after installation."),('code',"Currency code","For example, PLN; registered as a separate game currency."),('name',"Name","Full name of this banknote set."),('symbol',"Symbol","In-game label, such as PLN, zł or ₴."),('usd_rate',"USD per unit","Game balance: enter 1 for parity with USD. Bundled UAH uses 1 UAH = 1 USD.")]
@@ -424,9 +425,12 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
                             crop=cache/(banknotes.stem(d['value'],d.get('collectible',False))+'_ribbon.png');im.crop(RIBBON).save(crop);note['ribbon_image']=str(crop)
                     note['tape_donor']=tape.get('tag','').split('Denomination.')[-1]
                     note['tape_color']=base_edit.ribbon_hex(tape['color'])if'color'in tape else'';p['notes'].append(note)
+                if 'collection_frame' in p:
+                    custom_frame_layout.import_layouts(p, z, MOD+'/CurrencyPacks/'+id+'/CollectionFrames')
             self.base_edits[id]=p
         self.current=None;self.editing_base=id;self.note_index=None;p=self.base_edits[id];self.editing_enabled(True)
         custom_frame_generation.restore(p, self.collection_frame_generation, self.collection_frame_images)
+        self.frame_layout.load(p)
         for key in('id','code','name','symbol','icon_image','usd_rate','credits'):self.vars[key].set(str(p.get(key,'')))
         for key in('id','code'):self.identity_entries[key].state(['disabled'])
         self.refresh_notes();self.show_note(0);self.tabs.select(self.currency_tab)
@@ -443,6 +447,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.refresh_composition();self.refresh_quests();self.status.set('Restored the original currency from the base ZIP.')
 
     def tab_changed(self,event=None):
+        if self.tabs.select()==str(self.collection_frame_tab) and self.editing_currency() is not None:
+            self.store_currency();self.frame_layout.load(self.editing_currency())
         if self.tabs.select()==str(self.composition_tab):self.store_currency();self.refresh_composition()
         if self.tabs.select()==str(self.quests_tab):self.store_currency();self.refresh_quests()
         if self.tabs.select()==str(self.build_tab):self.store_currency();self.refresh_composition()
@@ -804,6 +810,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         for key in('id','code'):self.identity_entries[key].state(['!disabled'])
         self.editing_enabled(True);self.current=index;self.note_index=None;p=self.currencies[index]
         custom_frame_generation.restore(p, self.collection_frame_generation, self.collection_frame_images)
+        self.frame_layout.load(p)
         for key in('id','code','name','symbol','icon_image','usd_rate','credits'):self.vars[key].set(str(p.get(key,'')))
         self.refresh_list();self.refresh_notes()
         if p['notes']:self.show_note(0)

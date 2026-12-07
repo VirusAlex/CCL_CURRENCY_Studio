@@ -4,12 +4,78 @@ local U=require('CFUtil')
 local C={}
 local artworkMaterial='/Game/Art/AllMoneyCompendium/MI_AllMoneyCompendium.MI_AllMoneyCompendium'
 
-function C.apply(actor,pack)
+local function artworkPath(pack)
  local filename=pack.frame_collectible and 'collectible.png' or 'regular.png'
  local path=pack.root..'/CollectionFrames/'..filename
  local file=io.open(path,'rb')
  if not file then return end
  file:close()
+ return path
+end
+
+function C.isDoubleSided(pack)
+ return not pack.frame_collectible and artworkPath(pack)~=nil
+end
+
+-- The stock SM_AllCompendium's front panel maps these texture coordinates
+-- onto its local Y/Z plane. The top texture strip is outside the panel.
+local function pixelLocation(entry)
+ local width,height=440,177
+ if entry.vertical then width,height=height,width end
+ local x=math.max(0,math.min(entry.x,2048-width))+width/2
+ local y=math.max(98,math.min(entry.y,2048-height))+height/2
+ return {
+  X=4.85,
+  Y=53.8768-x*(107.7536/2048),
+  Z=45.8641-(y-97.75)*(102.5701/(2048-97.75)),
+ }
+end
+
+function C.billSlots(actor,pack,denominations,add)
+ local front,back={},{}
+ local filename=pack.frame_collectible and 'collectible-layout.lua' or 'layout.lua'
+ local path=pack.root..'/CollectionFrames/'..filename
+ local file=io.open(path,'rb')
+ local layout={}
+ if file then
+  file:close()
+  layout=assert(loadfile(path))()
+ end
+ local mathLib=StaticFindObject('/Script/Engine.Default__KismetMathLibrary')
+ local count=#denominations
+ local columns=count>1 and 2 or 1
+ local height=76/(pack.frame_collectible and math.ceil(count/columns) or count)
+ for i,d in ipairs(denominations)do
+  local positions=layout[d.value] or {}
+  for side=1,pack.frame_collectible and 1 or 2 do
+   local entry=positions[side==1 and 'front' or 'back'] or {}
+   local slot=add('StaticMeshComponent')
+   slot:SetStaticMesh(actor.USD10.StaticMesh);slot:SetCollisionEnabled(0);slot:SetVisibility(false,false)
+   local location={X=4.85,Y=side==1 and 24 or -24,Z=23-(i-1)*height}
+   if pack.frame_collectible then
+    local row=math.floor((i-1)/columns)
+    local column=(i-1)%columns
+    local inRow=math.min(columns,count-row*columns)
+    location={X=4.85,Y=((inRow-1)/2-column)*(96/columns),Z=23-row*height}
+   end
+   if entry.x and entry.y then location=pixelLocation(entry)end
+   slot:K2_SetRelativeLocation(location,false,{},true)
+   local rotation={Pitch=180,Yaw=side==1 and 270 or 90,Roll=90}
+   if entry.vertical then
+    rotation=mathLib:ComposeRotators(rotation,{Pitch=0,Yaw=0,Roll=side==1 and -90 or 90})
+   end
+   slot:K2_SetRelativeRotation(rotation,false,{},true)
+   -- The stock frame's banknote components are uniformly scaled by 1.2.
+   slot:SetRelativeScale3D({X=1.2,Y=1.2,Z=1.2})
+   if side==1 then front[d.tag]=slot else back[d.tag]=slot end
+  end
+ end
+ return front,back
+end
+
+function C.apply(actor,pack)
+ local path=artworkPath(pack)
+ if not path then return end
  local mesh=actor.StaticMesh
  local native=A.load(artworkMaterial)
  for i=0,mesh:GetNumMaterials()-1 do
