@@ -1,18 +1,18 @@
-# Validation — Currency Studio 1.16.1 Beta
+# Validation — Currency Studio 1.16.2 Beta
 
-Focused private-game reproduction, saved-offer repair, process exit/restart and
-immediate native StartQuest passed using the tested CFStory.lua hash. A 120000
-UAH goal received 128688 genuine UAH after restart and 126367 upon immediate
-acceptance. Quest identity/goals/progress and the original save were preserved.
-The runtime rebuilds missing offer payloads from the saved contract; exact bill
-mix persistence is not claimed. Already delivered empty containers are not refilled.
+Focused PR #2 Lua tests passed: manual Ctrl+F7 registration, no automatic spawns,
+two currencies, ordinary/rare same-value identity, genuine-only output, empty
+registry/no collectible notes, missing world, placement and unchanged F8/F9 keys.
+The isolated native check spawned two authored same-value rare variants from two
+copied packs, verified actual collectible tags, native variant identity, genuine
+status and the exact rare artwork texture. The private game exited with code 0.
+The initial installed fixture had no rare notes; that failed fixture is retained
+locally, followed by an explicitly authored private-only two-currency fixture.
 
-The exact rebuilt EXE was checked with external Python blocked and source resource
-folders hidden, including 8/12/native-8 package builds. Every emitted Lua file
-matches the checked-in runtime, including the story fix. All 64 bundled reserve
-inputs, one GUI process/clean exit, local Temp, zero EXE overlay and ZIP hashes/CRC
-passed. No new full game suite was run. Native visual inputs and pile processing
-are unchanged. No antivirus approval or reproducible whole-EXE hash is claimed.
-
-Private saves, paths, logs and failed experiments remain outside public sources.
-See release-provenance.json and validation-summary.json for submitted hashes.
+Source/UI and actual EXE checks passed. External Python was blocked and source
+resources hidden for 8/12/native-8 builds; emitted Lua hashes match this source.
+64 reserve inputs, GUI process/clean exit, local Temp, zero overlay and ZIP
+CRC/hashes were checked. CFStory.lua and all other runtime files remain identical
+to 1.16.1. Native assets, machinery, generation and existing hotkeys are unchanged.
+No full game suite or real game installation was performed. No antivirus approval
+or byte-identical compiler rebuild is claimed. See release-provenance.json.

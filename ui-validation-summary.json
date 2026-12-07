@@ -1,6 +1,6 @@
 {
-  "version": "1.16.1-beta",
-  "validation_date": "2026-12-05",
+  "version": "1.16.2-beta",
+  "validation_date": "2026-12-07",
   "checks": {
     "dynamic_count": true,
     "checkbox_updates": true,
@@ -28,7 +28,7 @@
     "Source/AuthorTools/Studio/story_data.py": "bd3b0e34e7d9b0f48a4a936d443ebd42d69211a82f504dc6b4a9a6ccdfa0e9e8",
     "Source/AuthorTools/Studio/studio_cli.py": "146b5f54e2937fae939ebee0114212f2d491b7ef94f6ab54187477293ada4cb0",
     "Source/AuthorTools/Studio/studio_paths.py": "2d315165ee99275c08ffb06dc7c76f699a002f115be1525f181aeb50e6730735",
-    "Source/AuthorTools/Studio/studio_version.py": "3148fee8c3df725c1ce2f09e1f31228ae2c21f2bb75551f314a887226ec9da13",
+    "Source/AuthorTools/Studio/studio_version.py": "b7bb707a7399637976ae69c17c129ae34993c8de1e26ffd7f1084290336878ff",
     "Source/AuthorTools/Studio/zip_import.py": "0910983c875be0d2c4046819ee664f9557ce780a5d2f68f426e47a2737f2ff41"
   }
 }
