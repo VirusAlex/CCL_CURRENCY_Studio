@@ -16,7 +16,7 @@ def root_folder(folder):
  return p
 def folder_payload(folder):
  root=root_folder(folder);mod=root/MOD;items={}
- for part in('enabled.txt','Scripts','CurrencyPacks'):
+ for part in('enabled.txt','Scripts','CurrencyPacks','CollectionFrames'):
   target=mod/part
   paths=target.rglob('*')if target.is_dir()else[target]
   for path in paths:

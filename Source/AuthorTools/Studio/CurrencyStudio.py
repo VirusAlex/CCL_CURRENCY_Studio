@@ -11,6 +11,7 @@ if PORTABLE_CACHE is not None:
 import tkinter as tk
 from tkinter import ttk,filedialog,messagebox,colorchooser
 from PIL import Image,ImageTk,ImageOps
+import custom_frame_generation
 from builder import base_info,validate_project,composition_summary,pile_capacity,selected_base,selected_new,build,sha,MOD,FRONT,BACK,RIBBON
 from studio_version import VERSION,CREATOR
 import story_data,zip_import,banknotes,pile_budget
@@ -20,6 +21,7 @@ from game_ui import GameStudioMixin
 from native_ui import NativeCurrencyMixin
 
 HERE=Path(__file__).resolve().parent
+FACE_SETTINGS={'front':'front_settings','back':'back_settings'}
 ARTWORK_SIDES=(('front','Front',0,0,FRONT),('back','Back',0,1,BACK),('uv_front','UV Front',1,0,FRONT),('uv_back','UV Back',1,1,BACK))
 
 def artwork_image(note,side,package=None,pack_id=None):
@@ -105,6 +107,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.vars={k:tk.StringVar()for k in('id','code','name','symbol','icon_image','usd_rate','value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_donor','tape_color','ribbon_image','credits')}
         self.base_edits={};self.editing_base=None;self.identity_entries={}
         self.collectible=tk.BooleanVar(value=False)
+        self.is_vertical={side:tk.BooleanVar(value=False) for side in FACE_SETTINGS}
         self.no_uv=tk.BooleanVar(value=True);self.base_path=tk.StringVar();self.output=tk.StringVar(value=str(workspace()/'StudioBuilds'));self.release=tk.StringVar(value='CurrencyFramework-Custom');self.status=tk.StringVar(value="Choose your ZIP contents. Use the button on the left to add currencies.");self.counts=tk.StringVar(value='')
         self.base_display=tk.StringVar();self.base_path.trace_add('write',self.update_base_display)
         style=ttk.Style(self);style.theme_use('clam')
@@ -159,7 +162,15 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         ttk.Button(sidebar,text="Remove from project",command=self.remove_currency).pack(fill='x')
         self.tabs=ttk.Notebook(body);body.add(self.tabs,weight=5)
         self.composition_tab=ttk.Frame(self.tabs,padding=18);self.currency_tab=ttk.Frame(self.tabs,padding=24);self.notes_tab=ttk.Frame(self.tabs,padding=18);self.quests_tab=ttk.Frame(self.tabs,padding=18);self.build_tab=ttk.Frame(self.tabs,padding=24)
-        for frame,title in((self.composition_tab,"  Package contents  "),(self.currency_tab,"  Currency  "),(self.notes_tab,"  Banknotes & ribbons  "),(self.quests_tab,'  Quests  '),(self.build_tab,"  Build folder  ")):self.tabs.add(frame,text=title)
+        self.collection_frame_tab = ttk.Frame(self.tabs, padding=18)
+        for frame,title in((self.composition_tab,"  Package contents  "),(self.currency_tab,"  Currency  "),(self.notes_tab,"  Banknotes & ribbons  "),(self.collection_frame_tab,"  Collection Frame  "),(self.quests_tab,'  Quests  '),(self.build_tab,"  Build folder  ")):self.tabs.add(frame,text=title)
+        ttk.Label(self.collection_frame_tab, textvariable=self.vars['code'], style='Heading.TLabel').pack(anchor='w', pady=(0, 10))
+        self.collection_frame_generation = tk.StringVar(master=self, value='existing')
+        ttk.Radiobutton(self.collection_frame_tab, text='Existing generation',
+                        variable=self.collection_frame_generation, value='existing').pack(anchor='w')
+        ttk.Radiobutton(self.collection_frame_tab, text='Custom generation',
+                        variable=self.collection_frame_generation, value='custom').pack(anchor='w', pady=(6, 0))
+        self.collection_frame_images = custom_frame_generation.editor(self.collection_frame_tab, self.collection_frame_generation)
         self.currency_tab.columnconfigure(1,weight=1)
         ttk.Label(self.currency_tab,text="Currency details",style='Heading.TLabel').grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,18))
         fields=[('id',"Pack ID","For example, PLN2026. Keep this ID stable after installation."),('code',"Currency code","For example, PLN; registered as a separate game currency."),('name',"Name","Full name of this banknote set."),('symbol',"Symbol","In-game label, such as PLN, zł or ₴."),('usd_rate',"USD per unit","Game balance: enter 1 for parity with USD. Bundled UAH uses 1 UAH = 1 USD.")]
@@ -260,6 +271,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             ttk.Label(card,text='1008 × 430 px · 2.34:1',style='Muted.TLabel').grid(row=1,column=0,columnspan=2,sticky='w',pady=4)
             label=tk.Label(card,bg='#e0e9ed',text='Choose an image',height=6);label.grid(row=2,column=0,columnspan=2,sticky='ew');self.note_previews[key]=label
             label.bind('<Button-1>',lambda event,k=key:self.open_artwork(k,'editor'))
+            if key in self.is_vertical:
+                ttk.Checkbutton(card,text='Vertical artwork',variable=self.is_vertical[key]).grid(row=3,column=0,columnspan=2,sticky='w',pady=(4,0))
         self.front_preview=self.note_previews['front'];self.back_preview=self.note_previews['back']
         self._preview_job=None
         for key in('front','back','uv_front','uv_back','atlas','uv_atlas'):self.vars[key].trace_add('write',self.queue_preview)
@@ -368,7 +381,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.composition_front=self.composition_previews['front'];self.composition_back=self.composition_previews['back']
 
     def editing_enabled(self,enabled):
-        for tab in(self.currency_tab,self.notes_tab):self.tabs.tab(tab,state='normal'if enabled else'disabled')
+        for tab in(self.currency_tab,self.notes_tab,self.collection_frame_tab):self.tabs.tab(tab,state='normal'if enabled else'disabled')
 
     def editing_currency(self):
         return self.base_edits[self.editing_base]if self.editing_base else self.currencies[self.current]if self.current is not None else None
@@ -395,6 +408,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             cache=workspace()/'StudioBaseCache'/self.base['sha256']/id;cache.mkdir(parents=True,exist_ok=True)
             p={k:original[k]for k in('id','code','name','symbol','usd_rate')};p['native']=original.get('native',False);p['notes']=[]
             with package_io.open_package(self.loaded_base_path)as z:
+                custom_frame_generation.import_artwork(p, z, MOD, cache)
                 if original.get('icon'):
                     icon=cache/'CurrencyIcon.png';icon.write_bytes(z.read(MOD+'/CurrencyPacks/'+id+'/'+original['icon']));p['icon_image']=str(icon)
                 for d in original['denominations']:
@@ -412,6 +426,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
                     note['tape_color']=base_edit.ribbon_hex(tape['color'])if'color'in tape else'';p['notes'].append(note)
             self.base_edits[id]=p
         self.current=None;self.editing_base=id;self.note_index=None;p=self.base_edits[id];self.editing_enabled(True)
+        custom_frame_generation.restore(p, self.collection_frame_generation, self.collection_frame_images)
         for key in('id','code','name','symbol','icon_image','usd_rate','credits'):self.vars[key].set(str(p.get(key,'')))
         for key in('id','code'):self.identity_entries[key].state(['disabled'])
         self.refresh_notes();self.show_note(0);self.tabs.select(self.currency_tab)
@@ -775,11 +790,12 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         if selected:
             index=int(selected[0])
             if index!=self.current:self.store_currency();self.show_currency(index)
-            self.tabs.select(self.currency_tab)
+            if self.tabs.select()!=str(self.collection_frame_tab):self.tabs.select(self.currency_tab)
     def store_currency(self):
         p=self.editing_currency()
         if p is None:return
         self.store_note()
+        custom_frame_generation.store(p, self.collection_frame_generation, self.collection_frame_images)
         for key in(('name','symbol','icon_image','credits')if self.editing_base else('id','code','name','symbol','icon_image','credits')):p[key]=self.vars[key].get().strip()
         try:p['usd_rate']=float(self.vars['usd_rate'].get().replace(',','.'))
         except ValueError:p['usd_rate']=0
@@ -787,6 +803,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.editing_base=None
         for key in('id','code'):self.identity_entries[key].state(['!disabled'])
         self.editing_enabled(True);self.current=index;self.note_index=None;p=self.currencies[index]
+        custom_frame_generation.restore(p, self.collection_frame_generation, self.collection_frame_images)
         for key in('id','code','name','symbol','icon_image','usd_rate','credits'):self.vars[key].set(str(p.get(key,'')))
         self.refresh_list();self.refresh_notes()
         if p['notes']:self.show_note(0)
@@ -795,6 +812,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
     def clear_note(self):
         self.value_entry.state(['!disabled'])
         self.collectible.set(False);self.collectible_toggle.state(['!disabled'])
+        for vertical in self.is_vertical.values():vertical.set(False)
         for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color','ribbon_image'):self.vars[key].set('')
         self.vars['tape_donor'].set("Auto");self.no_uv.set(True);self.keep_native_uv.set(False);self.preview()
     def add_note(self):
@@ -821,6 +839,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         try:n['value']=n['value']if n.get('base_tag')else int(self.vars['value'].get())
         except ValueError:n['value']=0
         if not n.get('base_tag'):n['collectible']=self.collectible.get()
+        for side,settings in FACE_SETTINGS.items():
+            n.setdefault(settings,{})['isVertical']=self.is_vertical[side].get()
         if self.editing_base and not n.get('base_tag')and p['id']in self.base_selection:
             choice=self.base_selection[p['id']];current=banknotes.key(n,'Object.Property.Denomination.'+p['code'])
             choice['denominations']=[current if t==previous else t for t in choice.get('denominations',[])]
@@ -831,6 +851,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.note_index=index;n=self.editing_currency()['notes'][index]
         self.value_entry.state(['disabled']if n.get('base_tag')else['!disabled'])
         self.collectible.set(n.get('collectible',False));self.collectible_toggle.state(['disabled']if n.get('base_tag')else['!disabled'])
+        for side,settings in FACE_SETTINGS.items():
+            self.is_vertical[side].set(n.get(settings,{}).get('isVertical',False))
         for key in('value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_color','ribbon_image'):self.vars[key].set(str(n.get(key,'')))
         self.vars['tape_donor'].set(n.get('tape_donor')or"Auto");self.no_uv.set(n.get('no_uv',True));self.keep_native_uv.set(n.get('keep_native_uv',False));self.refresh_notes();self.table.selection_set(str(index));self.preview()
         self.update_native_controls()
@@ -932,11 +954,14 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
                     if src.resolve()!=dest.resolve():shutil.copy2(src,dest)
                     currency['icon_image']=dest.relative_to(target.parent).as_posix()
                 for note in currency['notes']:
+                    for settings in FACE_SETTINGS.values():
+                        note.setdefault(settings,{}).setdefault('isVertical',False)
                     for key in('front','back','uv_front','uv_back','atlas','uv_atlas','ribbon_image'):
                         if note.get(key)and Path(note[key]).is_file():
                             src=Path(note[key]);dest=assets/(sha(src)[:20]+src.suffix.lower())
                             if src.resolve()!=dest.resolve():shutil.copy2(src,dest)
                             note[key]=dest.relative_to(target.parent).as_posix()
+            custom_frame_generation.copy_project_images(p, target.parent, assets)
             base_path=self.base_path.get()
             if base_path:
                 src=Path(base_path);dest=package_io.save_base(src,assets)
@@ -947,14 +972,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         name=filedialog.askopenfilename(title="Open project",filetypes=[("Currency Studio project",'*.json')])
         if not name:return
         def run():
-            p=json.loads(Path(name).read_text(encoding='utf-8-sig'))
-            if p.get('schema_version')!=1 or not isinstance(p.get('currencies'),list):raise ValueError("Invalid project format")
-            if p.get('base_zip')and not Path(p['base_zip']).is_absolute():p['base_zip']=str((Path(name).parent/p['base_zip']).resolve())
-            for currency in p['currencies']+list(p.get('base_edits',{}).values()):
-                if currency.get('icon_image')and not Path(currency['icon_image']).is_absolute():currency['icon_image']=str((Path(name).parent/currency['icon_image']).resolve())
-                for note in currency['notes']:
-                    for key in('front','back','uv_front','uv_back','atlas','uv_atlas','ribbon_image'):
-                        if note.get(key)and not Path(note[key]).is_absolute():note[key]=str((Path(name).parent/note[key]).resolve())
+            from project_files import load_project
+            p=load_project(name)
             self.currencies=p['currencies'];self.base_edits=p.get('base_edits',{});self.editing_base=None;self.base_selection=p.get('base_selection',{});self.story_choices=p.get('story_quests',{});self.story_widgets={};self.current=None;self.note_index=None;self.loaded_base_path=None
             for var,key in((self.base_path,'base_zip'),(self.output,'output'),(self.release,'release')):
                 if p.get(key):var.set(p[key])

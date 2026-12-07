@@ -1,5 +1,6 @@
 -- One wall-mounted collection frame per enabled currency; native composition/save.
 local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry');local H=require('UEHelpers')
+local customFrames
 local F={classes={},states={},products={},frames={}};local marketAddress
 local function notes(p)return p.frame_denominations or p.denominations end
 local function vec(x,y,z)return{X=x,Y=y,Z=z}end
@@ -36,25 +37,33 @@ function F.state(a)
  end
  local count=#notes(p);local columns=count>1 and 2 or 1;local rows=math.ceil(count/columns)
  local cellW=96/columns;local cellH=76/rows;local scale=math.min(cellW/20,cellH/11.5,2.8)*.9
- -- A closed thin solid supplies both front and back faces; a single plane can
- -- disappear from the reverse side even with an otherwise opaque material.
- local board=add('StaticMeshComponent');board:SetStaticMesh(A.load('/Engine/BasicShapes/Cube.Cube'));board:SetCollisionEnabled(0)
- board:K2_SetRelativeLocation(vec(4.4,0,-5),false,{},true);board:SetRelativeScale3D(vec(.004,1.03,.96))
- local material=board:CreateDynamicMaterialInstance(0,A.load('/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial'),FName('CFFrameBacking'))
- material:SetVectorParameterValue(FName('Color'),{R=.18,G=.20,B=.22,A=1});board:SetMaterial(0,material)
+ if customFrames then
+  local ok,reset=pcall(customFrames.apply,a,p)
+  if ok then s.resetArtwork=reset
+  else U.log('Custom frame artwork failed: '..tostring(reset))end
+ end
  a.Widget_Title:SetVisibility(false,false)
- local text=add('TextRenderComponent');text:SetText(FText(heading(p)));text:SetHorizontalAlignment(1)
- text:SetWorldSize(p.frame_collectible and 3 or 4);text:SetTextRenderColor({R=25,G=25,B=25,A=255});text:K2_SetRelativeLocation(vec(4.97,0,36),false,{},true)
+ if not s.resetArtwork then
+  -- The solid backing remains visible from both sides of an existing-generation frame.
+  local board=add('StaticMeshComponent');board:SetStaticMesh(A.load('/Engine/BasicShapes/Cube.Cube'));board:SetCollisionEnabled(0)
+  board:K2_SetRelativeLocation(vec(4.4,0,-5),false,{},true);board:SetRelativeScale3D(vec(.004,1.03,.96))
+  local material=board:CreateDynamicMaterialInstance(0,A.load('/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial'),FName('CFFrameBacking'))
+  material:SetVectorParameterValue(FName('Color'),{R=.18,G=.20,B=.22,A=1});board:SetMaterial(0,material)
+  local text=add('TextRenderComponent');text:SetText(FText(heading(p)));text:SetHorizontalAlignment(1)
+  text:SetWorldSize(p.frame_collectible and 3 or 4);text:SetTextRenderColor({R=25,G=25,B=25,A=255});text:K2_SetRelativeLocation(vec(4.97,0,36),false,{},true)
+  title(a,p)
+ end
  for i,d in ipairs(notes(p))do
   local c=add('StaticMeshComponent');c:SetStaticMesh(a.USD10.StaticMesh);c:SetCollisionEnabled(0);c:SetVisibility(false,false)
   local column=(i-1)%columns;local row=math.floor((i-1)/columns);local inRow=math.min(columns,count-row*columns)
   c:K2_SetRelativeLocation(vec(4.85,((inRow-1)/2-column)*cellW,23-row*cellH),false,{},true)
   c:K2_SetRelativeRotation({Pitch=180,Yaw=270,Roll=90},false,{},true);c:SetRelativeScale3D(vec(scale,scale,scale));s.slots[d.tag]=c
-  local label=add('TextRenderComponent');label:SetText(FText(tostring(d.value)));label:SetHorizontalAlignment(1)
-  label:SetWorldSize(math.min(3,cellH/6));label:SetTextRenderColor({R=25,G=25,B=25,A=255})
-  label:K2_SetRelativeLocation(vec(4.97,((inRow-1)/2-column)*cellW,23-row*cellH-cellH*.42),false,{},true)
+  if not s.resetArtwork then
+   local label=add('TextRenderComponent');label:SetText(FText(tostring(d.value)));label:SetHorizontalAlignment(1)
+   label:SetWorldSize(math.min(3,cellH/6));label:SetTextRenderColor({R=25,G=25,B=25,A=255})
+   label:K2_SetRelativeLocation(vec(4.97,((inRow-1)/2-column)*cellW,23-row*cellH-cellH*.42),false,{},true)
+  end
  end
- title(a,p)
  return s
 end
 function F.allowed(a,subject)
@@ -91,11 +100,12 @@ function F.market(ms)
  marketAddress=ms:GetAddress();ms:OnStockChanged();U.log('Collection frame shop products ready: '..#R.packs)
 end
 function F.install()
+ local ok,custom=pcall(require,'CFCustomFrames');if ok then customFrames=custom end
  F.byCode={};F.byVariant={};F.frames={}
  for _,p in ipairs(R.packs)do
   if #notes(p)>0 then F.frames[#F.frames+1]=p end
   if #p.collectible_denominations>0 then
-   local rare={id=p.id,code=p.code,name=p.name,frame_collectible=true,frame_denominations=p.collectible_denominations}
+   local rare={id=p.id,code=p.code,name=p.name,root=p.root,frame_collectible=true,frame_denominations=p.collectible_denominations}
    F.frames[#F.frames+1]=rare
   end
  end
@@ -114,7 +124,8 @@ function F.install()
   if ok then
    F.classes[class:GetAddress()]=p;F.byVariant[p.code..'/'..tostring(p.frame_collectible==true)]=class
    if not p.frame_collectible then F.byCode[p.code]=class end
-   k:SetTextPropertyByName(class:GetCDO(),FName('ObjectName'),FText(p.code..(p.frame_collectible and' Collectible Collection'or' Banknote Collection')))
+   local storeName=p.frame_collectible and ('Art Compendium: '..p.name) or (p.name..' Banknote Compendium')
+   k:SetTextPropertyByName(class:GetCDO(),FName('ObjectName'),FText(storeName))
    k:SetTextPropertyByName(class:GetCDO(),FName('ObjectDescription'),FText('Wall collection frame for '..p.name..'. Insert one '..(p.frame_collectible and'collectible'or'regular')..' banknote of each included denomination.'))
    A.hook(path..':CanHandleCombination',function(ctx,subject,parameters)return F.allowed(U.unwrap(ctx),U.unwrap(subject))end)
    A.hook(path..':Find Component By Denomination',function(ctx,denom,side,component)
@@ -122,11 +133,15 @@ function F.install()
     component:set(s and s.slots[tag]or nil)
    end)
    A.hook(path..':Initialize',function(ctx)
-    local a=U.unwrap(ctx);F.state(a);title(a,p)
+    local a=U.unwrap(ctx);local s=F.state(a)
+    if s and s.resetArtwork then a.Widget_Title:SetVisibility(false,false) else title(a,p)end
    end)
    A.hook(path..':Deinitialize',function(ctx)
     local a=U.unwrap(ctx);local s=F.states[a:GetAddress()]
-    if s then for _,c in ipairs(s.components)do if U.valid(c)then c:K2_DestroyComponent(a)end end end
+    if s then
+     if s.resetArtwork then s.resetArtwork()end
+     for _,c in ipairs(s.components)do if U.valid(c)then c:K2_DestroyComponent(a)end end
+    end
     F.states[a:GetAddress()]=nil
    end)
   else U.log('Frame asset unavailable for '..p.code..'; rebuild the currency pack with the current editor')end
