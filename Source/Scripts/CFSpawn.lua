@@ -27,6 +27,20 @@ function S.preview(fake)
  end
  U.log('Spawned '..#R.order..(fake and' fake'or' genuine')..' preview bills')
 end
+function S.previewCollectibles()
+ assert(R.ready,'Currency Framework has not initialized')
+ local bills={}
+ for _,p in ipairs(R.packs)do for _,d in ipairs(p.collectible_denominations)do bills[#bills+1]=d end end
+ if #bills==0 then U.log('No collectible bills are registered');return end
+ local world=H.GetGameInstance():GetWorld();local pawn=H.GetGameplayStatics():GetPlayerPawn(world,0)
+ assert(U.valid(pawn),'Load a game before spawning currency')
+ local pos=pawn:K2_GetActorLocation();local forward=pawn:GetActorForwardVector();local right=pawn:GetActorRightVector()
+ for i,d in ipairs(bills)do
+  local x=(i-1-(#bills-1)/2)*23
+  S.bill(world,d,{X=pos.X+forward.X*170+right.X*x,Y=pos.Y+forward.Y*170+right.Y*x,Z=pos.Z+forward.Z*170+20},false)
+ end
+ U.log('Spawned '..#bills..' collectible preview bills')
+end
 function S.install()
  for _,row in ipairs({{Key.F8,false},{Key.F9,true}})do
   local fake=row[2]
@@ -34,5 +48,8 @@ function S.install()
    ExecuteInGameThread(function()local ok,err=xpcall(function()S.preview(fake)end,debug.traceback);if not ok then U.log(err)end end)
   end)
  end
+   RegisterKeyBind(Key.F7,{ModifierKey.CONTROL},function()
+  ExecuteInGameThread(function()local ok,err=xpcall(S.previewCollectibles,debug.traceback);if not ok then U.log(err)end end)
+ end)
 end
 return S

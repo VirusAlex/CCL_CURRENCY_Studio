@@ -36,7 +36,7 @@
     "Source/Scripts/CFPiles.lua": "35444aa3c77c1d4efa7ceac475cb8611d86752c5976eab08116963ccc6284c7b",
     "Source/Scripts/CFQuests.lua": "e310ed8e8a178372fa30b0e3d4acc5591f322541860c6015d43de282eb80c748",
     "Source/Scripts/CFRegistry.lua": "d09f333fb315799702a38b0f494c7c11ecca672b0103e7f5b76c4b41833b4da6",
-    "Source/Scripts/CFSpawn.lua": "41ed3e2f71fd2ae0945236b694c6bc4abe8423121cd7c7b0c4360512a26c903c",
+    "Source/Scripts/CFSpawn.lua": "f9506188e447519440c435601def843dbfd3cfad0da9403676f3c1e28fcb7419",
     "Source/Scripts/CFStory.lua": "55fb997738c840cee847a90388fb590ff3dec65bfa1656942153b99709620945",
     "Source/Scripts/CFStoryNative.lua": "cd7f1bb0c342eb0d98a9c254c4373c235790e093d046db87bea869bf982b7b35",
     "Source/Scripts/CFUI.lua": "35a363fb4674f6835cf274ea0e464e5013438e12f302ef4c66dc6ae5cd99f2c2",
