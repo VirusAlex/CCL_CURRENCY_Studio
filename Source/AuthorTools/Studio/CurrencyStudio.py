@@ -106,7 +106,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.title('Currency Studio · Cash Cleaner Simulator');self.geometry('1280x900');self.minsize(1120,790)
         self.configure(bg='#eef3f5');self.currencies=[];self.current=None;self.note_index=None;self.base=None;self.base_selection={};self.story_choices={};self.story_widgets={};self.loaded_base_path=None;self.events=queue.Queue();self.photos=[];self.composition_photos=[];self.composition_rows={}
         self.vars={k:tk.StringVar()for k in('id','code','name','symbol','icon_image','usd_rate','value','front','back','uv_front','uv_back','atlas','uv_atlas','tape_donor','tape_color','ribbon_image','credits')}
-        self.base_edits={};self.editing_base=None;self.identity_entries={}
+        self.base_edits={};self.editing_base=None;self.identity_entries={};self.frame_sets={};self.frame_preview_members={}
         self.collectible=tk.BooleanVar(value=False)
         self.is_vertical={side:tk.BooleanVar(value=False) for side in FACE_SETTINGS}
         self.no_uv=tk.BooleanVar(value=True);self.base_path=tk.StringVar();self.output=tk.StringVar(value=str(workspace()/'StudioBuilds'));self.release=tk.StringVar(value='CurrencyFramework-Custom');self.status=tk.StringVar(value="Choose your ZIP contents. Use the button on the left to add currencies.");self.counts=tk.StringVar(value='')
@@ -171,7 +171,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
                         variable=self.collection_frame_generation, value='existing').pack(anchor='w')
         ttk.Radiobutton(self.collection_frame_tab, text='Custom generation',
                         variable=self.collection_frame_generation, value='custom').pack(anchor='w', pady=(6, 0))
-        self.collection_frame_images, self.frame_layout = custom_frame_generation.editor(self.collection_frame_tab, self.collection_frame_generation)
+        _, self.frame_layout = custom_frame_generation.editor(self.collection_frame_tab, self.collection_frame_generation, lambda: self.frame_sets, self.frame_member_previews)
         self.currency_tab.columnconfigure(1,weight=1)
         ttk.Label(self.currency_tab,text="Currency details",style='Heading.TLabel').grid(row=0,column=0,columnspan=2,sticky='w',pady=(0,18))
         fields=[('id',"Pack ID","For example, PLN2026. Keep this ID stable after installation."),('code',"Currency code","For example, PLN; registered as a separate game currency."),('name',"Name","Full name of this banknote set."),('symbol',"Symbol","In-game label, such as PLN, zł or ₴."),('usd_rate',"USD per unit","Game balance: enter 1 for parity with USD. Bundled UAH uses 1 UAH = 1 USD.")]
@@ -393,7 +393,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
 
     def new_package(self):
         core=core_template()
-        self.currencies=[];self.base_edits={};self.editing_base=None;self.current=None;self.note_index=None
+        self.currencies=[];self.base_edits={};self.editing_base=None;self.current=None;self.note_index=None;self.frame_sets={}
         self.base_selection={};self.story_choices={};self.story_widgets={};self.loaded_base_path=None
         self.base_path.set(str(core));self.refresh_list();self.table.delete(*self.table.get_children());self.clear_note();self.editing_enabled(False)
         self.load_base(silent=True);self.tabs.select(self.composition_tab);self.status.set('Empty package ready. Add your first currency; no previous mod ZIP is needed.')
@@ -427,10 +427,10 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
                     note['tape_color']=base_edit.ribbon_hex(tape['color'])if'color'in tape else'';p['notes'].append(note)
                 if 'collection_frame' in p:
                     custom_frame_layout.import_layouts(p, z, MOD+'/CurrencyPacks/'+id+'/CollectionFrames')
+            custom_frame_generation.migrate_currency(p, self.frame_sets)
             self.base_edits[id]=p
         self.current=None;self.editing_base=id;self.note_index=None;p=self.base_edits[id];self.editing_enabled(True)
-        custom_frame_generation.restore(p, self.collection_frame_generation, self.collection_frame_images)
-        self.frame_layout.load(p)
+        custom_frame_generation.restore(p, self.collection_frame_generation, self.frame_layout)
         for key in('id','code','name','symbol','icon_image','usd_rate','credits'):self.vars[key].set(str(p.get(key,'')))
         for key in('id','code'):self.identity_entries[key].state(['disabled'])
         self.refresh_notes();self.show_note(0);self.tabs.select(self.currency_tab)
@@ -448,7 +448,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
 
     def tab_changed(self,event=None):
         if self.tabs.select()==str(self.collection_frame_tab) and self.editing_currency() is not None:
-            self.store_currency();self.frame_layout.load(self.editing_currency())
+            self.store_currency();self.frame_layout.refresh_sets();self.frame_layout.load(self.editing_currency())
         if self.tabs.select()==str(self.composition_tab):self.store_currency();self.refresh_composition()
         if self.tabs.select()==str(self.quests_tab):self.store_currency();self.refresh_quests()
         if self.tabs.select()==str(self.build_tab):self.store_currency();self.refresh_composition()
@@ -760,6 +760,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         # Commit once after every ZIP and conflict choice has succeeded.
         self.story_widgets={};self.editing_base=None;self.current=None;self.note_index=None
         self.base=base;self.base_path.set(result['zip']);self.loaded_base_path=str(Path(result['zip']).resolve())
+        self.import_frame_sets()
         self.table.delete(*self.table.get_children());self.clear_note();self.editing_enabled(False)
         self.refresh_list();self.refresh_composition();self.refresh_quests();self.tabs.select(self.composition_tab)
         self.status.set('ZIPs imported: '+str(result['currencies'])+' base currencies, '+str(result['slots'])+' banknotes. Identical duplicates skipped: '+str(len(result['duplicates']))+'. Review ZIP contents, then Save project or Build ZIP.')
@@ -768,8 +769,22 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         path=str(Path(self.base_path.get()).resolve());base=base_info(path)
         if self.loaded_base_path is not None and self.loaded_base_path!=path:
             self.base_selection={};self.story_choices={};self.story_widgets={};self.base_edits={};self.editing_base=None
-        self.base=base;self.loaded_base_path=path;self.refresh_composition();self.refresh_quests()
+        self.base=base
+        if self.loaded_base_path!=path:
+            self.loaded_base_path=path;self.import_frame_sets()
+        self.refresh_composition();self.refresh_quests()
         if not silent:self.status.set("Base verified. Choose the currencies and banknotes in ZIP contents.")
+    def import_frame_sets(self):
+        with package_io.open_package(self.loaded_base_path) as package:
+            cache=workspace()/'StudioBaseCache'/self.base['sha256']/'FrameSets'
+            custom_frame_generation.import_sets(package, MOD, cache, self.frame_sets)
+            self.frame_preview_members=custom_frame_generation.import_preview_members(package, MOD, self.base['packs'])
+
+    def frame_member_previews(self):
+        imported = {**self.frame_preview_members, **self.base_edits}
+        return self.currencies + [currency for id, currency in imported.items()
+                                  if self.base_selection.get(id, {}).get('enabled', True)]
+
     def choose_output(self):
         p=filedialog.askdirectory(title="Choose ZIP output folder")
         if p:self.output.set(p)
@@ -801,7 +816,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         p=self.editing_currency()
         if p is None:return
         self.store_note()
-        custom_frame_generation.store(p, self.collection_frame_generation, self.collection_frame_images)
+        custom_frame_generation.store(p, self.collection_frame_generation, self.frame_layout)
         for key in(('name','symbol','icon_image','credits')if self.editing_base else('id','code','name','symbol','icon_image','credits')):p[key]=self.vars[key].get().strip()
         try:p['usd_rate']=float(self.vars['usd_rate'].get().replace(',','.'))
         except ValueError:p['usd_rate']=0
@@ -809,8 +824,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.editing_base=None
         for key in('id','code'):self.identity_entries[key].state(['!disabled'])
         self.editing_enabled(True);self.current=index;self.note_index=None;p=self.currencies[index]
-        custom_frame_generation.restore(p, self.collection_frame_generation, self.collection_frame_images)
-        self.frame_layout.load(p)
+        custom_frame_generation.restore(p, self.collection_frame_generation, self.frame_layout)
         for key in('id','code','name','symbol','icon_image','usd_rate','credits'):self.vars[key].set(str(p.get(key,'')))
         self.refresh_list();self.refresh_notes()
         if p['notes']:self.show_note(0)
@@ -945,7 +959,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             except Exception:
                 text='Original game UV artwork'if row and note['keep_native_uv']and not note['no_uv']else'No UV artwork'if row and note['no_uv']else'Image unavailable'if note.get('uv_atlas'if row else'atlas')or note.get(side)else'Choose an image'
                 label.configure(image='',text=text,height=6,cursor='')
-    def project(self):self.store_currency();self.store_quests();return {'schema_version':1,'currencies':copy.deepcopy(self.currencies),'base_selection':copy.deepcopy(self.base_selection),'base_edits':copy.deepcopy(self.base_edits),'story_quests':copy.deepcopy(self.story_choices)}
+    def project(self):self.store_currency();self.store_quests();return {'schema_version':1,'currencies':copy.deepcopy(self.currencies),'base_selection':copy.deepcopy(self.base_selection),'base_edits':copy.deepcopy(self.base_edits),'story_quests':copy.deepcopy(self.story_choices),'frame_sets':copy.deepcopy(self.frame_sets)}
     def check(self):
         def run():
             self.store_currency();self.load_base(silent=True);p=self.project();result=validate_project(p,self.base);self.status.set('Validated: ZIP includes '+str(result['total_currencies'])+' currencies and '+str(result['slots'])+' denominations; '+str(result['slots'])+'/'+str(pile_capacity(self.base))+' pile slots used.');return p
@@ -981,6 +995,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         def run():
             from project_files import load_project
             p=load_project(name)
+            self.frame_sets=p.get('frame_sets',{})
             self.currencies=p['currencies'];self.base_edits=p.get('base_edits',{});self.editing_base=None;self.base_selection=p.get('base_selection',{});self.story_choices=p.get('story_quests',{});self.story_widgets={};self.current=None;self.note_index=None;self.loaded_base_path=None
             for var,key in((self.base_path,'base_zip'),(self.output,'output'),(self.release,'release')):
                 if p.get(key):var.set(p[key])

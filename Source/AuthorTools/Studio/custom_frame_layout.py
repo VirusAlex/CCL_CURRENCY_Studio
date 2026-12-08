@@ -93,15 +93,25 @@ def import_layouts(currency, package, directory):
 
 
 class LayoutEditor:
-    def __init__(self, parent, images):
-        from tkinter import ttk
+    def __init__(self, parent, images, other_members):
+        from tkinter import BooleanVar, ttk
 
-        self.panel = ttk.Notebook(parent)
+        self.panel = ttk.Frame(parent)
+        self.show_labels = BooleanVar(master=self.panel, value=True)
+        ttk.Checkbutton(self.panel, text='Show currency and denomination',
+                        variable=self.show_labels, command=self.update_label_visibility).pack(anchor='w')
+        notebook = ttk.Notebook(self.panel)
+        notebook.pack(fill='both', expand=True)
         self.editors = {}
         for kind, artwork in images.items():
-            editor = SlotEditor(self.panel, artwork, kind)
-            self.panel.add(editor.panel, text=f'{kind.title()} frame positions')
+            editor = SlotEditor(notebook, artwork, kind, other_members, self.show_labels)
+            notebook.add(editor.panel, text=f'{kind.title()} frame positions')
             self.editors[kind] = editor
+
+    def update_label_visibility(self):
+        state = 'normal' if self.show_labels.get() else 'hidden'
+        for editor in self.editors.values():
+            editor.preview.itemconfigure('currency-denomination-label', state=state)
 
     def load(self, currency):
         for editor in self.editors.values():
@@ -109,10 +119,12 @@ class LayoutEditor:
 
 
 class SlotEditor:
-    def __init__(self, parent, artwork, kind):
+    def __init__(self, parent, artwork, kind, other_members, show_labels):
         from tkinter import Canvas, StringVar, ttk
 
         self.artwork = artwork
+        self.other_members = other_members
+        self.show_labels = show_labels
         self.kind = kind
         self.collectible = kind == 'collectible'
         self.faces = ('front',) if self.collectible else FACES
@@ -121,6 +133,7 @@ class SlotEditor:
         self.notes = {}
         self.loading = False
         self.value = StringVar(master=parent)
+        self.denominations = {}
         self.coordinates = {face: {axis: StringVar(master=parent) for axis in ('x', 'y')} for face in self.faces}
         self.status = {face: StringVar(master=parent) for face in self.faces}
         self.background_path = None
@@ -133,7 +146,7 @@ class SlotEditor:
         controls = ttk.Frame(panel)
         controls.pack(side='left', anchor='n', padx=(12, 0))
         ttk.Label(controls, text='Pixels from the top-left of the\n2048 × 2048 artwork. Visible Y starts at 98.').pack(anchor='w', pady=(4, 8))
-        ttk.Label(controls, text='Denomination').pack(anchor='w')
+        ttk.Label(controls, text='Currency and denomination').pack(anchor='w')
         self.denomination = ttk.Combobox(controls, textvariable=self.value, width=14, state='readonly')
         self.denomination.pack(anchor='w', pady=(0, 4))
         fields = ttk.Frame(controls)
@@ -154,17 +167,25 @@ class SlotEditor:
         self.artwork.trace_add('write', self.draw)
 
     def load(self, currency):
+        selected = self.selected_value()
         self.currency = currency
         self.notes = frame_notes(currency, self.collectible)
         values = editor_values(currency, self.collectible)
-        self.denomination.configure(values=values)
+        code = currency.get('code', '')
+        self.denominations = {f'{code} {value}'.strip(): value for value in values}
+        self.denomination.configure(values=tuple(self.denominations), width=max(14, max(map(len, self.denominations), default=0)))
         for entry in self.entries:
             entry.state(['!disabled'] if values else ['disabled'])
-        self.value.set(self.value.get() if self.value.get() in values else values[0] if values else '')
+        label = next((label for label, value in self.denominations.items() if value == selected),
+                     next(iter(self.denominations), ''))
+        self.value.set(label)
+
+    def selected_value(self):
+        return self.denominations.get(self.value.get(), '')
 
     def show_position(self, *_):
         self.loading = True
-        faces = self.currency.get('collection_frame', {}).get(self.position_key, {}).get(self.value.get(), {})
+        faces = self.currency.get('collection_frame', {}).get(self.position_key, {}).get(self.selected_value(), {})
         for face, coordinates in self.coordinates.items():
             entry = faces.get(face, {})
             for axis, variable in coordinates.items():
@@ -173,10 +194,10 @@ class SlotEditor:
         self.draw()
 
     def update_position(self, face):
-        if self.loading or not self.value.get():
+        if self.loading or not self.selected_value():
             return
         settings = self.currency.setdefault('collection_frame', {})
-        faces = settings.setdefault(self.position_key, {}).setdefault(self.value.get(), {})
+        faces = settings.setdefault(self.position_key, {}).setdefault(self.selected_value(), {})
         faces[face] = {axis: variable.get() for axis, variable in self.coordinates[face].items()}
         self.draw()
 
@@ -202,7 +223,22 @@ class SlotEditor:
                                       stipple='gray50', outline='')
         self.preview.create_line(0, VISIBLE_TOP * size, 352, VISIBLE_TOP * size,
                                  fill='#f7c35c', dash=(3, 3))
-        selected = self.value.get()
+        for member in self.other_members(self.currency):
+            notes = frame_notes(member, self.collectible)
+            positions = member['collection_frame'].get(self.position_key, {})
+            for value in editor_values(member, self.collectible):
+                for face in self.faces:
+                    is_vertical = vertical(notes, value, face)
+                    try:
+                        location = top_left(positions.get(value, {}).get(face, {}), is_vertical)
+                    except DataError:
+                        continue
+                    if location is not None:
+                        color = '#9aa5af'
+                        self.draw_outline(location, footprint(is_vertical), size, color, 1, 'other-currency')
+                        self.draw_denomination_label(member, value, location, is_vertical, size, color)
+
+        selected = self.selected_value()
         positions = self.currency.get('collection_frame', {}).get(self.position_key, {})
         for status in self.status.values():
             status.set('')
@@ -226,10 +262,27 @@ class SlotEditor:
                 x, y = location
                 width, height = footprint(is_vertical)
                 color = colors[face] if active else '#9aa5af'
-                self.preview.create_rectangle(x * size, y * size, (x + width) * size, (y + height) * size,
-                                              outline=color, width=2 if active else 1)
+                self.draw_outline(location, (width, height), size, color, 2 if active else 1, 'current-currency')
+                self.draw_denomination_label(self.currency, value, location, is_vertical, size, color)
                 if active:
                     if not self.collectible:
                         self.preview.create_text(x * size + 4, y * size + 3, text=face[0].upper(),
                                                  fill=color, anchor='nw')
                     self.status[face].set(f'{width} × {height} px')
+
+    def draw_denomination_label(self, currency, value, location, is_vertical, scale, color):
+        x, y = location
+        width, height = footprint(is_vertical)
+        label = f"{currency.get('code', '')} {value}".strip()
+        self.preview.create_text((x + width / 2) * scale, (y + height / 2) * scale,
+                                 text=label, fill=color, font=('Segoe UI', 8),
+                                 width=max(width, height) * scale - 6,
+                                 angle=-90 if is_vertical else 0,
+                                 state='normal' if self.show_labels.get() else 'hidden',
+                                 tags=('currency-denomination-label',))
+
+    def draw_outline(self, location, footprint, scale, color, stroke, tag):
+        x, y = location
+        width, height = footprint
+        self.preview.create_rectangle(x * scale, y * scale, (x + width) * scale, (y + height) * scale,
+                                      outline=color, width=stroke, tags=(tag,))

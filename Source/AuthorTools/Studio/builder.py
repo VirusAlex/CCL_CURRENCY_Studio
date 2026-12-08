@@ -280,7 +280,7 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
             (dest/'currency.lua').write_text(dump_pack(pack),encoding='utf-8')
             (dest/'SOURCES.txt').write_text(p.get('credits',"Image sources are provided by the pack author."),encoding='utf-8')
             ids.append(p['id']);all_packs.append(pack)
-        custom_regular_frames = custom_frame_generation.stage_artwork(stage/MOD, project, all_packs, selected_by_id)
+        custom_regular_frames, custom_groups = custom_frame_generation.stage_artwork(stage/MOD, project, all_packs, selected_by_id)
         for p in all_packs:
             dest=root/p['id']
             draft=project.get('base_edits',{}).get(p['id'])
@@ -304,7 +304,7 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
         for suffix in('.pak','.utoc','.ucas'):
             old=stage/'Content/Paks/~mods'/(frame_assets.PREFIX+suffix)
             if old.exists():old.unlink()
-        for resource in frame_assets.build(all_packs,work/'FrameAssets',tool('retoc.exe'),progress,custom_regular_frames=custom_regular_frames):shutil.copy2(resource,stage/'Content/Paks/~mods'/resource.name)
+        for resource in frame_assets.build(all_packs,work/'FrameAssets',tool('retoc.exe'),progress,custom_regular_frames=custom_regular_frames,custom_groups=custom_groups):shutil.copy2(resource,stage/'Content/Paks/~mods'/resource.name)
         for suffix in('.pak','.utoc','.ucas'):
             old=stage/'Content/Paks/~mods'/(story_assets.PREFIX+suffix)
             if old.exists():old.unlink()

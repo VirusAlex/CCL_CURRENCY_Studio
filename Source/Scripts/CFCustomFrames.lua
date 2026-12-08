@@ -11,14 +11,28 @@ local function existingPath(path)
  return path
 end
 
+local function artworkDirectory(pack)
+ return pack.artwork_dir or pack.root..'/CollectionFrames'
+end
+
+function C.frameSet(pack)
+ local link=existingPath(pack.root..'/CollectionFrames/frame-set.lua')
+ if not link then return end
+ local id=assert(loadfile(link))()
+ assert(type(id)=='string' and #id==16 and id:match('^FS[0-9A-F]+$'),'Invalid custom frame set ID')
+ local root=assert(pack.root:match('^(.*)/CurrencyPacks/[^/]+$'))
+ local directory=root..'/CollectionFrames/'..id
+ return id,directory
+end
+
 local function artworkPath(pack)
  local kind=pack.frame_collectible and 'collectible' or 'regular'
- return existingPath(pack.root..'/CollectionFrames/'..kind..'.png')
+ return existingPath(artworkDirectory(pack)..'/'..kind..'.png')
 end
 
 function C.storeIcon(world,pack,k)
  local kind=pack.frame_collectible and 'collectible' or 'regular'
- local stem=pack.root..'/CollectionFrames/'..kind..'-icon'
+ local stem=artworkDirectory(pack)..'/'..kind..'-icon'
  local path=existingPath(stem..'-override.png') or existingPath(stem..'.png')
  if not path then return end
  return k:Conv_ObjectToSoftObjectReference(A.texture(world,path))
@@ -45,19 +59,20 @@ end
 function C.billSlots(actor,pack,denominations,add)
  local front,back={},{}
  local filename=pack.frame_collectible and 'collectible-layout.lua' or 'layout.lua'
- local path=pack.root..'/CollectionFrames/'..filename
- local file=io.open(path,'rb')
- local layout={}
- if file then
-  file:close()
-  layout=assert(loadfile(path))()
+ local layouts={}
+ local function layoutFor(currency)
+  if not layouts[currency.root] then
+   local path=existingPath(currency.root..'/CollectionFrames/'..filename)
+   layouts[currency.root]=path and assert(loadfile(path))() or {}
+  end
+  return layouts[currency.root]
  end
  local mathLib=StaticFindObject('/Script/Engine.Default__KismetMathLibrary')
  local count=#denominations
  local columns=count>1 and 2 or 1
  local height=76/(pack.frame_collectible and math.ceil(count/columns) or count)
  for i,d in ipairs(denominations)do
-  local positions=layout[d.value] or {}
+  local positions=layoutFor(d.pack or pack)[d.value] or {}
   for side=1,pack.frame_collectible and 1 or 2 do
    local entry=positions[side==1 and 'front' or 'back'] or {}
    local slot=add('StaticMeshComponent')

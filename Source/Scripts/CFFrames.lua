@@ -124,13 +124,29 @@ end
 function F.install()
  local ok,custom=pcall(require,'CFCustomFrames');if ok then customFrames=custom end
  F.byCode={};F.byVariant={};F.frames={}
- for _,p in ipairs(R.packs)do
-  if #notes(p)>0 then F.frames[#F.frames+1]=p end
-  if #p.collectible_denominations>0 then
-   local rare={id=p.id,code=p.code,name=p.name,root=p.root,frame_collectible=true,frame_denominations=p.collectible_denominations}
-   F.frames[#F.frames+1]=rare
+ local sets,order={},{}
+ local function addFrames(p,regular,collectible)
+  if #regular>0 then
+   F.frames[#F.frames+1]={id=p.id,code=p.code,name=p.name,root=p.root,artwork_dir=p.artwork_dir,frame_denominations=regular}
+  end
+  if #collectible>0 then
+   F.frames[#F.frames+1]={id=p.id,code=p.code,name=p.name,root=p.root,artwork_dir=p.artwork_dir,frame_collectible=true,frame_denominations=collectible}
   end
  end
+ for _,p in ipairs(R.packs)do
+  local id,directory
+  if customFrames then id,directory=customFrames.frameSet(p)end
+  if id then
+   local group=sets[id]
+   if not group then
+    group={id=id,code=id,name=assert(loadfile(directory..'/name.lua'))(),artwork_dir=directory,regular={},collectible={}}
+    sets[id]=group;order[#order+1]=group
+   end
+   for _,d in ipairs(notes(p))do group.regular[#group.regular+1]=d end
+   for _,d in ipairs(p.collectible_denominations)do group.collectible[#group.collectible+1]=d end
+  else addFrames(p,notes(p),p.collectible_denominations)end
+ end
+ for _,group in ipairs(order)do addFrames(group,group.regular,group.collectible)end
  -- The stock multi-currency frame has fixed slots. Added project denominations
  -- belong in the generated currency frame, not an absent native attachment slot.
  A.load('/Game/Core/Objects/BP_AllMoneyCompendium.BP_AllMoneyCompendium_C')
