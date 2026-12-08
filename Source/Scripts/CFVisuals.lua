@@ -44,14 +44,9 @@ function V.updatePack(a)
  -- Return a native immutable parent to BP_MoneyPack, then decorate its OWN MIDs.
  -- Otherwise native Mixed handling overwrites the shared palette cache.
  for _,fields in ipairs(packSides)do
-  local bottom=fields==bottomFields
-  if bottom then U.log('[SpawnTrace] MoneyPack.Bottom: reading BottomDenomination')end
   local denomination=a[fields.denomination]
-  if bottom then U.log('[SpawnTrace] MoneyPack.Bottom: converting denomination tag')end
   local tag=U.tagName(denomination)
-  if bottom then U.log('[SpawnTrace] MoneyPack.Bottom: reading BottomRare for '..tag)end
   local rare=a[fields.rare]
-  if bottom then U.log('[SpawnTrace] MoneyPack.Bottom: reads complete for '..tag..' rare='..tostring(rare))end
   local d=R.variant(tag,rare)
   local m=a[fields.material]
   if d and U.valid(m)then
