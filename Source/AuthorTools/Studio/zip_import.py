@@ -11,6 +11,8 @@ from pathlib import Path
 from builder import base_info,MOD,TAGPAK,VIRTUAL,sha
 from currency_data import DataError,quote
 from build_tools import tool,authoring_path
+from custom_frame_generation import ARTWORK_DIR, SET_LINK, valid_set_id
+from currency_data import load_lua
 
 MANIFEST='CurrencyFramework-manifest.json'
 
@@ -30,6 +32,12 @@ def _source(path):
      values.add(pack[key].casefold())
     prefix=MOD+'/CurrencyPacks/'+pack['id']+'/'
     files={n:entries[n]['sha256']for n in names if n.startswith(prefix)}
+    link=prefix+ARTWORK_DIR+'/'+SET_LINK
+    if link in files:
+     key=load_lua(z.read(link).decode('utf-8'))
+     if not valid_set_id(key):raise DataError('Invalid custom frame set ID')
+     set_prefix=MOD+'/'+ARTWORK_DIR+'/'+key+'/'
+     files.update({n:entries[n]['sha256']for n in names if n.startswith(set_prefix)})
     if any(part in('Diagnostics','TestScripts','History','__pycache__')for name in files for part in Path(name).parts):raise DataError('Diagnostic files found inside a currency pack')
     packs.append({'pack':pack,'files':files,'source':path})
    return {'path':path,'info':info,'manifest':manifest,'packs':packs}
@@ -74,12 +82,16 @@ def merge(base_zip,archives,output,resolve=None,reserved=(),progress=lambda text
  try:
   with package_io.open_package(base['path'])as z:
    prefix=MOD+'/CurrencyPacks/'
-   files={n:z.read(n)for n in z.namelist()if not n.endswith('/')and n!=MANIFEST and not n.startswith(prefix)and not authoring_path(n)}
+   sets_prefix=MOD+'/'+ARTWORK_DIR+'/'
+   files={n:z.read(n)for n in z.namelist()if not n.endswith('/')and n!=MANIFEST and not n.startswith(prefix)
+          and not (n.startswith(sets_prefix) and '/' in n[len(sets_prefix):]) and not authoring_path(n)}
   for row in chosen:
    with package_io.open_package(row['source'])as z:
     for name,digest in row['files'].items():
      raw=z.read(name)
      if hashlib.sha256(raw).hexdigest()!=digest:raise DataError('An import ZIP changed while it was being read: '+row['source'].name)
+     if name in files and files[name]!=raw:
+      raise DataError('Conflicting artwork for shared frame set: '+name)
      files[name]=raw
   files[prefix+'packs.lua']=('return {'+','.join(quote(r['pack']['id'])for r in chosen)+'}\n').encode()
   # Merge tag declarations, including historical chapter tags and unrelated tags.

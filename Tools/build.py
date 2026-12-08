@@ -28,6 +28,8 @@ def main():
  config.write_text("- module-name: 'build_tools'\n  dlls:\n    - from_filenames:\n        relative_path: '"+relative+"'\n        prefixes: ['repak', 'retoc']\n        suffixes: ['exe']\n        executable: 'yes'\n      dest_path: 'Bin'\n      when: 'win32'\n")
  version=VERSION.split('-')[0]+'.0'
  command=[sys.executable,'-m','nuitka','--mode='+args.mode,'--msvc=latest','--enable-plugin=tk-inter','--windows-console-mode=disable','--assume-yes-for-downloads','--jobs='+str(args.jobs),'--output-filename=CurrencyStudio.exe','--output-dir='+str(out),'--report='+str(run/'compilation-report.xml'),'--user-package-configuration-file='+str(config),'--include-data-dir='+str(SOURCE/'Template')+'=Template','--include-data-dir='+str(SOURCE/'StoryTemplate')+'=StoryTemplate','--include-data-dir='+str(SOURCE/'FrameTemplate')+'=FrameTemplate','--include-data-dir='+str(SOURCE/'PileTemplate')+'=PileTemplate','--include-data-files='+str(SOURCE.parent/'Bin/*LICENSE*')+'=Bin/','--nofollow-import-to=numpy,pandas,IPython,pytest,matplotlib','--company-name=Crazy Metal','--product-name=Currency Studio','--file-version='+version,'--product-version='+version]
+ for name in ('CFFrames.lua','CFCustomFrames.lua'):
+  command.append('--include-data-files='+str(ROOT/'Source/Scripts'/name)+'=FrameRuntime/'+name)
  if args.mode=='onefile':command.append('--onefile-tempdir-spec={PROGRAM_DIR}/CashStudioData/Runtime/{PID}_{RANDOM}')
  else:command.append('--user-plugin='+str(ROOT/'Tools/cash_studio_layout_plugin.py'))
  command.append(str(SOURCE/'CurrencyStudio.py'));(run/'command.json').write_text(json.dumps(command,indent=2))

@@ -1,37 +1,47 @@
 {
-  "version": "1.16.2-beta",
-  "validation_date": "2026-12-07",
+  "version": "1.17.0-beta",
+  "validation_date": "2026-12-08",
   "distribution_mode": "standalone",
-  "release_archive_sha256": "d22002570889c04724061f800a0ba8b7d9513c40bd36f5ebd583fcc5380e04c3",
-  "release_exe_sha256": "c5dad609dbc39737d13b00981760115af4ead4e7efd3ab3d37c97083e2e60cd5",
-  "source_modules": 22,
-  "runtime_files": 13,
-  "changed_runtime_files": [
-    "CFSpawn.lua"
-  ],
-  "pr_number": 2,
-  "pr_head": "6ec84065314fe23af537045e57aa1556960d20ea",
-  "collectible_spawn_unit": true,
-  "collectible_native": {
+  "source_modules": 24,
+  "runtime_files": 14,
+  "pr_number": 3,
+  "pr_head": "9c0f09efd8371980500e332ebe5c6eb737b55ffa",
+  "custom_frame_source": true,
+  "custom_frame_native": {
     "result": "PASS",
-    "notes": 2,
-    "currencies": 2,
-    "native_tags": true,
-    "rare_textures": true,
-    "genuine_only": true
+    "frames": 3,
+    "custom": 2,
+    "automatic": 1,
+    "inserted_notes": 11,
+    "real_game_modified": false
   },
-  "story_fix_byte_identical_to_1161": true,
-  "compiled_runtime_hashes": true,
+  "custom_frame_ui": true,
+  "compiled_custom_frames": {
+    "Existing": {
+      "result": "PASS",
+      "folder": "D:\\SteamLibrary\\steamapps\\common\\Cash Cleaner Simulator\\CashCleanerSimulator\\ModdingWork\\CurrencyFramework\\Build\\StandaloneDev\\Build\\ExeTests\\20261208-214349-custom-frames\\Existing\\CurrencyFramework-Custom",
+      "compiled": true,
+      "exact_runtime": true
+    },
+    "Shared": {
+      "result": "PASS",
+      "folder": "D:\\SteamLibrary\\steamapps\\common\\Cash Cleaner Simulator\\CashCleanerSimulator\\ModdingWork\\CurrencyFramework\\Build\\StandaloneDev\\Build\\ExeTests\\20261208-214349-custom-frames\\Shared\\CurrencyFramework-Custom",
+      "compiled": true,
+      "exact_runtime": true
+    },
+    "Native": {
+      "result": "PASS",
+      "folder": "D:\\SteamLibrary\\steamapps\\common\\Cash Cleaner Simulator\\CashCleanerSimulator\\ModdingWork\\CurrencyFramework\\Build\\StandaloneDev\\Build\\ExeTests\\20261208-214349-custom-frames\\Native\\CurrencyFramework-Custom",
+      "compiled": true,
+      "exact_runtime": true
+    }
+  },
   "compiled_external_python_blocked": true,
   "source_resources_hidden": true,
-  "compiled_reserves": [
-    8,
-    12,
-    8
-  ],
+  "release_archive_sha256": "f145daa7a5ef25a7fd76fbb58f7c675b181df99cbcfcc04f02a9e945d4376992",
+  "release_exe_sha256": "09176fccaadbbfc5462219bcb3df6289486771d6251d2c3f20b4c4a665f8040d",
   "overlay_bytes": 0,
   "full_game_suite": false,
   "installed": false,
-  "antivirus_certification": false,
-  "whole_exe_byte_reproducibility_claimed": false
+  "antivirus_certification": false
 }

@@ -4,3 +4,4 @@ Source/** -text
 Resources/** -text
 *.uasset binary
 *.uexp binary
+*.pdn binary

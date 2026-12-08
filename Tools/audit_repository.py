@@ -14,7 +14,9 @@ def main():
  for name in names:
   path=Path(name);assert path.suffix.lower()not in forbidden and not(blocked&set(path.parts)),name
   raw=git('show',':'+name);total+=len(raw);assert not raw.startswith(b'MZ'),'PE executable in source snapshot: '+name
-  if path.suffix.lower()not in('.uasset','.uexp'):
+  if path.suffix.lower()=='.pdn':
+   assert raw.startswith((b'PDN3',b'<?xml',b'<')),'Unexpected Paint.NET source format: '+name
+  if path.suffix.lower()not in('.uasset','.uexp','.pdn'):
    text=raw.decode('utf-8-sig')
    assert not any(p.search(text)for p in patterns),'Potential private data; inspect '+name
  provenance=json.loads(git('show',':release-provenance.json'))

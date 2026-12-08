@@ -1,18 +1,9 @@
-# Validation — Currency Studio 1.16.2 Beta
+# Validation - Currency Studio 1.17.0 Beta
 
-Focused PR #2 Lua tests passed: manual Ctrl+F7 registration, no automatic spawns,
-two currencies, ordinary/rare same-value identity, genuine-only output, empty
-registry/no collectible notes, missing world, placement and unchanged F8/F9 keys.
-The isolated native check spawned two authored same-value rare variants from two
-copied packs, verified actual collectible tags, native variant identity, genuine
-status and the exact rare artwork texture. The private game exited with code 0.
-The initial installed fixture had no rare notes; that failed fixture is retained
-locally, followed by an explicitly authored private-only two-currency fixture.
+Focused source checks passed for automatic frames, shared custom frames, round-trip project/package artwork and layout preservation, ordinary-only sets and coordinate boundaries. Native gameplay verified three frames and 11 inserts, including double-sided regular and single-sided collectible frames, artwork material application, native product availability and excess-note rejection. The private process returned to the menu and exited with code 0.
 
-Source/UI and actual EXE checks passed. External Python was blocked and source
-resources hidden for 8/12/native-8 builds; emitted Lua hashes match this source.
-64 reserve inputs, GUI process/clean exit, local Temp, zero overlay and ZIP
-CRC/hashes were checked. CFStory.lua and all other runtime files remain identical
-to 1.16.1. Native assets, machinery, generation and existing hotkeys are unchanged.
-No full game suite or real game installation was performed. No antivirus approval
-or byte-identical compiler rebuild is claimed. See release-provenance.json.
+The initial harness did not stage shared artwork; it was extended to copy CollectionFrames. A second initial check incorrectly expected transform anchors to be visible; the native frame intentionally hides them and displays SpawnedBills instead. These failed probes are retained locally. No user saves or real installation were changed.
+
+The new frame editor initially clipped controls by 130/240 px at 1280x900/1120x790. Scrolling corrected this; final layout and callback tests passed. Screenshot capture was unavailable in the isolated desktop; geometry was checked rather than claiming a visual screenshot review.
+
+Source builds and the actual compiled EXE were tested, including custom frames with external Python blocked and source resources hidden. Package hashes/CRC, zero EXE overlay, one main application EXE and no nested ZIP were verified. The 64 native reserve inputs and unrelated runtime are retained. No full automated game release suite or antivirus certification is claimed.

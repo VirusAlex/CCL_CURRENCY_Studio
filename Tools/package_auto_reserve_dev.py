@@ -13,7 +13,14 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'Source/AuthorTools/Studio'))
 from studio_version import VERSION
 from studio_folder_layout import overlay_bytes
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--story-reload-proof',type=Path);p.add_argument('--collectible-spawn-proof',type=Path);a=p.parse_args()
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--story-reload-proof',type=Path);p.add_argument('--collectible-spawn-proof',type=Path);p.add_argument('--custom-frames-proof',type=Path);a=p.parse_args()
+if a.custom_frames_proof:
+ path=a.custom_frames_proof
+ if path.suffix=='.txt':path=Path(path.read_text(encoding='utf-8-sig').strip())/'validation.json'
+ proof=json.loads(path.read_text(encoding='utf-8-sig'))
+ assert proof['result']=='PASS'and not proof['real_game_modified']
+ assert proof['runtime_sha256']=={f.name:hashlib.sha256(f.read_bytes()).hexdigest()for f in(ROOT/'Source/Scripts').glob('*.lua')}
+ custom=json.loads((ROOT/'Build/latest-pr3-exe.json').read_text());assert custom['result']=='PASS'
 if a.story_reload_proof:
  proof=json.loads(a.story_reload_proof.read_text())
  assert proof['result']=='PASS'and proof['original_unchanged']
@@ -46,8 +53,10 @@ for file in source.iterdir():
   shutil.copy2(file,target/file.name)
 shutil.copytree(source/'CashStudioData/App',target/'CashStudioData/App')
 shutil.copytree(source/'Documents',target/'Documents')
+shutil.copy2(ROOT/'Source/AuthorTools/START-EN.md',target/'Documents/START-EN.md')
 shutil.copy2(ROOT/'RELEASE_NOTES.md',target/'Documents/RELEASE_NOTES.md')
 if(ROOT/'docs/COLLECTIBLE-PREVIEW.md').is_file():shutil.copy2(ROOT/'docs/COLLECTIBLE-PREVIEW.md',target/'Documents/COLLECTIBLE-PREVIEW.md')
+if(ROOT/'docs/CUSTOM-FRAMES.md').is_file():shutil.copy2(ROOT/'docs/CUSTOM-FRAMES.md',target/'Documents/CUSTOM-FRAMES.md')
 shutil.copy2(ROOT/'docs/AUTO-RESERVE.md',target/'Documents/AUTO-RESERVE.md')
 shutil.copy2(ROOT/'docs/RESERVE-BENCHMARK-RESULTS.md',target/'Documents/PILE-BENCHMARK.md')
 assert overlay_bytes(target/'CurrencyStudio.exe')==0
@@ -76,6 +85,9 @@ if a.story_reload_proof:
 if a.collectible_spawn_proof:
  report['checks']=['source-and-UI','collectible-spawn-unit','collectible-spawn-native-tags-and-textures','compiled-runtime-payload-hashes','historical-native-reserve-assets']
  report['collectible_spawn_native']=True
+if a.custom_frames_proof:
+ report['checks']=['custom-frame-source-and-UI','custom-frame-native-combinations-and-artwork','compiled-custom-frames-hermetic','compiled-runtime-payload-hashes','historical-native-reserve-assets']
+ report['custom_frames_native']=True
 (output/(name+'-SHA256SUMS.txt')).write_text(sha(archive)+'  '+archive.name+'\n'+sha(target/'CurrencyStudio.exe')+'  '+name+'/CurrencyStudio.exe\n')
 (ROOT/'Build/latest-auto-reserve-export.json').write_text(json.dumps(report,indent=2))
 print(json.dumps({k:v for k,v in report.items()if k!='files'},indent=2))

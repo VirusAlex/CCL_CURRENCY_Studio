@@ -21,6 +21,7 @@ Settings.json
 StudioBuilds/
 StudioImportCache/
 StudioRuntimeCache/
+StudioIconPreview/
 WorkingFolders/
 Backups/
 *.pending

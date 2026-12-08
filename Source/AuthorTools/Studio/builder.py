@@ -10,6 +10,7 @@ from PIL import Image,ImageOps,ImageDraw
 from currency_data import DataError,load_lua,validate_pack,dump_pack,quote,safe_relative
 from studio_version import VERSION,PILE_CAPACITY
 import story_data,story_assets,base_edit,frame_assets,native_currencies
+import custom_frame_generation
 import package_io
 import banknotes,pile_assets
 from currency_icons import make_icon,validate_icon,FILENAME
@@ -222,7 +223,7 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
         # Imported old ZIPs must receive the icon-aware shared screen adapter.
         from build_tools import core_template
         with package_io.open_package(core_template())as current:
-            for name in('CFUtil.lua','CFAssets.lua','CFRegistry.lua','CFVisuals.lua','CFPiles.lua','CFUI.lua','CFMachines.lua','CFSpawn.lua','CFQuests.lua','CFStory.lua','CFStoryNative.lua','CFFrames.lua','main.lua'):
+            for name in('CFUtil.lua','CFAssets.lua','CFRegistry.lua','CFVisuals.lua','CFPiles.lua','CFUI.lua','CFMachines.lua','CFSpawn.lua','CFQuests.lua','CFStory.lua','CFStoryNative.lua','main.lua'):
                 relative=MOD+'/Scripts/'+name
                 (stage/relative).write_bytes(current.read(relative))
         # Only the final enabled denomination identities consume a renderer slot.
@@ -279,6 +280,7 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
             (dest/'currency.lua').write_text(dump_pack(pack),encoding='utf-8')
             (dest/'SOURCES.txt').write_text(p.get('credits',"Image sources are provided by the pack author."),encoding='utf-8')
             ids.append(p['id']);all_packs.append(pack)
+        custom_regular_frames, custom_groups = custom_frame_generation.stage_artwork(stage/MOD, project, all_packs, selected_by_id)
         for p in all_packs:
             dest=root/p['id']
             draft=project.get('base_edits',{}).get(p['id'])
@@ -302,7 +304,7 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
         for suffix in('.pak','.utoc','.ucas'):
             old=stage/'Content/Paks/~mods'/(frame_assets.PREFIX+suffix)
             if old.exists():old.unlink()
-        for resource in frame_assets.build(all_packs,work/'FrameAssets',tool('retoc.exe'),progress):shutil.copy2(resource,stage/'Content/Paks/~mods'/resource.name)
+        for resource in frame_assets.build(all_packs,work/'FrameAssets',tool('retoc.exe'),progress,custom_regular_frames=custom_regular_frames,custom_groups=custom_groups):shutil.copy2(resource,stage/'Content/Paks/~mods'/resource.name)
         for suffix in('.pak','.utoc','.ucas'):
             old=stage/'Content/Paks/~mods'/(story_assets.PREFIX+suffix)
             if old.exists():old.unlink()

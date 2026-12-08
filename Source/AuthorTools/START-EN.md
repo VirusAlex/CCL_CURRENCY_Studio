@@ -1,5 +1,13 @@
 # Currency Studio
 
+## 1.17.0 Beta — custom collection frames
+
+Use Collection Frame to keep automatic generation or create/join a custom frame
+set. Supply artwork, optional store icons and banknote positions. Custom regular
+frames take two notes per denomination (front and back); custom collectible frames
+take one rare note. Automatic frames keep their existing one-note behavior.
+Rebuild your package and install it with the game closed. See CUSTOM-FRAMES.md.
+
 ## 1.16.2 Beta — collectible preview
 
 Rebuild/install your package with the updated Studio, load a game and press
