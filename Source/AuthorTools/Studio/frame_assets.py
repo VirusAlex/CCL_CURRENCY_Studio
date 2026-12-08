@@ -5,6 +5,11 @@ from banknotes import frame_marker
 from pathlib import Path
 PREFIX='CurrencyFrameworkFrames_1003_P'
 MARKER=b'Z'*16
+# Seed HandleCombination compares BillsInCollection >= 1 before adding the denomination
+# to the completed-tag container. The original game comparison used 2.
+COMPLETION_THRESHOLD=bytes.fromhex('68 ab ff ff ff 00 01 00 00 00 22 00 00 00 00 00 00 00 16 00 00 00 1d')
+SINGLE_BILL_COMPLETION=COMPLETION_THRESHOLD+struct.pack('<i',1)+bytes.fromhex('16 07 03 03 00 00')
+TWO_BILL_COMPLETION=COMPLETION_THRESHOLD+struct.pack('<i',2)+bytes.fromhex('16 07 03 03 00 00')
 
 def name(pack):
  code=pack['code']
@@ -14,7 +19,7 @@ def name(pack):
 def class_path(pack):
  stem=name(pack);return '/Game/CurrencyFramework/Frames/'+stem+'.'+stem+'_C'
 
-def build(packs,work,retoc,progress=lambda text:None):
+def build(packs,work,retoc,progress=lambda text:None,*,custom_regular_frames=()):
  if not packs:return []
  work=Path(work);assets=work/'Assets/CashCleanerSimulator/Content/CurrencyFramework/Frames';assets.mkdir(parents=True,exist_ok=True)
  # Only these generated classes belong to this build. Reusing a work directory
@@ -33,6 +38,9 @@ def build(packs,work,retoc,progress=lambda text:None):
    if suffix=='.uexp':
     marker=struct.pack('<i',0x43504631);assert raw.count(marker)==1
     raw=raw.replace(marker,struct.pack('<i',count))
+    if not rare and pack['id'] in custom_regular_frames:
+     if raw.count(SINGLE_BILL_COMPLETION)!=1:raise ValueError('Unexpected custom frame completion check in the native seed')
+     raw=raw.replace(SINGLE_BILL_COMPLETION,TWO_BILL_COMPLETION)
    (assets/(name(pack)+suffix)).write_bytes(raw)
   records.append({'id':pack['id'],'code':pack['code'],'collectible':rare,'class':class_path(pack),'denominations':values})
  package=work/'Package';package.mkdir(exist_ok=True);utoc=package/(PREFIX+'.utoc')

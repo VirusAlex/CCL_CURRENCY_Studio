@@ -188,6 +188,7 @@ def stage_artwork(mod, project, packs, base_packs):
     legacy = read_settings(project)
     legacy_dir = mod / ARTWORK_DIR
     has_artwork = False
+    custom_regular_frames = set()
     for pack in packs:
         pack_id = pack['id']
         directory = mod / 'CurrencyPacks' / pack_id / ARTWORK_DIR
@@ -217,6 +218,8 @@ def stage_artwork(mod, project, packs, base_packs):
                 custom_frame_layout.stage(layout_path, draft, settings, frame_values(pack, kind == 'collectible'),
                                           pack['code'], kind)
             stage_icon(directory, kind, pack['code'], settings)
+        if (directory / 'regular.png').is_file():
+            custom_regular_frames.add(pack_id)
         has_artwork |= any((directory / f'{kind}.png').is_file() for kind in ARTWORK)
 
     for kind in ARTWORK:
@@ -232,3 +235,4 @@ def stage_artwork(mod, project, packs, base_packs):
         raise DataError('Collection frame scripts are missing from this Studio installation')
     for name in runtime_scripts:
         shutil.copy2(runtime / name, scripts / name)
+    return custom_regular_frames
