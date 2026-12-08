@@ -1,5 +1,11 @@
 local U=require('CFUtil');local A=require('CFAssets');local R=require('CFRegistry')
 local V={cache={}};local lib,packClass,stackClass;local resolving=0
+-- Older UE4SS builds retain references to property-name strings (issue #1270).
+-- Keep these keys alive for the life of the hooks instead of concatenating them.
+local topFields={denomination='TopDenomination',rare='TopRare',material='TopMaterial',fake='TopFake'}
+local bottomFields={denomination='BottomDenomination',rare='BottomRare',material='BottomMaterial',fake='BottomFake'}
+local billFields={denomination='BillDenomination',rare='BillRare',material='TopMaterial',fake='BillFake'}
+local packSides={topFields,bottomFields}
 local function native(world,tag,mode,fake,rare)
  resolving=resolving+1
  local ok,result=pcall(function()
@@ -37,13 +43,22 @@ function V.updatePack(a)
  -- Mesh.CreateDynamicMaterialInstance reuses a MID supplied as its parent.
  -- Return a native immutable parent to BP_MoneyPack, then decorate its OWN MIDs.
  -- Otherwise native Mixed handling overwrites the shared palette cache.
- for _,side in ipairs({'Top','Bottom'})do
-  local d=R.variant(U.tagName(a[side..'Denomination']),a[side..'Rare']);local m=a[side..'Material']
+ for _,fields in ipairs(packSides)do
+  local bottom=fields==bottomFields
+  if bottom then U.log('[SpawnTrace] MoneyPack.Bottom: reading BottomDenomination')end
+  local denomination=a[fields.denomination]
+  if bottom then U.log('[SpawnTrace] MoneyPack.Bottom: converting denomination tag')end
+  local tag=U.tagName(denomination)
+  if bottom then U.log('[SpawnTrace] MoneyPack.Bottom: reading BottomRare for '..tag)end
+  local rare=a[fields.rare]
+  if bottom then U.log('[SpawnTrace] MoneyPack.Bottom: reads complete for '..tag..' rare='..tostring(rare))end
+  local d=R.variant(tag,rare)
+  local m=a[fields.material]
   if d and U.valid(m)then
    m:SetTextureParameterValue(FName('Money BaseColor'),A.texture(a,d.pack.root..'/'..d.texture))
    local uv
-   if d.keep_native_uv and d.native_existing and not a[side..'Fake']then uv=V.material(a,d,'Bill',false):K2_GetTextureParameterValue(FName('MoneyFactoryMark'))
-   else uv=A.texture(a,d.pack.root..'/'..(a[side..'Fake']and d.pack.fake_uv or d.uv))end
+   if d.keep_native_uv and d.native_existing and not a[fields.fake]then uv=V.material(a,d,'Bill',false):K2_GetTextureParameterValue(FName('MoneyFactoryMark'))
+   else uv=A.texture(a,d.pack.root..'/'..(a[fields.fake]and d.pack.fake_uv or d.uv))end
    m:SetTextureParameterValue(FName('MoneyFactoryMark'),uv)
    -- Native Mixed handling owns the neutral tape. Custom colours apply only
    -- when the native pack says its contents are homogeneous.
@@ -74,12 +89,12 @@ function V.install()
  end)
  A.hook('/Game/Core/Objects/BP_MoneyStack.BP_MoneyStack_C:UpdateMaterials',function(ctx,separate)
   local a=U.unwrap(ctx)
-  for _,side in ipairs({'Top','Bottom'})do
-   local bill=side=='Top'and not U.unwrap(separate)
-   local d=R.variant(U.tagName(a[bill and'BillDenomination'or side..'Denomination']),a[bill and'BillRare'or side..'Rare'])
-   local m=a[side..'Material']
+  for _,side in ipairs(packSides)do
+   local fields=side==topFields and not U.unwrap(separate) and billFields or side
+   local d=R.variant(U.tagName(a[fields.denomination]),a[fields.rare])
+   local m=a[fields.material]
    if d and U.valid(m)then
-    local reference=V.material(a,d,'Bill',a[bill and'BillFake'or side..'Fake'])
+    local reference=V.material(a,d,'Bill',a[fields.fake])
     for _,name in ipairs({'Money BaseColor','MoneyFactoryMark'})do m:SetTextureParameterValue(FName(name),reference:K2_GetTextureParameterValue(FName(name)))end
    end
   end

@@ -221,11 +221,13 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
             for entry in z.infolist():
                 if not authoring_path(entry.filename):z.extract(entry,stage)
         # Imported old ZIPs must receive the icon-aware shared screen adapter.
-        from build_tools import core_template
+        from build_tools import core_template,runtime_script
         with package_io.open_package(core_template())as current:
-            for name in('CFUtil.lua','CFAssets.lua','CFRegistry.lua','CFVisuals.lua','CFPiles.lua','CFUI.lua','CFMachines.lua','CFSpawn.lua','CFQuests.lua','CFStory.lua','CFStoryNative.lua','main.lua'):
+            for name in('CFUtil.lua','CFAssets.lua','CFRegistry.lua','CFPiles.lua','CFUI.lua','CFMachines.lua','CFSpawn.lua','CFStory.lua','CFStoryNative.lua','main.lua'):
                 relative=MOD+'/Scripts/'+name
                 (stage/relative).write_bytes(current.read(relative))
+        for name in ('CFQuests.lua','CFVisuals.lua'):
+            shutil.copy2(runtime_script(name),stage/MOD/'Scripts'/name)
         # Only the final enabled denomination identities consume a renderer slot.
         # The same tag's ordinary/collectible artwork shares that slot. Bake once
         # here; runtime CF code and native composition processing stay unchanged.
