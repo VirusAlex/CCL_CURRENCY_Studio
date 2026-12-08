@@ -84,7 +84,7 @@ function F.allowed(a,subject)
  local already=false;a.CollectedBills:ForEach(function(tag,n)if U.tagName(tag)==d.tag and U.unwrap(n)>=limit then already=true end end)
  return not already
 end
-function F.market(ms)
+function F.market(ms,world)
  if not U.valid(ms)or ms:GetAddress()==marketAddress then return end
  local k=H.GetKismetSystemLibrary();local data=ms.MarketData;local cls=data:GetClass()
  local snapshot=A.retain(StaticConstructObject(cls,cls:GetOuter(),FName('CurrencyFrameMarketSnapshot'),0,0x40000000,false,false,data))
@@ -102,6 +102,20 @@ function F.market(ms)
    if not found then found=data.Products:GetArrayNum()+1;data.Products[found]=donor end
    local row=data.Products[found];row.ProductId=id;row.objectClass=k:Conv_ClassToSoftClassReference(class)
    row.bCustomNameSet=false;row.bCustomDescriptionSet=false;F.products[key]=p
+   if customFrames then
+    local ok,err=pcall(function()
+     local icon=customFrames.storeIcon(world,p,k)
+     if icon then
+      row.CustomIcon=icon
+      assert(U.valid(k:Conv_SoftObjectReferenceToObject(row.CustomIcon)),'Store icon reference did not resolve')
+      row.bCustomIconSet=true
+     end
+    end)
+    if not ok then
+     row.CustomIcon=donor.CustomIcon;row.bCustomIconSet=donor.bCustomIconSet
+     U.log('Custom frame store icon failed for '..p.code..': '..tostring(err))
+    end
+   end
    ms:Restock(id,true,true)
   end
  end
@@ -166,7 +180,7 @@ function F.install()
   local gi=H.GetGameInstance();if not U.valid(gi)then return end
   local world=gi:GetWorld();if not U.valid(world)then return end
   local ms=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary'):GetWorldSubsystem(world,A.load('/Script/CashCleanerSim.MarketSubsystem'))
-  if U.valid(ms)then F.market(ms)end
+  if U.valid(ms)then F.market(ms,world)end
  end)
  U.log('Collection frames enabled: '..#R.packs)
 end

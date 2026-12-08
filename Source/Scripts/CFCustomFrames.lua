@@ -4,13 +4,24 @@ local U=require('CFUtil')
 local C={}
 local artworkMaterial='/Game/Art/AllMoneyCompendium/MI_AllMoneyCompendium.MI_AllMoneyCompendium'
 
-local function artworkPath(pack)
- local filename=pack.frame_collectible and 'collectible.png' or 'regular.png'
- local path=pack.root..'/CollectionFrames/'..filename
+local function existingPath(path)
  local file=io.open(path,'rb')
  if not file then return end
  file:close()
  return path
+end
+
+local function artworkPath(pack)
+ local kind=pack.frame_collectible and 'collectible' or 'regular'
+ return existingPath(pack.root..'/CollectionFrames/'..kind..'.png')
+end
+
+function C.storeIcon(world,pack,k)
+ local kind=pack.frame_collectible and 'collectible' or 'regular'
+ local stem=pack.root..'/CollectionFrames/'..kind..'-icon'
+ local path=existingPath(stem..'-override.png') or existingPath(stem..'.png')
+ if not path then return end
+ return k:Conv_ObjectToSoftObjectReference(A.texture(world,path))
 end
 
 function C.isDoubleSided(pack)
