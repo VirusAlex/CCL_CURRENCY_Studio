@@ -1,22 +1,24 @@
-# Currency Studio 1.17.0 Beta
+# Currency Studio 1.18.3 Beta
 
-Changes since **1.16.2 Beta**. Includes Framework **0.10.0-alpha**.
+Changes since the previous public release **1.17.0 Beta**. Framework **0.11.2-alpha**.
 
-- Added a **Collection Frame** editor: keep automatic frames or choose custom PNG artwork and banknote positions.
-- Create named frame sets and share a frame between multiple enabled currencies.
-- Custom regular frames display front and back and accept **two regular notes per denomination**. Custom collectible frames accept **one collectible note per denomination**. Automatic frames retain their one-note behavior.
-- Set per-side vertical orientation and pixel positions, with previews and slot bounds validation.
-- Generate store icons from frame artwork or supply your own icons. Frame artwork uses a 2048 x 2048 coordinate canvas; its top 98 px strip is outside the visible panel.
-- Save/import/rebuild custom frame artwork, layouts and shared sets with projects and mod packages.
-- Added scrolling to keep the new editor accessible at standard and minimum window sizes. Rebuilds always refresh both frame runtime modules, including automatic-only packages.
-- Retains saved-story delivery fixes, Ctrl+F7/F8/F9 previews and automatic 1-64 pile reserves. No coin authoring or additional coin runtime is introduced.
-
-Contribution: [PR #3](https://github.com/ekibanu4/CCL_CURRENCY_Studio/pull/3) by **chri1852**, plus the UI/runtime-packaging corrections above. The cached contributor icon preview is excluded from source releases; Paint.NET authoring projects remain under docs/CollectionFrameBuilders.
+- Added monetary **coin authoring**: choose one of15 native shapes and supply Front, Back and optional Rim pictures. Values support two decimal places. Existing native coin denominations retain their identity.
+- Includes original UV drawing templates, contour masks and examples that can be viewed and saved from the editor.
+- Authored pictures work on individual coins, native loose-coin piles and20-coin rolls. Pure and same-currency mixed rolls have labels and decorated ends. Coin-only currencies are supported.
+- Optional grayscale **Height Front / Height Back** pictures add lighting relief; a missing side stays flat. Studio packs the native UV/normal maps automatically. **Generate heights from pictures** estimates grayscale relief from the artwork; it is an approximation, not measured geometry.
+- **Package contents** now lists coins from ZIPs and installed/unpacked folders, with independent Include checkboxes and Front/Back previews. Excluded designs are removed only from the newly built package.
+- **Coin collection** story quests request **200–2,000 currency units** in100-unit steps. Choose the amount and any included coin or a specific coin denomination manually, or randomize them. The game generates the shipment; genuine money covers the goal plus5–15%.
+- Currencies with coins add4–16 incidental coins to banknote story shipments. Ordinary random cash jobs retain native coin-filler probability with a small authored-coin filler. Native random coin activities include authored currency and denomination routes.
+- Coin goals use coin-compatible rules: native bill-only clean/dry/counterfeit rules no longer prevent their acceptance. Incoming and required return containers remain separate choices.
+- Retained repair of unaccepted phone offers after saving/reloading. Focused cold-load tests accepted three saved offers and verified real monetary contents, including the first offer.
+- Keeps banknote artwork/UV editing, ribbons, stock-currency additions without duplicate T3 entries, collection frames and custom shared frame layouts. Banknote/coin reserves are baked once during the build, up to64 authored identities each; no per-pile Lua composition selection is added.
 
 ## Upgrade
 
-Extract the complete new Studio folder. Open your project or existing package, select **Collection Frame** for a currency, then keep **Existing generation** or create/join a **Custom generation** set. Supply regular/collectible artwork only for the variants that are included. Build the complete mod and install it through Studio with the game closed. No hand editing of Lua is needed. Custom frames are optional.
+Extract the complete new Studio folder and keep CurrencyStudio.exe, DLLs, CashStudioData and Documents together. Open your project, installed mod or existing package; review the content checkboxes, then **rebuild and install the whole mod with the game closed**. Replacing the editor alone does not update existing game packages. Keep currency IDs and chapter numbers stable to retain progression. The public Studio release contains an empty core and no personal currency packs or images.
 
-## Verification
+## Focused verification
 
-Focused source/package checks cover automatic/custom/shared sets, saved project paths, package reopen/rebuild and slot bounds. An isolated playable game accepted 11 notes into three native frames: one automatic, one shared regular and one shared collectible; artwork, store products, duplicate rejection and visual counts were verified. It returned to the menu and exited with code 0. UI controls were checked at 1280x900 and 1120x790. Compiled EXE/package checks are recorded in VALIDATION.md. No full game release suite or real installation is implied.
+Checked15 coin forms,450-coin native pile,20-coin pure/mixed rolls, values/materials, pool restoration and cold reload; both private game runs exited with code0. Coin story deliveries at200 and2,000, a pinned denomination, native objective validation, random cash filler, configured random coin routes and the native currency picker passed. Three saved phone offers were accepted after a full restart and contained sufficient money. A complete randomly generated coin mission was not played through to completion; no full automated release suite was run.
+
+Source/UI checks cover checkbox filtering, folder/ZIP imports, coin-only rebuilding, manual coin goals,80 deterministic plan seeds and image previews. The actual compiled EXE built15 forms, story plans, a filtered one-coin package and banknote regression fixtures with external Python blocked/source templates hidden. See VALIDATION.md and NEXUS_REVIEW.md for scope, build instructions and hashes.

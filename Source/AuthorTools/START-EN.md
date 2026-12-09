@@ -1,4 +1,19 @@
+# Currency Studio1.18.3 Beta
+
+See COINS.md for coin artwork, templates, optional heights and200–2,000 coin quests.
+Open your existing package/project, review Package contents, rebuild the complete
+mod and install with the game closed. Keep stable currency IDs/chapter numbers.
+Do not copy a partial update over old framework containers.
+
 # Currency Studio
+
+## 1.18.0 development build - coin artwork
+
+Coins now has15 native shapes, Front/Back/optional Rim images and exact UV atlas
+export. View template / Save opens original drawing contours and masks with zoom
+and PNG saving. All templates are included beside the application. Save project
+keeps copies of your coin images. See COINS.md for sizes and the current boundary:
+coin game materials and registration are still pending in this authoring stage.
 
 ## 1.17.0 Beta — custom collection frames
 
@@ -157,3 +172,9 @@ it contains only those included collectible values. Each frame accepts one bill
 per value and rejects the opposite rarity. Excluding all collectible notes also
 removes their generated frame from the new package. Ordinary story shipments
 use regular notes; collectible-only notes are excluded from regular quest filler.
+
+Coins: choose a currency, open Coins, add a native shape and Front/Back pictures.
+Height Front / Height Back accept optional grayscale pictures below each side;
+light=raised, dark=recessed. No height on a side means flat. Generate heights from
+pictures is next to the artwork. Studio creates the required game atlas and normal
+map automatically. Save your project and build the complete package. See COINS.md.

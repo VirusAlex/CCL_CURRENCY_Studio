@@ -1,25 +1,16 @@
-# Nexus Mods source review - 1.17.0-beta
+# Nexus Mods source review — 1.18.3-beta
 
 Creator: **Crazy Metal with Codex/GPT**.
 
-- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.17.0-beta
+- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.18.3-beta
 - Build instructions: [README.md](README.md).
 - Changes: [RELEASE_NOTES.md](RELEASE_NOTES.md).
-- Archive: `CurrencyStudio-1.17.0-beta-Standalone.zip` (28,122,881 bytes).
-- ZIP SHA-256: `f145daa7a5ef25a7fd76fbb58f7c675b181df99cbcfcc04f02a9e945d4376992`.
-- EXE SHA-256: `09176fccaadbbfc5462219bcb3df6289486771d6251d2c3f20b4c4a665f8040d`.
-- Application: 24 Python modules compiled with Nuitka.
-- Runtime: 14 Lua files; Framework 0.10.0-alpha.
+- Archive: `CurrencyStudio-1.18.3-beta-Standalone.zip` (32,352,751 bytes).
+- ZIP SHA-256: `1b7f167b387d7f3d2e12c8f1778e036d34b961cb272d0ab7d5958861296e6ece`.
+- EXE SHA-256: `7410a4a2a4c07dafa1fbfcec8b36c324c3211dd23c7f704ff4a422e38a5d3839`.
+- Application:30 Python modules compiled with Nuitka;15 Lua runtime files; Framework0.11.2-alpha.
 
-## Changes for this review
-
-PR #3 adds optional custom collection-frame PNGs, positions, shared sets and store icons. Runtime changes are CFFrames.lua plus CFCustomFrames.lua; other Lua files and native pile inputs are unchanged. The new tab scrolls and packages always refresh the shared frame runtime. No new network operations or user-save editing are introduced. Contributor Paint.NET files are non-executable source artwork. No antivirus certification or byte-identical compiler rebuild is claimed.
-
-## Distribution and build
-
-One actual top-level CurrencyStudio.exe, adjacent DLLs, Documents and support
-files in CashStudioData/App. No launcher, startup extraction, appended EXE payload
-or nested core ZIP. The outer ZIP is a transport archive.
+## Build the reviewed code
 
 ```powershell
 py -3.12 -m venv .venv
@@ -27,46 +18,43 @@ py -3.12 -m venv .venv
 # Build/provide repak and retoc in ThirdParty/bin as described in README.md.
 .\.venv\Scripts\python.exe -B Tools/prepare_resources.py --tools-dir ThirdParty/bin
 .\.venv\Scripts\python.exe -B Tools/test_review_source.py
-.\.venv\Scripts\python.exe -B Tools/test_auto_reserve.py --ui
+.\.venv\Scripts\python.exe -B Tools/test_coin_editor.py
+.\.venv\Scripts\python.exe -B Tools/test_coin_relief.py
 .\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode standalone
-.\.venv\Scripts\python.exe -B Tools/test_auto_reserve_exe.py
+.\.venv\Scripts\python.exe -B Tools/test_coin_editor_exe.py
 ```
 
-Output: Build/standalone/CurrencyStudio/CurrencyStudio.exe and its complete folder.
-The readable Nuitka layout patch changes only the build virtual environment;
-logs/backups remain in ignored Build. Whole-EXE byte equality across independent
-compiler environments is not promised.
+The submitted artifact was compiled as a development snapshot, then verified and
+bound to this exact source/resource tree. No byte-identical independent compiler
+rebuild is claimed. Output: Build/standalone/CurrencyStudio and its complete folder.
 
-## Application behavior
+## Changes and behavior
 
-First-party application/runtime code contains no updater, network client,
-telemetry, credential collection, browser/account access, service, scheduled task
-or elevation mechanism. Imported Lua definitions are parsed as literal data.
-Settings, temporary files, projects and backups use CashStudioData beside the EXE
-unless the user selects another project/output path. Legacy CacheStudioFiles data
-is copied without overwriting existing destination files or deleting the original.
+Adds native monetary coin registration,15 mesh/artwork templates, offline UV and
+normal-map composition, optional grayscale face heights, labelled rolls, coin pile
+resources, package checkboxes and coin quest support. No per-coin network work or
+per-pile Lua composition scan. Heights derived from pictures are approximate.
 
-The user selects a game folder in Settings. Installation backs up/replaces the
-complete Binaries/Win64/ue4ss/Mods/CurrencyFramework directory and framework-named
-PAK/UTOC/UCAS files under Content/Paks. Cleanup targets the same namespace. Other
-mods and player saves are not intended targets. Installation is blocked while
-the game runs. Local child processes are repak.exe, retoc.exe and Windows tasklist;
-explicit compilation additionally uses pip, Nuitka and MSVC. The application does
-not download tools at runtime.
+The application has no updater, telemetry, credential collection, service,
+scheduled task or elevation mechanism. Imported Lua currency files are parsed as
+literal data. GitHub publishing scripts used by the maintainer are not bundled in
+the application. Runtime uses UE4SS and local game resources.
 
-## Review map
+Distribution has one actual top-level CurrencyStudio.exe, adjacent DLLs, ordinary
+support files under CashStudioData/App and separate Documents. No startup
+self-extraction, appended EXE payload or nested core ZIP. The outer ZIP is transport.
+Local child processes are repak.exe, retoc.exe and Windows tasklist; building the
+source also uses Python, pip, Nuitka and MSVC. No tool downloads occur at runtime.
 
-| Area | Source |
-| --- | --- |
-| GUI and explicit actions | CurrencyStudio.py, native_ui.py, game_ui.py |
-| Variant identity and parsing | banknotes.py, currency_data.py, base_edit.py |
-| Images, ZIPs and native assets | builder.py, custom_frame_generation.py, custom_frame_layout.py, pile_assets.py, pile_budget.py, frame_assets.py, story_assets.py, zip_import.py |
-| Paths and deployment | studio_paths.py, build_tools.py, package_io.py, game_install.py |
-| Story ranges and reputation | story_data.py, Source/Scripts/CFStory.lua |
-| Native rarity, materials, frames | Source/Scripts/CFRegistry.lua, CFVisuals.lua, CFFrames.lua, CFCustomFrames.lua, CFCustomFrames.lua |
-| Native pile processing | Source/Scripts/CFPiles.lua |
-| Portable build and source checks | Tools/prepare_resources.py, build.py, test_review_source.py |
+User-selected game installation backs up/replaces only CurrencyFramework and its
+named native containers, with rollback and a closed-game check. Settings, caches,
+projects and backups use CashStudioData beside the EXE unless another folder is
+chosen. Saves and other mods are not installation targets. No antivirus
+certification or guarantee of Nexus approval is claimed.
 
-Python filenames above are under Source/AuthorTools/Studio unless fully qualified.
-See VALIDATION.md and validation-summary.json for measured checks and limitations.
-No antivirus certification, guaranteed scanner result or Nexus approval is claimed.
+## Validation scope
+
+See [VALIDATION.md](VALIDATION.md) and [validation-summary.json](validation-summary.json).
+Focused native coin/story checks, saved-phone cold reload and compiled builds
+passed. Full random-quest completion and a full automated release suite were not
+performed. Original source tags and hashes remain available for previous releases.

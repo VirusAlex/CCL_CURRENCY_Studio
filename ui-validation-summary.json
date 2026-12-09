@@ -1,16 +1,9 @@
 {
-  "version": "1.17.0-beta",
-  "validation_date": "2026-12-08",
-  "windows": [
-    [
-      1280,
-      900
-    ],
-    [
-      1120,
-      790
-    ]
-  ],
-  "scrolling": true,
+  "result": "PASS",
+  "version": "1.18.3-beta",
+  "coin_preview": true,
+  "package_checkboxes": true,
+  "separate_face_heights": true,
+  "quest_manual_amount_and_denomination": true,
   "callback_errors": []
 }
