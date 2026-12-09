@@ -172,7 +172,7 @@ function M.install()
  A.hook(base..'Initialize',function(context)
   local a=U.unwrap(context);local s={currency={},denomination={}};states[a:GetAddress()]=s
   for i=1,a.CurrencySettingsIndex:GetArrayNum()do s.currency[i]=a.CurrencySettingsIndex[i];s.denomination[i]=a.DenominationSettingIndex[i]end
-  LoopInGameThreadAfterFrames(1,function()
+  A.everyFrames(1,function()
    if U.valid(a)and a.bInitialized then for i=1,a.CurrencySettingsIndex:GetArrayNum()do if pack(a,i-1)then refresh(a,i-1)end end end
    return true
   end)

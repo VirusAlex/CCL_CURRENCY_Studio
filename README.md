@@ -246,3 +246,9 @@ Backups of the original compiler sources are retained under Build/Logs.
 The source test also checks collectible variants/frames and story progression
 through `Tools/test_review_collectibles.py`, using generated images and a test
 output folder. It does not require or modify a real game installation.
+
+## PR #5 development trial
+
+This separate branch adds tag/order compatibility corrections and a safe task
+scheduler. See [PR5-COMPATIBILITY.md](docs/PR5-COMPATIBILITY.md) for checked
+configurations and the remaining same-tag UAH collision. It is not a release.

@@ -15,7 +15,7 @@ package.loaded.CFUtil={valid=function(v)return v~=nil end,unwrap=function(v)retu
 package.loaded.CFRegistry=registry
 package.loaded.UEHelpers={GetGameInstance=function()return{GetWorld=function()return world end}end}
 package.loaded.CFStory={install=function()end}
-package.loaded.CFAssets={hook=function(name,fn)hooks[name]=fn end,load=function(name)
+package.loaded.CFAssets={everyFrames=function(frames,fn)assert(frames==60);callbacks[#callbacks+1]=fn end,hook=function(name,fn)hooks[name]=fn end,load=function(name)
  if name:find('DA_ValidationData',1,true)then return{rules=rules}end
  if name:find('QuestActivity',1,true)then return activity end
  if name:find('SubsystemBlueprintLibrary',1,true)then return{GetWorldSubsystem=function()return generator end}end
@@ -24,6 +24,7 @@ end}
 FName=function(v)return v end;FText=FName
 RegisterLoadMapPreHook=function(fn)loads[#loads+1]=fn end
 LoopInGameThreadAfterFrames=function(frames,fn)assert(frames==60);callbacks[#callbacks+1]=fn end
+if arg[2]=='fixture'then return {registry=registry,hooks=hooks}end
 local Q=assert(load(source,'@'..path))();Q.install()
 assert(Q.ready and #callbacks==1 and #loads==1)
 for _,g in ipairs({cdo,generator})do
