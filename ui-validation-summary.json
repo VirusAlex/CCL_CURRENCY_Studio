@@ -1,6 +1,6 @@
 {
   "result": "PASS",
-  "version": "1.18.4-beta",
+  "version": "1.18.5-beta",
   "coin_preview": true,
   "package_checkboxes": true,
   "separate_face_heights": true,
@@ -8,5 +8,8 @@
   "callback_errors": [],
   "wrapper_previews": true,
   "wrapper_template_and_blank": true,
-  "per_coin_and_currency_wrapper_switching": true
+  "per_coin_and_currency_wrapper_switching": true,
+  "coin_sorter_currency_button": true,
+  "coin_sorter_screen_icon": true,
+  "coin_sorter_widget_render_review": true
 }

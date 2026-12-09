@@ -1,6 +1,6 @@
 {
   "result": "PASS",
-  "version": "1.18.4-beta",
+  "version": "1.18.5-beta",
   "validation_date": "2026-12-09",
   "source_modules": 32,
   "runtime_files": 15,
@@ -51,7 +51,7 @@
     "Source/AuthorTools/Studio/story_data.py": "40d60743ae11df6a1988ef523d8264489b3043d5e40437d266dd6fb80cdd6d54",
     "Source/AuthorTools/Studio/studio_cli.py": "58b0ea4d0ecdfe848be68e434fb63ead15a9f37d6d975419976ef247ade5b54b",
     "Source/AuthorTools/Studio/studio_paths.py": "2d315165ee99275c08ffb06dc7c76f699a002f115be1525f181aeb50e6730735",
-    "Source/AuthorTools/Studio/studio_version.py": "1a5ee2b3727b3584b198824ba48d3c72d4a270023d6f79d4d21a40a41a08e724",
+    "Source/AuthorTools/Studio/studio_version.py": "3b5b32bb92ae2a04f3e0fdcc831cbbbc2a4bfcbae0c644a03c9ceeb6d43f4edf",
     "Source/AuthorTools/Studio/zip_import.py": "f8c434d174562fded44b98605c862b5f1a0f6e939d1d827d46087a0306b59819"
   },
   "runtime_sha256": {
@@ -59,7 +59,7 @@
     "CFCoins.lua": "7a3cb81c9be4586a80bb66903f2b9a95ee6b38076e27c04cd892f63ccc754902",
     "CFCustomFrames.lua": "b4a4b2438859f50d7445ca8baa4b58499c8620bd13fc36606f70a9b79e75f435",
     "CFFrames.lua": "30ef0ba6018305b1c0ae4622714210fad9092739993e6621809a01ddf18ddeb0",
-    "CFMachines.lua": "733743bb29199f154d6c39d6b161c1e2a6086c409207cbc433be0f9c89e11494",
+    "CFMachines.lua": "008fd9800db0a12676fe642d24f5747afa066812280519e3386f011e788a939b",
     "CFPiles.lua": "35444aa3c77c1d4efa7ceac475cb8611d86752c5976eab08116963ccc6284c7b",
     "CFQuests.lua": "e45f3467bf0095897e426a2b9b302ae79cf097454a4d83b4660db9c3b38b5618",
     "CFRegistry.lua": "b6cf315c4d1762347800f8c281e5d82c47af70b4366b5b485a06bf680abfc1d3",
@@ -71,8 +71,8 @@
     "CFVisuals.lua": "0547f95e30dba2bdf7feb327c62e41846ff8968189c56897979b2502402594e7",
     "main.lua": "09f20289a7904b8a185cb40ce85fcbf79c3485aa73e936a5da052e326f4d0718"
   },
-  "release_archive_sha256": "cfe330a9a56d7431f75adaa4e91da5f7f4e692329caca9f316893f8eaadce951",
-  "release_exe_sha256": "650efbaa1cc73143a4605265a440fcc47368cf65d44ce6f5d14de619801dbbf3",
+  "release_archive_sha256": "00c668439b0b808a517f53c8ccfcc9484de41c0c0dcea5329d0905b7c70b28ac",
+  "release_exe_sha256": "6cd0b5cd13c1e98376affdc43fae44757feeb66aa9ff5a74e56df629486e5c82",
   "full_game_suite": false,
   "antivirus_certification": false,
   "custom_perfect_roll_wrapper": true,
@@ -81,6 +81,19 @@
   "portable_wrapper_roundtrip": true,
   "compiled_wrapper_template_exports": true,
   "native_wrapper_material_pool_restore": true,
-  "unchanged_runtime_baseline": "v1.18.3-beta",
-  "historical_native_quest_evidence": true
+  "historical_native_quest_evidence": true,
+  "runtime_version": "0.11.3-alpha",
+  "coin_sorter_random_pile": 500,
+  "coin_sorter_full_rolls": 12,
+  "coin_sorter_remaining": 52,
+  "coin_sorter_returned": 208,
+  "coin_sorter_total_minor": 7422,
+  "coin_sorter_no_partial_rolls": true,
+  "coin_sorter_locked_outlets": true,
+  "coin_sorter_icons": true,
+  "coin_sorter_pool_restore": true,
+  "historical_native_evidence_baseline": "v1.18.4-beta",
+  "runtime_change_from_baseline": [
+    "CFMachines.lua"
+  ]
 }

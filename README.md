@@ -3,10 +3,10 @@
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
 Created by **Crazy Metal with Codex/GPT**.
 
-**Current version: 1.18.4 Beta — Windows x64 standalone folder.**
+**Current version: 1.18.5 Beta — Windows x64 standalone folder.**
 
-[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.18.4-beta)
-and choose **CurrencyStudio-1.18.4-beta-Standalone.zip** under Assets.
+[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.18.5-beta)
+and choose **CurrencyStudio-1.18.5-beta-Standalone.zip** under Assets.
 The automatically generated **Source code** archives are for building the program,
 not for running it. Python is not required for the ready-to-use release.
 
@@ -32,14 +32,15 @@ Use a fresh folder for the new release rather than mixing different distribution
 
 Public beta: bugs may occur. Back up your game saves.
 
-## Changes in 1.18.4 Beta
+## Changes in 1.18.5 Beta
 
-- Optional custom coin-roll wrappers per denomination and a shared wrapper for mixed denominations of one currency.
-- Live previews, zoom/save, a 512 × 512 native UV drawing guide and a blank canvas.
-- Portable projects and package imports preserve wrapper pictures; empty/Clear keeps automatic generation.
-- Existing coin, banknote, frame and quest workflows remain available; the Lua runtime is unchanged.
+- Stock coin-sorter support for authored currencies, using its normal currency button.
+- Currency icons on the button and screen; authored denomination/count displays.
+- Four locked outlets: a denomination changes only after its full 20-coin roll is ejected.
+- Other denominations are returned when all outlets are occupied; no automatic partial-roll ejection or denomination mixing.
+- Verified with one random 500-coin UAH pile, native USD control, money/ID accounting, icons and pool restoration.
 
-See [Coins](docs/COINS.md) for the wrapper controls and drawing guide.
+See [Coins](docs/COINS.md) for the four-outlet behavior and artwork controls.
 
 See [RELEASE_NOTES.md](RELEASE_NOTES.md) for upgrade instructions and
 [NEXUS_REVIEW.md](NEXUS_REVIEW.md) for source review and submitted hashes.
@@ -57,7 +58,7 @@ See [RELEASE_NOTES.md](RELEASE_NOTES.md) for upgrade instructions and
 - Shows installed currencies, deploys complete packages and cleans the framework,
   with backups and rollback. Game installation is explicitly selected in Settings.
 
-The embedded Currency Framework core is **0.11.2-alpha**, with an automatic reserve of 1-64 distinct authored denomination values, selected once during each package build. Collectible variants share their denomination slot.
+The embedded Currency Framework core is **0.11.3-alpha**, with an automatic reserve of 1-64 distinct authored denomination values, selected once during each package build. Collectible variants share their denomination slot.
 Unchanged native notes do not consume those slots. Additional denominations of
 stock currencies remain in their existing T3 currency. Project artwork takes
 priority for the same value. Generated frames include the stock set plus
@@ -90,7 +91,7 @@ caches are not part of this repository.
 [NEXUS_REVIEW.md](NEXUS_REVIEW.md) documents the submitted artifact, its hashes
 and file/process behavior. [VALIDATION.md](VALIDATION.md) and
 [validation-summary.json](validation-summary.json) record the checks performed.
-Tag `v1.18.4-beta` identifies the release source snapshot.
+Tag `v1.18.5-beta` identifies the release source snapshot.
 [release-provenance.json](release-provenance.json) binds source and resource inputs
 to that release by SHA-256. Earlier releases retain their original tags.
 
@@ -157,11 +158,11 @@ modified by resource preparation or application compilation.
 ```
 
 Output: `Build/standalone/CurrencyStudio/CurrencyStudio.exe`. Keep the entire
-`CurrencyStudio` folder together. This is the mode used for release 1.18.4. All libraries
+`CurrencyStudio` folder together. This is the mode used for release 1.18.5. All libraries
 and data remain inspectable. CashStudioData stays inside the distribution,
 beside CurrencyStudio.exe. The core is a directory, not an embedded/nested ZIP.
 
-### Optional onefile build (not the 1.18.4 distribution)
+### Optional onefile build (not the 1.18.5 distribution)
 
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode onefile
@@ -192,7 +193,7 @@ After preparing the resources:
 # After compiling the standalone application:
 .\.venv\Scripts\python.exe -B Tools/test_coin_editor_exe.py
 .\.venv\Scripts\python.exe -B Tools/test_coin_roll_artwork_exe.py
-# Onefile is optional and is not the published 1.18.4 format.
+# Onefile is optional and is not the published 1.18.5 format.
 .\.venv\Scripts\python.exe -B Tools/audit_repository.py
 ```
 

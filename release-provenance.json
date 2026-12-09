@@ -1,9 +1,9 @@
 {
-  "version": "1.18.4-beta",
+  "version": "1.18.5-beta",
   "distribution_mode": "standalone",
   "layout": "single-main-exe",
-  "runtime_version": "0.11.2-alpha",
-  "release_archive": "CurrencyStudio-1.18.4-beta-Standalone.zip",
+  "runtime_version": "0.11.3-alpha",
+  "release_archive": "CurrencyStudio-1.18.5-beta-Standalone.zip",
   "original_core_sha256": "b1b74273698dfaadf81905b1fa043008642752aea03bbe63ff01844ecae6e6fb",
   "source_sha256": {
     "Source/AuthorTools/Studio/banknotes.py": "812f0a7bec49f545440276be158cac040d377a6e5259ebfe758964c318e246ac",
@@ -36,7 +36,7 @@
     "Source/AuthorTools/Studio/story_data.py": "40d60743ae11df6a1988ef523d8264489b3043d5e40437d266dd6fb80cdd6d54",
     "Source/AuthorTools/Studio/studio_cli.py": "58b0ea4d0ecdfe848be68e434fb63ead15a9f37d6d975419976ef247ade5b54b",
     "Source/AuthorTools/Studio/studio_paths.py": "2d315165ee99275c08ffb06dc7c76f699a002f115be1525f181aeb50e6730735",
-    "Source/AuthorTools/Studio/studio_version.py": "1a5ee2b3727b3584b198824ba48d3c72d4a270023d6f79d4d21a40a41a08e724",
+    "Source/AuthorTools/Studio/studio_version.py": "3b5b32bb92ae2a04f3e0fdcc831cbbbc2a4bfcbae0c644a03c9ceeb6d43f4edf",
     "Source/AuthorTools/Studio/zip_import.py": "f8c434d174562fded44b98605c862b5f1a0f6e939d1d827d46087a0306b59819"
   },
   "runtime_sha256": {
@@ -44,7 +44,7 @@
     "Source/Scripts/CFCoins.lua": "7a3cb81c9be4586a80bb66903f2b9a95ee6b38076e27c04cd892f63ccc754902",
     "Source/Scripts/CFCustomFrames.lua": "b4a4b2438859f50d7445ca8baa4b58499c8620bd13fc36606f70a9b79e75f435",
     "Source/Scripts/CFFrames.lua": "30ef0ba6018305b1c0ae4622714210fad9092739993e6621809a01ddf18ddeb0",
-    "Source/Scripts/CFMachines.lua": "733743bb29199f154d6c39d6b161c1e2a6086c409207cbc433be0f9c89e11494",
+    "Source/Scripts/CFMachines.lua": "008fd9800db0a12676fe642d24f5747afa066812280519e3386f011e788a939b",
     "Source/Scripts/CFPiles.lua": "35444aa3c77c1d4efa7ceac475cb8611d86752c5976eab08116963ccc6284c7b",
     "Source/Scripts/CFQuests.lua": "e45f3467bf0095897e426a2b9b302ae79cf097454a4d83b4660db9c3b38b5618",
     "Source/Scripts/CFRegistry.lua": "b6cf315c4d1762347800f8c281e5d82c47af70b4366b5b485a06bf680abfc1d3",
@@ -839,14 +839,14 @@
     "chunks/936003bf686b446200000006": "cfcbc454dccc137672a98468213b9d81a4b97834b37534331051d23c38c52c89",
     "chunks/e5536b75110a7b1200000001": "58fe6134217321d6a93d045ae00c6fbe8e21d2dc8d3d7cf3616434df27493201"
   },
-  "previous_public_release": "v1.18.3-beta",
+  "previous_public_release": "v1.18.4-beta",
   "pile_capacity_limit": 64,
   "pile_reserve_mode": "automatic",
-  "release_archive_sha256": "cfe330a9a56d7431f75adaa4e91da5f7f4e692329caca9f316893f8eaadce951",
-  "release_exe_sha256": "650efbaa1cc73143a4605265a440fcc47368cf65d44ce6f5d14de619801dbbf3",
-  "app_exe_sha256": "650efbaa1cc73143a4605265a440fcc47368cf65d44ce6f5d14de619801dbbf3",
-  "release_archive_bytes": 32400102,
+  "release_archive_sha256": "00c668439b0b808a517f53c8ccfcc9484de41c0c0dcea5329d0905b7c70b28ac",
+  "release_exe_sha256": "6cd0b5cd13c1e98376affdc43fae44757feeb66aa9ff5a74e56df629486e5c82",
+  "app_exe_sha256": "6cd0b5cd13c1e98376affdc43fae44757feeb66aa9ff5a74e56df629486e5c82",
+  "release_archive_bytes": 32402663,
   "release_exe_bytes": 14347264,
-  "release_core_sha256": "014c96a09e1402a4b57235c323e27ec5a0e1851ad3a158bf93a6940aa3f83c01",
+  "release_core_sha256": "f656f7c757552038ac819e3e790defb04377190f56cfc5329e812e3b90e14c49",
   "compiled_as_development_snapshot": true
 }

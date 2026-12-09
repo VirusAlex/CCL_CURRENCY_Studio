@@ -114,3 +114,17 @@ and generated normal bytes. test_coin_editor_exe.py checks this fourth optional
 coin as well as previous modes, stock banknotes and hidden-source packaging.
 Updated UAH1992 image/project set uses height_front/height_back, not a user atlas.
 Runtime15Lua is byte-identical to1.18.1; only editor/build inputs were simplified.
+
+## 1.18.5 release verification
+
+The focused native stock-sorter check used one random 500-coin UAH pile across
+seven denominations. It accounted for all IDs and 74.22 UAH: 12 complete rolls,
+52 coins in locked outlets and 208 returned. Native USD control, foreign rejection,
+four occupied partial outlets, button/screen icons, pooling, GC and clean exit
+passed. Only CFMachines.lua changes among the runtime files for this release.
+
+New compiled-editor checks run `Tools/test_coin_editor_exe.py` and
+`Tools/test_coin_roll_artwork_exe.py`, without external Python and with source
+templates hidden. Source build instructions are in README.md and NEXUS_REVIEW.md.
+Prior material/story/cold-save checks cover unchanged code and are historical;
+this is not a full game-suite or fresh full-save cold-reload result.
