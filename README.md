@@ -32,6 +32,12 @@ Use a fresh folder for the new release rather than mixing different distribution
 
 Public beta: bugs may occur. Back up your game saves.
 
+The `main` source branch also includes unreleased reviewed changes; the download
+above remains the published 1.18.5 artifact. For source review of that EXE, use
+the `v1.18.5-beta` tag. For an unreleased source build, pass `--development` to
+`Tools/build.py` and `Tools/test_review_source.py` after preparing resources.
+See [PR #4 review](docs/PR4-REVIEW.md) for the collectible-delivery integration.
+
 ## Changes in 1.18.5 Beta
 
 - Stock coin-sorter support for authored currencies, using its normal currency button.

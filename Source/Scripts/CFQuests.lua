@@ -36,6 +36,55 @@ local function query(p,d,kind)
  for _,index in ipairs(excluded)do tokens[#tokens+1]=index end
  return{TokenStreamVersion=0,TagDictionary=tags,QueryTokenStream=tokens,UserDescription='',AutoDescription='Currency Framework '..p.code}
 end
+local function registerCollectibles(generator, tags)
+ if not U.valid(generator)then return end
+ local weights=generator.RareMoneyWeights
+ local present,stockWeights={},{}
+ weights:ForEach(function(tag,value)
+  local name,weight=U.tagName(tag),U.unwrap(value)
+  present[name]=true
+  if not R.collectibles[name] and weight>0 then stockWeights[#stockWeights+1]=weight end
+ end)
+ table.sort(stockWeights)
+ local weight=stockWeights[math.ceil(#stockWeights/2)] or 1
+ local added=0
+ for _,name in ipairs(tags)do
+  if not present[name]then
+   weights:Add(U.tag(name),weight)
+   added=added+1
+  end
+ end
+ return added
+end
+
+local function installCollectiblePool(generatorClass)
+ local tags={}
+ for name in pairs(R.collectibles)do tags[#tags+1]=name end
+ if #tags==0 then return end
+ table.sort(tags)
+
+ -- InjectRareMoney draws from this pool and applies the game's own chance,
+ -- collection priority, and collectible tag when building the shipment.
+ registerCollectibles(generatorClass:GetCDO(),tags)
+ local subsystems=A.load('/Script/Engine.Default__SubsystemBlueprintLibrary')
+ local helpers=require('UEHelpers')
+ local registered
+ local function registerWorld()
+  local game=helpers.GetGameInstance()
+  if not U.valid(game)then return end
+  local world=game:GetWorld()
+  if not U.valid(world)then return end
+  local generator=subsystems:GetWorldSubsystem(world,generatorClass)
+  if not U.valid(generator)or generator:GetAddress()==registered then return end
+  local added=registerCollectibles(generator,tags)
+  registered=generator:GetAddress()
+  U.log('Random quest collectible pool: '..#tags..' authored denominations, '..added..' new entries, native chance '..tostring(generator.RareMoneyChance))
+ end
+ registerWorld()
+ RegisterLoadMapPreHook(function()registered=nil end)
+ LoopInGameThreadAfterFrames(60,registerWorld)
+end
+
 function Q.install()
  local data=A.load('/Game/Core/Objects/System/DA_ValidationData.DA_ValidationData')
  local text=A.load('/Script/Engine.Default__KismetTextLibrary')
@@ -105,6 +154,7 @@ function Q.install()
  end end
  Q.activities.CoinsSort=coinActivity
  A.load('/Game/Core/Quests/Generation/BP_QuestGenerator.BP_QuestGenerator_C')
+ installCollectiblePool(A.load('/Game/Core/Quests/Generation/BP_QuestGenerator.BP_QuestGenerator_C'))
  A.hook(prefix..'ValidationRulesToDenomination',function(context,rules,currency,denom)
   local rule=selected(rules)
   if rule then currency:set(U.tag(rule.p.tag));denom:set(U.tag(rule.d and rule.d.tag or'None'));return end
