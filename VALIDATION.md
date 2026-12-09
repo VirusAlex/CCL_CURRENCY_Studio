@@ -1,4 +1,20 @@
-# Validation — Currency Studio1.18.3 Beta
+# Validation — Currency Studio 1.18.4 Beta
+
+New focused checks: custom perfect/shared mixed wrappers, automatic fallback,
+512 × 512 native UV guide/blank, square and alpha normalization, preview switching,
+portable relative paths, original source bytes, folder/ZIP import/rebuild and Clear
+cleanup. Actual EXE exported exact templates and built matching texture/source
+resources with external Python blocked. Existing 15-shape, optional face-height
+and banknote compiled regressions passed with the 1.18.4 executable.
+
+A private-game run verified the three wrapper materials, native pool restoration,
+20-coin contents and screenshots; clean exit code 0. All 15 Lua files match 1.18.3.
+No real user installation or saves were modified for this update. No full game
+release suite was run. The following historical native coin/story evidence was
+not repeated wholesale for 1.18.4; it applies to the unchanged runtime.
+
+## Retained 1.18.3 evidence
+
 
 Focused source/UI checks:15 coin forms and original UV templates, Front/Back/Rim,
 holes, optional grayscale face heights, flat missing sides, preview/zoom, portable

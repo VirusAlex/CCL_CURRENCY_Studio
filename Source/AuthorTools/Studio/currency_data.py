@@ -74,6 +74,7 @@ def validate_pack(pack):
     coins=coin_data.validate(pack.get('coins',[]),pack['code'],runtime=True)
     if 'coins'in pack:pack['coins']=coins
     if pack.get('coin_roll_markings'):safe_relative(pack['coin_roll_markings'])
+    if pack.get('source_coin_roll_image'):safe_relative(pack['source_coin_roll_image'])
     if not isinstance(rows,list)or(not rows and not coins):raise DataError("Add at least one banknote or coin denomination")
     previous=(0,False);seen=set()
     for d in rows:
@@ -127,6 +128,7 @@ def dump_pack(p):
         from story_data import lua
         rows.append(' coins = '+lua(p['coins'])+',')
         if p.get('coin_roll_markings'):rows.append(' coin_roll_markings = '+quote(p['coin_roll_markings'])+',')
+        if p.get('source_coin_roll_image'):rows.append(' source_coin_roll_image = '+quote(p['source_coin_roll_image'])+',')
     if 'story_quests'in p:
         from story_data import settings,lua
         choice=settings(p['story_quests'])

@@ -1,4 +1,29 @@
-# Coins — Currency Studio1.18.3 Beta
+# Coins — Currency Studio1.18.4 Beta
+
+## Optional roll wrappers
+
+Open **Coins**, select a denomination and scroll to **Roll wrappers (optional)**.
+
+- **Perfect roll · selected denomination** uses the picture for that one coin value.
+- **Mixed roll · this currency** is shared by all same-currency mixed rolls.
+- **Browse** loads your square picture; **Clear** restores automatic generation.
+  Automatic perfect wrappers show currency+value; automatic mixed wrappers show
+  the currency. A mixed-currency roll retains the game's native wrapper.
+- Both fields have live previews. Click a preview to open the zoom/save viewer.
+- **Template** opens the saveable native512×512 UV guide. **View blank drawing
+  canvas** opens a clean white512×512 PNG for drawing. Use the guide beside it.
+
+Recommended image: **512×512 px,1:1**. Other square sizes are resized. Transparency
+is composited onto white paper. The main visible side uses approximately rows
+**37–352**; left/right image edges meet around the roll. Keep important text
+inside the inset rectangle. The other regions are folds/ends; guide labels should
+be removed before importing the artwork. Decorative coin ends still use their
+Front/Back coin pictures. All coin values use the same roll-paper template.
+
+Custom source pictures travel with Save project and package import/rebuilding.
+The empty field uses automatic artwork. Rebuild/reinstall the complete package
+to apply new pictures; no manual Lua editing is needed. Existing projects without
+wrapper fields retain automatic generation. The native runtime is unchanged.
 
 **Package contents** lists coins alongside banknotes when opening an installed
 package, unpacked folder or ZIP. Each coin has its own Include checkbox and

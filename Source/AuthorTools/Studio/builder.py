@@ -143,6 +143,9 @@ def validate_project(project,base):
     included={p['id']:p for p in selected_base(project,base)}
     for id,edit in project.get('base_edits',{}).items():
         if id not in included:continue
+        if edit.get('coin_roll_image')and included[id].get('_coin_drafts',included[id].get('coins',[])):
+            import coin_roll_artwork
+            coin_roll_artwork.load(edit['coin_roll_image'])
         validate_icon(edit.get('icon_image'))
         if 'coins'in edit:coin_data.validate(included[id]['_coin_drafts'],included[id]['code'])
         tags={banknotes.key(d)for d in included[id]['denominations']}
@@ -164,6 +167,9 @@ def validate_project(project,base):
     ids={p['id'].casefold()for p in base['packs']};codes={p['code'].casefold()for p in base['packs']}
     for p in currencies:
         validate_icon(p.get('icon_image'))
+        if p.get('coin_roll_image')and any(c.get('enabled',True)for c in p.get('coins',[])):
+            import coin_roll_artwork
+            coin_roll_artwork.load(p['coin_roll_image'])
         coins=coin_data.validate([c for c in p.get('coins',[])if c.get('enabled',True)],p.get('code',''))
         if p.get('id','').casefold()in ids or p.get('code','').casefold()in codes:raise DataError("ID or code already exists in the base/project: "+p.get('code',''))
         ids.add(p.get('id','').casefold());codes.add(p.get('code','').casefold())
@@ -278,9 +284,9 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
                     path.unlink()
             coin_edit={**edit,'coins':kept.pop('_coin_drafts')}if '_coin_drafts'in kept else edit
             kept['coins']=coin_assets.stage(kept,coin_edit,dest)
-            if kept['coins']:
-                kept['coin_roll_markings']='CoinTextures/CurrencyRoll.png';coin_assets.markings(kept['code'],'',dest/kept['coin_roll_markings'])
-            def coin_refs(pack):return {v for c in pack.get('coins',[])for k,v in c.items()if isinstance(v,str)and(k.startswith('source_')or k in('texture','normal','normal_preview','height_preview','roll_markings'))}|({pack['coin_roll_markings']}if pack.get('coins')and pack.get('coin_roll_markings')else set())
+            import coin_roll_artwork
+            coin_roll_artwork.stage_currency(kept,edit,dest)
+            def coin_refs(pack):return {v for c in pack.get('coins',[])for k,v in c.items()if isinstance(v,str)and(k.startswith('source_')or k in('texture','normal','normal_preview','height_preview','roll_markings'))}|{pack[k]for k in('coin_roll_markings','source_coin_roll_image')if pack.get('coins')and pack.get(k)}
             for name in coin_refs(original)-coin_refs(kept):
                 path=(dest/safe_relative(name)).resolve()
                 if not path.is_relative_to(dest):raise DataError('Coin image path is outside the pack')
@@ -304,8 +310,8 @@ def build(project,base_zip,output,release_name='CurrencyFramework-Custom',progre
                 elif not pack.get('native')or note.get('tape_donor')or note.get('tape_color'):pack['pack_tapes'][n]=tape
             Image.new('RGB',(1024,1024),'black').save(textures/'Fake_NoUV.png')
             pack['coins']=coin_assets.stage(pack,p,dest)
-            if pack['coins']:
-                pack['coin_roll_markings']='CoinTextures/CurrencyRoll.png';coin_assets.markings(pack['code'],'',dest/pack['coin_roll_markings'])
+            import coin_roll_artwork
+            coin_roll_artwork.stage_currency(pack,p,dest)
             (dest/'currency.lua').write_text(dump_pack(pack),encoding='utf-8')
             (dest/'SOURCES.txt').write_text(p.get('credits',"Image sources are provided by the pack author."),encoding='utf-8')
             ids.append(p['id']);all_packs.append(pack)

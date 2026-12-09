@@ -50,6 +50,8 @@ def drafts(project):
   for coin in rows(currency):yield currency,coin
 
 def resolve_paths(project,directory):
+ import coin_roll_artwork
+ coin_roll_artwork.resolve_paths(project,directory)
  for currency,coin in drafts(project):
   if coin.get('shape')not in catalogue():raise DataError('Unknown coin shape in '+currency.get('code','currency'))
   for side in SIDES:
@@ -64,6 +66,8 @@ def resolve_paths(project,directory):
    coin['relief']=r
 
 def copy_project_images(project,directory,assets):
+ import coin_roll_artwork
+ coin_roll_artwork.copy_project_images(project,directory,assets)
  for currency,coin in drafts(project):
   for side in SIDES:
    if not coin.get(side):continue

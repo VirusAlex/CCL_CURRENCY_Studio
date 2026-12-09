@@ -32,6 +32,7 @@ def main():
   command.append('--include-data-files='+str(ROOT/'Source/Scripts'/name)+'=FrameRuntime/'+name)
  if (SOURCE/'CoinTemplate').is_dir():command.append('--include-data-dir='+str(SOURCE/'CoinTemplate')+'=CoinTemplate')
  if (SOURCE/'CoinPileTemplate').is_dir():command.append('--include-data-dir='+str(SOURCE/'CoinPileTemplate')+'=CoinPileTemplate')
+ if (SOURCE/'CoinRollTemplate').is_dir():command.append('--include-data-dir='+str(SOURCE/'CoinRollTemplate')+'=CoinRollTemplate')
  if args.mode=='onefile':command.append('--onefile-tempdir-spec={PROGRAM_DIR}/CashStudioData/Runtime/{PID}_{RANDOM}')
  else:command.append('--user-plugin='+str(ROOT/'Tools/cash_studio_layout_plugin.py'))
  command.append(str(SOURCE/'CurrencyStudio.py'));(run/'command.json').write_text(json.dumps(command,indent=2))

@@ -1,5 +1,30 @@
 # Focused coin editor checks
 
+## Optional roll paper — 1.18.4 Beta
+
+`python Tools/test_coin_roll_artwork.py` retains a two-coin fixture with one
+custom perfect wrapper, one automatic perfect wrapper and a common custom mixed
+wrapper. It verifies512-square handling, native guide bounds, alpha-on-white,
+portable source paths, package import/rebuild, Clear-to-automatic cleanup,
+denomination/currency UI scope, preview/zoom and callback errors. It captures
+only its own Tk window. All outputs stay in ignored Build/Tests.
+
+`python Tools/test_coin_roll_artwork_exe.py` exports guide/blank templates through
+the actual compiled EXE and compares the custom/automatic package textures with
+source output. External Python discovery is blocked. CLI template export:
+`CurrencyStudio.exe --roll-template guide --output Roll-guide.png --report result.json`.
+
+The retained workspace adapter currency-coin-roll-artwork-probe/check reuses
+the existing private native integration runner and verifies actual paper material
+selection for custom perfect/mixed and automatic perfect rolls, including pool
+restoration and captures. No actual user save or installation is used by the test.
+
+Release metadata: `python Tools/prepare_coin_roll_release.py` verifies retained
+source/EXE/native evidence and prepares README, changelog and source provenance.
+After packaging, `python Tools/prepare_coin_roll_release.py --finalize` records
+the final ZIP/EXE hashes in Nexus review and validation documents. Both preserve
+previous documents under ignored Build/History. They do not compile or publish.
+
 `python Tools/prepare_coin_templates.py` creates exact-size native atlas contour
 guides from the retained UV masks and writes CoinTemplate/library-manifest.json.
 It preserves earlier generated guides in ignored Build/History. No game needed.

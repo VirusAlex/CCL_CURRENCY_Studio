@@ -1,9 +1,12 @@
 {
   "result": "PASS",
-  "version": "1.18.3-beta",
+  "version": "1.18.4-beta",
   "coin_preview": true,
   "package_checkboxes": true,
   "separate_face_heights": true,
   "quest_manual_amount_and_denomination": true,
-  "callback_errors": []
+  "callback_errors": [],
+  "wrapper_previews": true,
+  "wrapper_template_and_blank": true,
+  "per_coin_and_currency_wrapper_switching": true
 }

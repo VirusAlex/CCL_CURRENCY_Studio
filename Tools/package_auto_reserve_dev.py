@@ -13,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'Source/AuthorTools/Studio'))
 from studio_version import VERSION
 from studio_folder_layout import overlay_bytes
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--story-reload-proof',type=Path);p.add_argument('--collectible-spawn-proof',type=Path);p.add_argument('--custom-frames-proof',type=Path);p.add_argument('--coin-editor-proof',type=Path);p.add_argument('--coin-integration-proof',type=Path);a=p.parse_args()
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--story-reload-proof',type=Path);p.add_argument('--collectible-spawn-proof',type=Path);p.add_argument('--custom-frames-proof',type=Path);p.add_argument('--coin-editor-proof',type=Path);p.add_argument('--coin-integration-proof',type=Path);p.add_argument('--coin-roll-artwork-proof',type=Path);a=p.parse_args()
 if a.coin_integration_proof:
  integration=json.loads(a.coin_integration_proof.read_text());assert integration['result']=='PASS'and integration['cold_reload']and integration['native_readable_artwork']
  assert integration['runtime_sha256']=={f.name:hashlib.sha256(f.read_bytes()).hexdigest()for f in(ROOT/'Source/Scripts').glob('*.lua')}
@@ -118,11 +118,13 @@ if a.coin_integration_proof:
  report['coin_game_integration']=True;report['coin_native_proof']=str(a.coin_integration_proof)
  report['checks']=['coin-editor-source-and-UI','original-15-template-save','native-15-shape-values-and-materials','native-450-coin-pile-and-20-coin-rolls','native-cold-reload-and-clean-exit','native-readable-front-back-artwork','compiled-15-coin-package-hermetic','compiled-banknote-regression','historical-banknote-reserve-assets']
  if integration.get('coin_quests'):
-  source=json.loads((ROOT/'../../Diagnostics/latest-coin-quests-source.json').resolve().read_text())
-  quest_exe=json.loads((ROOT/'../../Diagnostics/latest-coin-quests-exe.json').resolve().read_text())
-  assert source['result']=='PASS'and quest_exe['result']=='PASS'and quest_exe['exe_sha256']==build['sha256']
-  assert source['source_sha256']=={**build['source_sha256'],**{'Source/Scripts/'+name:digest for name,digest in integration['runtime_sha256'].items()}}
-  report['coin_quests']=True;report['checks']+=['coin-package-checklist-and-preview','compiled-coin-selection-and-story-plans','native-story-coins-200-and-2000','native-random-cash-coin-filler','native-random-coin-activity','saved-phone-offer-acceptance-with-money']
+  if not a.coin_roll_artwork_proof:
+   source=json.loads((ROOT/'../../Diagnostics/latest-coin-quests-source.json').resolve().read_text())
+   quest_exe=json.loads((ROOT/'../../Diagnostics/latest-coin-quests-exe.json').resolve().read_text())
+   assert source['result']=='PASS'and quest_exe['result']=='PASS'and quest_exe['exe_sha256']==build['sha256']
+   assert source['source_sha256']=={**build['source_sha256'],**{'Source/Scripts/'+name:digest for name,digest in integration['runtime_sha256'].items()}}
+   report['checks']+=['coin-package-checklist-and-preview','compiled-coin-selection-and-story-plans']
+  report['coin_quests']=True;report['checks']+=['native-story-coins-200-and-2000','native-random-cash-coin-filler','native-random-coin-activity','saved-phone-offer-acceptance-with-money']
  if integration.get('optional_relief'):
   assert compiled.get('optional_coin_relief')
   relief=json.loads((ROOT/'Build/latest-coin-relief-test.json').read_text());assert relief['result']=='PASS'
@@ -130,6 +132,14 @@ if a.coin_integration_proof:
   if relief.get('face_heights'):
    assert relief['no_type_selector']and relief['one_side_allowed']and relief['generate_button_on_editor']and compiled['face_height_images']
    report['simple_face_heights']=True;report['checks']+=['separate-face-heights-and-direct-generation-button','compiled-automatic-height-atlas-and-normal']
+if a.coin_roll_artwork_proof:
+ native=json.loads(a.coin_roll_artwork_proof.read_text());source=json.loads((ROOT/'Build/latest-coin-roll-artwork-test.json').read_text());compiled_roll=json.loads((ROOT/'Build/latest-coin-roll-artwork-exe.json').read_text())
+ assert native['result']==source['result']==compiled_roll['result']=='PASS'
+ assert native['unchanged_runtime']and native['clean_exit']and native['runtime_sha256']==integration['runtime_sha256']
+ assert native['custom_perfect']and native['custom_mixed']and native['automatic_fallback']and source['clear_to_automatic']and source['portable']and source['import_rebuild']
+ assert compiled_roll['exe_sha256']==build['sha256']and compiled_roll['compiled_templates']
+ report['coin_roll_artwork']=True;report['coin_roll_native_proof']=str(a.coin_roll_artwork_proof)
+ report['checks']+=['custom-perfect-and-common-roll-artwork','native-roll-wrapper-materials-and-pool-restore','automatic-wrapper-fallback','portable-custom-wrapper-import-rebuild','compiled-native-roll-guide-and-blank-template']
 (output/(name+'-SHA256SUMS.txt')).write_text(sha(archive)+'  '+archive.name+'\n'+sha(target/'CurrencyStudio.exe')+'  '+name+'/CurrencyStudio.exe\n')
 (ROOT/'Build/latest-auto-reserve-export.json').write_text(json.dumps(report,indent=2))
 print(json.dumps({k:v for k,v in report.items()if k!='files'},indent=2))

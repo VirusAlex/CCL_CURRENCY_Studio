@@ -434,6 +434,8 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
             with package_io.open_package(self.loaded_base_path)as z:
                 import coin_assets
                 p['coins']=coin_assets.import_sources(original,z,MOD,cache/'Coins')
+                import coin_roll_artwork
+                coin_roll_artwork.import_currency(p,original,z,MOD,cache/'Coins')
                 custom_frame_generation.import_artwork(p, z, MOD, cache)
                 if original.get('icon'):
                     icon=cache/'CurrencyIcon.png';icon.write_bytes(z.read(MOD+'/CurrencyPacks/'+id+'/'+original['icon']));p['icon_image']=str(icon)
@@ -1120,7 +1122,7 @@ class Studio(NativeCurrencyMixin,GameStudioMixin,tk.Tk):
         self.after(100,self._events)
 
 if __name__=='__main__':
-    if any(arg in sys.argv for arg in('--build-project','--install-package','--clean-mod','--export-coin','--coin-template')):
+    if any(arg in sys.argv for arg in('--build-project','--install-package','--clean-mod','--export-coin','--coin-template','--roll-template')):
         import studio_cli
         raise SystemExit(studio_cli.main())
     Studio().mainloop()

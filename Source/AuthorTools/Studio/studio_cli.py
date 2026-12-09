@@ -7,11 +7,16 @@ from studio_version import VERSION
 
 def main():
  p=argparse.ArgumentParser(description='Build a saved Currency Studio project')
- action=p.add_mutually_exclusive_group(required=True);action.add_argument('--build-project');action.add_argument('--install-package');action.add_argument('--clean-mod',action='store_true');action.add_argument('--export-coin');action.add_argument('--coin-template')
+ action=p.add_mutually_exclusive_group(required=True);action.add_argument('--build-project');action.add_argument('--install-package');action.add_argument('--clean-mod',action='store_true');action.add_argument('--export-coin');action.add_argument('--coin-template');action.add_argument('--roll-template',choices=('guide','blank'))
  p.add_argument('--currency');p.add_argument('--coin-index',type=int,default=0);p.add_argument('--template-image',default='atlas-contours.png')
  p.add_argument('--game-folder');p.add_argument('--folder-only',action='store_true');p.add_argument('--output');p.add_argument('--release-name');p.add_argument('--report',required=True)
  args=p.parse_args();report=Path(args.report).resolve();report.parent.mkdir(parents=True,exist_ok=True)
  try:
+  if args.roll_template:
+   import coin_roll_artwork
+   if not args.output:raise ValueError('Specify --output PNG file.')
+   output=Path(args.output);output.parent.mkdir(parents=True,exist_ok=True);coin_roll_artwork.guide(blank=args.roll_template=='blank').save(output)
+   report.write_text(json.dumps(dict(result='PASS',compiled='__compiled__'in globals(),studio_version=VERSION,template=args.roll_template,output=str(output)),indent=2));return 0
   if args.export_coin or args.coin_template:
    import coin_artwork,shutil
    if not args.output:raise ValueError('Specify --output PNG file.')

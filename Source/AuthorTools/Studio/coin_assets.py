@@ -18,7 +18,11 @@ def stage(pack,draft,dest):
   for side in ['front','back','rim']:
    if not c.get(side):continue
    path=folder/(stem+'-'+side+'.png');coin_artwork.image(c[side],2048 if side=='rim'else 1024).save(path);row['source_'+side]='CoinTextures/'+path.name
-  row['roll_markings']='CoinTextures/'+stem+'-roll.png';markings(pack['code'],coin_data.amount(c),dest/row['roll_markings'])
+  if c.get('roll_image'):
+   import coin_roll_artwork
+   row['roll_markings'],row['source_roll_image']=coin_roll_artwork.stage_picture(c['roll_image'],dest,stem+'-roll')
+  else:
+   row['roll_markings']='CoinTextures/'+stem+'-roll.png';markings(pack['code'],coin_data.amount(c),dest/row['roll_markings'])
   settings=coin_relief.settings(c)
   # Old/default projects produce exactly the previous flat material.
   if settings['mode']!='flat':
@@ -32,14 +36,15 @@ def stage(pack,draft,dest):
    if height is not None:row['height_preview']='CoinTextures/'+stem+'-height.png';height.save(dest/row['height_preview'])
   out.append(row)
  return out
-def markings(code,value,path):
+def markings(code,value,path=None):
  canvas=Image.new('RGB',(512,512),'white');d=ImageDraw.Draw(canvas)
  # Use Pillow's bundled font: compilation needs no system font file dependency.
  font=ImageFont.load_default(size=48)
  for y in [35,205,375]:
   d.text((256,y),code+(' '+value if value else''),font=font,fill='black',anchor='mt')
   d.line((0,y+80,512,y+80),fill='black',width=8)
- canvas.save(path)
+ if path is not None:canvas.save(path)
+ return canvas
 def build(packs,work,retoc,progress=lambda t:None):
  count=sum(len(p.get('coins',[]))for p in packs)
  if not count:return []
@@ -59,6 +64,8 @@ def build(packs,work,retoc,progress=lambda t:None):
 def import_sources(pack,package,mod,cache):
  rows=coin_data.drafts(pack)
  for target,source in zip(rows,pack.get('coins',[])):
+  if source.get('source_roll_image'):
+   name=source['source_roll_image'];path=cache/Path(name).name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(package.read(mod+'/CurrencyPacks/'+pack['id']+'/'+name));target['roll_image']=str(path)
   for side in ['front','back','rim']:
    if not source.get('source_'+side):continue
    name=source['source_'+side];path=cache/Path(name).name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(package.read(mod+'/CurrencyPacks/'+pack['id']+'/'+name));target[side]=str(path)

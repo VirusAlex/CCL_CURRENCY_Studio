@@ -47,6 +47,7 @@ def validate(rows,code,runtime=False):
    if c.get('source_rim'):safe_relative(c['source_rim'])
    for key in ['normal','normal_preview','height_preview','source_height_map','source_normal_map','source_height_front','source_height_back']:
     if c.get(key):safe_relative(c[key])
+   if c.get('source_roll_image'):safe_relative(c['source_roll_image'])
   else:
    for p in ['front','back']:
     if not c.get(p):raise DataError(code+': choose coin '+p+' artwork.')
@@ -54,6 +55,9 @@ def validate(rows,code,runtime=False):
    if c.get('rim'):coin_artwork.image(c['rim'],2048)
    import coin_relief
    coin_relief.validate(c)
+   if c.get('roll_image'):
+    import coin_roll_artwork
+    coin_roll_artwork.load(c['roll_image'])
  return rows
 def drafts(pack):
  import copy

@@ -62,6 +62,8 @@ class CoinEditor:
     ttk.Label(box,text='Grayscale image · 1024 × 1024 recommended\nLight = raised · dark = recessed · empty = flat',style='Muted.TLabel').grid(row=6,column=0,columnspan=3,sticky='w',pady=6)
     height_label=ttk.Label(box,background='#e0e9ed',anchor='center');height_label.grid(row=7,column=0,columnspan=3,sticky='ew');self.height_labels[part]=height_label
     height_label.bind('<Button-1>',lambda e,p=part:self.open_preview('height_'+p))
+  from coin_roll_ui import RollWrappers
+  self.roll_wrappers=RollWrappers(self,self.details)
   ttk.Button(self.details,text='Export artwork atlas…',command=lambda:app.guarded(self.export)).pack(anchor='w',pady=(0,8))
   self.hint=StringVar(master=app);ttk.Label(self.details,textvariable=self.hint,style='Muted.TLabel',wraplength=700).pack(anchor='w')
   self.value.trace_add('write',self.changed)
@@ -193,6 +195,7 @@ class CoinEditor:
     except Exception as e:label.configure(image='',text=str(e))
    else:label.configure(image='',text='Existing relief is kept'if settings['mode']not in('faces','flat')else'No height image — this side is flat',cursor='')
   self.relief_status.set(coin_relief.MODES[settings['mode']])
+  self.roll_wrappers.draw()
 
  def relief(self):
   if self.current()is not None:
