@@ -1,32 +1,27 @@
-# Validation — Currency Studio 1.18.5 Beta
+# Validation — Currency Studio 1.18.6 Beta
 
-Exact native runtime: 15 Lua files; only CFMachines.lua differs from 1.18.4. Four
-outlets remain locked while nonempty. Automatic native roll emission requires 20
-coins; an empty outlet is reusable. Other denominations return through native
-DiscardCoin when all outlets are occupied. Native input capacity remains 300.
+Fresh source build and compiled editor checks passed: mixed banknote/coin,
+coin-only and old-package upgrade, 15 coin templates and optional relief modes,
+stock-currency changes, independent collectible artwork, frames, story plans and
+coin wrappers. External Python was blocked for compiled checks, with source coin
+templates hidden. Exact output Lua hashes match this release; one main EXE,
+zero appended payload, no nested ZIP, archive CRC and per-file SHA256 verified.
 
-Focused private-game random 500 UAH (seven denominations, seed1796819346): 12 full
-rolls= 240 coins, 52 retained, 208 returned; all 500 original IDs and7,422 minor units
-accounted for. No mixed or automatic partial rolls. Native USD 21 control and
-foreign rejection passed. Seven individual denominations retained four occupied
-slots and returned three, without releasing any partial roll. Custom UAH/five
-contained coins/icons survived native pooling and GC. Clean game exit 0.
+The exact runtime passed four retained private native runs: standalone; with
+NewCurrencyCore 1.3.6; with it plus New Banknotes/NewDenoms; and the full personal
+9-currency, 44-note, 7-coin set with only the conflicting external UAH disabled in
+a diagnostic snapshot. Cold tags and native supplies worked; explicit foreign
+currencies were retained and a RUB5000 objective accepted 5000, rejecting 100.
+All four runs returned to menu and exited cleanly. User files/saves were unchanged.
 
-The fixture follows the stock pile's automatic conversion of its final 50 coins
-to loose actors and never re-feeds reject output. An early diagnostic incorrectly
-treated Reset as an outlet flush, then omitted these 50 from accounting. Corrected
-tests inspect live output rolls and all 500 IDs. Failed scripts/results are retained
-in the maintainer workspace. Production routing examines at most four slot heads;
-it does not scan piles or rebuild money in Lua.
+Same-tag conflict is confirmed, not fixed by this release: external UAH rewrites
+the common UAH conversion rate to 45. Keeping our UAH rate 1 requires disabling
+that external pack or using distinct identities for newly authored series.
 
-Button and screen render targets were exported and visually reviewed. Actual
-compiled editor checks exported 15 original templates, built native coins/optional
-relief, banknote/native-currency fixtures and custom/automatic wrappers with
-external Python blocked and source templates hidden. All emitted Lua matched
-this release. ZIP CRC/hashes, one main EXE, zero overlay and no nested ZIP passed.
-
-Older coin-material, story-generation and saved-phone cold-reload evidence covers
-unchanged implementations; it is historical, not a rerun of all scenarios for
-1.18.5. No full automated game release suite or new full save-file cold-reload test
-was performed. Independent compiler builds may differ in EXE bytes; no antivirus
-certification or Nexus approval guarantee is claimed.
+Native contract checks cover scheduler intervals, stop/nested-add/error behavior,
+collectible pool weights/chance and both currency handlers including late catalog
+registration and read failure. Older stock sorter 500-coin, saved-phone cold-load,
+large-pile and material results are historical, not newly rerun here. No full game
+release suite, new full-save cold reload or statistical drop-rate test was run.
+Independent builds need not be byte-identical. No antivirus certification or
+Nexus approval guarantee is claimed.

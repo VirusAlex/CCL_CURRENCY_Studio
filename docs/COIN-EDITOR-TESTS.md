@@ -1,5 +1,18 @@
 # Focused coin editor checks
 
+## 1.18.6 release checks
+
+The standalone EXE checker now generates its own 15-shape coin project and
+optional normal/height/scan/face-height inputs. A reviewer does not need private
+native-test projects or a local game to run it. `--native-fixture <report.json>`
+is optional for maintainers reusing an older native fixture. The default check
+still hides source templates, blocks external Python discovery, verifies native
+banknote regression and compares every emitted Lua byte with the source tree.
+Runtime contract checks: `lua Tools/test_pr4_collectibles.lua Source/Scripts/CFQuests.lua`,
+`lua Tools/test_pr5_currency_rules.lua Source/Scripts/CFQuests.lua` and
+`lua Tools/test_scheduler.lua Source/Scripts/CFAssets.lua` (Lua 5.4).
+See VALIDATION.md for the four retained native compatibility runs and limits.
+
 ## Optional roll paper — 1.18.4 Beta
 
 `python Tools/test_coin_roll_artwork.py` retains a two-coin fixture with one

@@ -3,10 +3,10 @@
 Visual currency editor and Currency Framework runtime for **Cash Cleaner Simulator**.
 Created by **Crazy Metal with Codex/GPT**.
 
-**Current version: 1.18.5 Beta — Windows x64 standalone folder.**
+**Current version: 1.18.6 Beta — Windows x64 standalone folder.**
 
-[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.18.5-beta)
-and choose **CurrencyStudio-1.18.5-beta-Standalone.zip** under Assets.
+[Download the Beta](https://github.com/ekibanu4/CCL_CURRENCY_Studio/releases/tag/v1.18.6-beta)
+and choose **CurrencyStudio-1.18.6-beta-Standalone.zip** under Assets.
 The automatically generated **Source code** archives are for building the program,
 not for running it. Python is not required for the ready-to-use release.
 
@@ -32,21 +32,21 @@ Use a fresh folder for the new release rather than mixing different distribution
 
 Public beta: bugs may occur. Back up your game saves.
 
-The `main` source branch also includes unreleased reviewed changes; the download
-above remains the published 1.18.5 artifact. For source review of that EXE, use
-the `v1.18.5-beta` tag. For an unreleased source build, pass `--development` to
-`Tools/build.py` and `Tools/test_review_source.py` after preparing resources.
-See [PR #4 review](docs/PR4-REVIEW.md) for the collectible-delivery integration.
+## Changes in 1.18.6 Beta
 
-## Changes in 1.18.5 Beta
+- Native rare-drop registration for authored collectible banknotes.
+- Dedicated startup tag file; old ZIP import and coin/story identities preserved.
+- Explicit foreign quest currencies stay pinned, including codes with digits/underscores.
+- Complete runtime refresh for old packages, a working source CLI and safer task scheduling.
+- Checked standalone and jointly with NewCurrencyCore 1.3.6 and New Banknotes/NewDenoms.
 
-- Stock coin-sorter support for authored currencies, using its normal currency button.
-- Currency icons on the button and screen; authored denomination/count displays.
-- Four locked outlets: a denomination changes only after its full 20-coin roll is ejected.
-- Other denominations are returned when all outlets are occupied; no automatic partial-roll ejection or denomination mixing.
-- Verified with one random 500-coin UAH pile, native USD control, money/ID accounting, icons and pool restoration.
+**Same-tag currency conflict:** two packs using the same internal ID cannot act
+as separate currencies. Our UAH1992 and the external UAH both use
+`Object.Property.Denomination.UAH`; the external mod restores its rate to 45.
+Disable one conflicting pack, or use a unique code such as UAH92 for a new series.
+Changing a code does not migrate previously saved money or quests.
 
-See [Coins](docs/COINS.md) for the four-outlet behavior and artwork controls.
+See [compatibility findings](docs/PR5-COMPATIBILITY.md) for validation and limits.
 
 See [RELEASE_NOTES.md](RELEASE_NOTES.md) for upgrade instructions and
 [NEXUS_REVIEW.md](NEXUS_REVIEW.md) for source review and submitted hashes.
@@ -64,7 +64,7 @@ See [RELEASE_NOTES.md](RELEASE_NOTES.md) for upgrade instructions and
 - Shows installed currencies, deploys complete packages and cleans the framework,
   with backups and rollback. Game installation is explicitly selected in Settings.
 
-The embedded Currency Framework core is **0.11.3-alpha**, with an automatic reserve of 1-64 distinct authored denomination values, selected once during each package build. Collectible variants share their denomination slot.
+The embedded Currency Framework core is **0.11.4-alpha**, with an automatic reserve of 1-64 distinct authored denomination values, selected once during each package build. Collectible variants share their denomination slot.
 Unchanged native notes do not consume those slots. Additional denominations of
 stock currencies remain in their existing T3 currency. Project artwork takes
 priority for the same value. Generated frames include the stock set plus
@@ -97,7 +97,7 @@ caches are not part of this repository.
 [NEXUS_REVIEW.md](NEXUS_REVIEW.md) documents the submitted artifact, its hashes
 and file/process behavior. [VALIDATION.md](VALIDATION.md) and
 [validation-summary.json](validation-summary.json) record the checks performed.
-Tag `v1.18.5-beta` identifies the release source snapshot.
+Tag `v1.18.6-beta` identifies the release source snapshot.
 [release-provenance.json](release-provenance.json) binds source and resource inputs
 to that release by SHA-256. Earlier releases retain their original tags.
 
@@ -164,11 +164,11 @@ modified by resource preparation or application compilation.
 ```
 
 Output: `Build/standalone/CurrencyStudio/CurrencyStudio.exe`. Keep the entire
-`CurrencyStudio` folder together. This is the mode used for release 1.18.5. All libraries
+`CurrencyStudio` folder together. This is the mode used for release 1.18.6. All libraries
 and data remain inspectable. CashStudioData stays inside the distribution,
 beside CurrencyStudio.exe. The core is a directory, not an embedded/nested ZIP.
 
-### Optional onefile build (not the 1.18.5 distribution)
+### Optional onefile build (not the 1.18.6 distribution)
 
 ```powershell
 .\.venv\Scripts\python.exe -B Tools/build.py --tools-dir ThirdParty/bin --mode onefile
@@ -199,7 +199,7 @@ After preparing the resources:
 # After compiling the standalone application:
 .\.venv\Scripts\python.exe -B Tools/test_coin_editor_exe.py
 .\.venv\Scripts\python.exe -B Tools/test_coin_roll_artwork_exe.py
-# Onefile is optional and is not the published 1.18.5 format.
+# Onefile is optional and is not the published 1.18.6 format.
 .\.venv\Scripts\python.exe -B Tools/audit_repository.py
 ```
 
@@ -246,9 +246,3 @@ Backups of the original compiler sources are retained under Build/Logs.
 The source test also checks collectible variants/frames and story progression
 through `Tools/test_review_collectibles.py`, using generated images and a test
 output folder. It does not require or modify a real game installation.
-
-## PR #5 development trial
-
-This separate branch adds tag/order compatibility corrections and a safe task
-scheduler. See [PR5-COMPATIBILITY.md](docs/PR5-COMPATIBILITY.md) for checked
-configurations and the remaining same-tag UAH collision. It is not a release.

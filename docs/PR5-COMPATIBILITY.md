@@ -1,5 +1,10 @@
 # PR #5 compatibility trial — separate development branch
 
+Release note: the corrected trial is included in 1.18.6 Beta. The text below is
+the retained pre-release investigation record; its references to a local trial
+and unchanged 1.18.5 describe that stage. See RELEASE_NOTES.md and VALIDATION.md
+for the final release scope. The same-tag UAH limitation still applies.
+
 Reviewed PR head: `267a19c66aaf0ca5b0e4763dd293aa76b05a67e5`.
 Trial base: main after PR #4 (`4251282`). Branch: `dev-pr5-compat`.
 Actual installed More Currencies identified itself as **NewCurrencyCore 1.3.6**.

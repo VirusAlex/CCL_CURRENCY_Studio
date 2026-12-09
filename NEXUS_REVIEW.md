@@ -1,14 +1,14 @@
-# Nexus Mods source review — 1.18.5-beta
+# Nexus Mods source review — 1.18.6-beta
 
 Creator: **Crazy Metal with Codex/GPT**.
 
-- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.18.5-beta
+- Source: https://github.com/ekibanu4/CCL_CURRENCY_Studio/tree/v1.18.6-beta
 - Build instructions: [README.md](README.md).
 - Changes: [RELEASE_NOTES.md](RELEASE_NOTES.md).
-- Archive: `CurrencyStudio-1.18.5-beta-Standalone.zip` (32,402,663 bytes).
-- ZIP SHA-256: `00c668439b0b808a517f53c8ccfcc9484de41c0c0dcea5329d0905b7c70b28ac`.
-- EXE SHA-256: `6cd0b5cd13c1e98376affdc43fae44757feeb66aa9ff5a74e56df629486e5c82`.
-- Application: 32 Python modules compiled with Nuitka;15 Lua runtime files; Framework 0.11.3-alpha.
+- Archive: `CurrencyStudio-1.18.6-beta-Standalone.zip` (32,405,082 bytes).
+- ZIP SHA-256: `972a66bcbddff09662cb1306abc2503ef1dfd5f7ebe6c314ed53cfb70a65b53c`.
+- EXE SHA-256: `0a41531105bf8f817d09201c97828f438539c99a5470933f4e4622adf2745447`.
+- Application: 32 Python modules compiled with Nuitka;15 Lua runtime files; Framework 0.11.4-alpha.
 
 ## Build the reviewed code
 
@@ -30,22 +30,23 @@ The submitted artifact was compiled as a development snapshot, then verified and
 bound to this exact source/resource tree. No byte-identical independent compiler
 rebuild is claimed. Output: Build/standalone/CurrencyStudio and its complete folder.
 
-## New in 1.18.5
+## New in 1.18.6
 
-Adds the native coin-sorter adapter in CFMachines.lua: normal currency-button
-selection, custom currency icons and four locked denomination outlets. Empty
-outlets can be reassigned; only full 20-coin rolls are automatically emitted.
-Other denominations use the stock reject outlet while all channels are occupied.
-Native intake/timers/money/paper/roll functions remain in charge. No pile scans,
-virtual money storage, downloads or extra publisher dependencies are introduced.
-Only CFMachines.lua differs among 15 runtime Lua files from 1.18.4; Python behavior
-is unchanged apart from the release/runtime version constants.
+Native collectible-drop pool registration, dedicated startup tag file with legacy
+ZIP import, coin-aware tag preservation, complete core runtime refresh, source CLI
+entry point and explicit foreign-currency quest pinning. Internal delayed tasks
+share a driver registered at module load rather than registering engine actions
+inside callbacks. No bridge, external-mod requirement, runtime downloader or
+updater is introduced. Native generation still creates shipments.
 
-Focused native random 500-coin test balanced 12 full rolls, 52 coins in outlets and
-208 returned, totaling 500 coins/74.22 UAH. Native USD, foreign rejection, locked
-partial slots, icons, pool restoration, GC and clean exit passed. Actual button/
-screen render targets were reviewed. Older material/story/cold-save evidence is
-historical and was not rerun wholesale; no new full save-file cold-reload claim.
+Four focused native configurations passed with clean exit, using the installed
+NewCurrencyCore 1.3.6 for joint checks. Same-tag UAH ownership conflict was also
+reproduced and documented: it requires disabling one conflicting pack or choosing
+a unique identity for a new series, not a runtime fight or silent save migration.
+Fresh compiled-editor checks cover 15 shapes/optional relief, coin wrappers,
+stock-currency banknotes and exact emitted runtime. Earlier broader saved-phone,
+material and stress evidence remains historical; no full game suite or new full
+save-file cold reload is claimed for this release.
 
 ## Changes and behavior
 
